@@ -156,7 +156,7 @@ test('KB editorial seed matches approved free account, recurring commission and 
 test('owner editorial revision uses real portfolio image references without pretending video playback',()=>{
  for(const data of Object.values(seed.envs)){
   const row=id=>data.siteContent.find(r=>r.content_id===id);
-  assert.equal(row('CNT-HERO-MAIN').title,'Belajar AI, berkarya, dan kelola usaha');
+  assert.equal(row('CNT-HERO-MAIN').title,'Mau mulai dari mana hari ini?');
   assert.match(row('CNT-USECASE-02').image_path,/assets\/ebook-lms\.jpg$/);
   assert.match(row('CNT-USECASE-03').image_path,/assets\/proyek-pos-sederhana\.jpg$/);
   assert.match(row('CNT-NEXT-03').image_path,/assets\/proyek-smartlink\.jpg$/);
