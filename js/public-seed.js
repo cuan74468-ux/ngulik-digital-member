@@ -709,7 +709,7 @@ window.NGD_PUBLIC_SEED = Object.freeze({
       ],
       "publicInfo": {
         "nama_brand": "Ngulik Digital",
-        "wa_admin": 6289509016792,
+        "wa_admin": 6283160697880,
         "kuota": 50,
         "mode": "TERBUKA",
         "disclosure": "Beberapa link di halaman ini adalah link affiliate. Kami bisa mendapat komisi tanpa biaya tambahan untukmu."
@@ -1424,7 +1424,7 @@ window.NGD_PUBLIC_SEED = Object.freeze({
       ],
       "publicInfo": {
         "nama_brand": "Ngulik Digital",
-        "wa_admin": 6289509016792,
+        "wa_admin": 6283160697880,
         "kuota": 50,
         "mode": "TERBUKA",
         "disclosure": "Beberapa link di halaman ini adalah link affiliate. Kami bisa mendapat komisi tanpa biaya tambahan untukmu."
