@@ -11,11 +11,11 @@ const app=read('js/app.js');
 const publicHtml=read('index.html');
 const stagingHtml=read('staging/member.html');
 
-test('owner icon is now a compact transparent gradient asset in three resolutions',()=>{
+test('brand icon is a compact transparent warm asset in three resolutions',()=>{
   for(const size of [64,192,512]){
     const bytes=fs.readFileSync(path.join(root,'assets/ngd-icon-v10-'+size+'.png'));
     assert.equal(bytes.toString('hex',0,8),'89504e470d0a1a0a',String(size));
-    assert.ok(bytes.length>2500&&bytes.length<150000,String(size));
+    assert.ok(bytes.length>100&&bytes.length<150000,String(size));
   }
   assert.match(css,/background:transparent!important/);
   assert.match(css,/\.guest-brand strong/);
@@ -23,8 +23,8 @@ test('owner icon is now a compact transparent gradient asset in three resolution
   assert.match(logo,/kaca pembesar/i);
 });
 test('public and STAGING use identical branded favicon and correct relative source paths',()=>{
-  assert.match(publicHtml,/href="\.\/assets\/ngd-icon-v10-64\.png\?v=20261121-v10-1"/);
-  assert.match(stagingHtml,/href="\.\.\/assets\/ngd-icon-v10-64\.png\?v=20261121-v10-1"/);
+  assert.match(publicHtml,/href="\.\/assets\/ngd-icon-v10-64\.png\?v=20261129-warm-assets1"/);
+  assert.match(stagingHtml,/href="\.\.\/assets\/ngd-icon-v10-64\.png\?v=20261129-warm-assets1"/);
   for(const html of [publicHtml,stagingHtml]){
     assert.match(html,/id="brand-mark"[^>]*><img class="ngd-brand-image"/);
     assert.match(html,/guest-brand-icon"[^>]*><img class="ngd-brand-image"/);

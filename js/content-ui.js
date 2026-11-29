@@ -20,6 +20,8 @@
   function mediaPath(raw){
     const path=String(raw||'').trim();
     if(!path)return '';
+    // Only the audited, repository-owned SVG banners are accepted as local SVG media.
+    if(/^assets\/media\/ngd-warm-catalog-(?:wide|mobile)\.svg$/.test(path))return projectRoot?new URL(path,projectRoot).href:'./'+path;
     if(path.length<=500&&/^assets\/[A-Za-z0-9_./-]+\.(?:png|jpe?g|webp|gif|avif)(?:\?[A-Za-z0-9_=&%-]+)?$/i.test(path)&&
       !path.includes('..')&&!path.includes('//'))return projectRoot?new URL(path,projectRoot).href:'./'+path;
     if(path.length<=2048&&/^https:\/\/[A-Za-z0-9.-]+(?::[0-9]{2,5})?(?:\/[A-Za-z0-9!$&'()*+,;=:@%_./~-]*)?(?:\?[A-Za-z0-9!$&'()*+,;=:@%_./?~-]*)?(?:#[A-Za-z0-9_.-]*)?$/i.test(path))return path;
@@ -98,14 +100,14 @@
     const slides=defaults?[{
       title:'Produk digital untuk belajar, berkarya, dan bertumbuh.',
       description:'Jelajahi eBook, template, tools AI, aplikasi kasir, dan layanan untuk kebutuhan usaha Anda.',
-      image_path:'assets/media/ngd-catalog-v9-wide.webp',
+      image_path:'assets/media/ngd-warm-catalog-wide.svg',
       cta_label:'Jelajahi Produk',cta_route:'',default_art:true
     }]:rows;
     const html=slides.map((item,i)=>{
       const route=routes.includes(item.cta_route)?item.cta_route:'';
       const picture=item.default_art?
         '<picture class="ngd-catalog-campaign-picture" aria-hidden="true">'+
-          '<source media="(max-width:700px)" srcset="'+h(mediaPath('assets/media/ngd-catalog-v9-mobile.webp'))+'">'+
+          '<source media="(max-width:700px)" srcset="'+h(mediaPath('assets/media/ngd-warm-catalog-mobile.svg'))+'">'+
           '<img src="'+h(mediaPath(item.image_path))+'" alt="" loading="'+(i?'lazy':'eager')+'" decoding="async">'+
         '</picture>':
         '<div class="ngd-catalog-campaign-picture" aria-hidden="true"><img src="'+

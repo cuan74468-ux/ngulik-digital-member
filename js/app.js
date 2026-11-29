@@ -728,9 +728,9 @@ function ngdPremiumArtSrc_(name){
   const root=String(window.location?.pathname||'').includes('/staging/')?'../':'./';
   const v8=new Set(['ai-small','ai-pack','ai-large','templates','canva',
     'code','class','youtube','supabase','pos','video','gas']);
-  if(v8.has(name))return root+'assets/media/ngd-v8-'+name+'.webp';
+  if(v8.has(name))return root+'assets/media/ngd-warm-'+name+'.svg';
   const v6=new Set(['hero','ebook','starter','bundle','integrasi']);
-  return v6.has(name)?root+'assets/media/ngd-v6-'+name+'.webp':
+  return v6.has(name)?root+'assets/media/ngd-warm-'+name+'.svg':
     ngdLocalArtSrc_(name);
 }
 function ngdProductImageFallback_(p,kind){
@@ -2094,7 +2094,7 @@ function viewServiceRequests(){
           '<button type="button" class="ngdb-button ngdb-outline" data-service-request>Ajukan kebutuhan khusus</button></div>'+
           '<small>Harga paket mengikuti katalog. Permintaan khusus perlu dibahas terlebih dahulu.</small>'+
         '</div>'+
-        '<div class="ngdb-hero-visual"><img src="'+esc(cmsPageArt_('jasa')||guestMediaBase_()+'ngd-v8-video.webp')+'" alt="Ilustrasi layanan produksi materi promosi digital" width="800" height="800" decoding="async"></div>'+
+        '<div class="ngdb-hero-visual"><img src="'+esc(cmsPageArt_('jasa')||guestMediaBase_()+'ngd-warm-video.svg')+'" alt="Ilustrasi layanan produksi materi promosi digital" width="800" height="800" decoding="async"></div>'+
       '</header>'+
       portfolio+
       '<section id="ngdb-packages" class="ngdb-packages" aria-labelledby="ngdb-packages-title">'+

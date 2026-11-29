@@ -11,8 +11,8 @@ function ui(){const window={};const ctx=vm.createContext({window,URL});
 test('catalog has a single branded fallback image without hardcoded discount or commission',()=>{
   const html=ui().catalogBanner([]);
   assert.match(html,/data-catalog-banner-source="default"/);
-  assert.match(html,/ngd-catalog-v9-wide\.webp/);
-  assert.match(html,/ngd-catalog-v9-mobile\.webp/);
+  assert.match(html,/ngd-warm-catalog-wide\.svg/);
+  assert.match(html,/ngd-warm-catalog-mobile\.svg/);
   assert.match(html,/data-market-browse/);
   assert.equal((html.match(/class="ngd-catalog-campaign-slide"/g)||[]).length,1);
   assert.doesNotMatch(html,/50%|diskon|Rp99\.000|Tanya via WhatsApp/i);
@@ -32,7 +32,7 @@ test('admin HERO/catalog owns title, CTA, image, and carousel order without HTML
   assert.match(html,/data-hero-index="1"/);
   assert.match(html,/data-hero-pause/);
   assert.equal((html.match(/data-hero-panel=/g)||[]).length,2);
-  assert.doesNotMatch(html,/ngd-catalog-v9-mobile/);
+  assert.doesNotMatch(html,/ngd-warm-catalog-mobile/);
 });
 test('Admin CMS has catalog status, CMS image references, source validation and draft first',()=>{
   const html=ui().admin({authorized:true,items:[banner({content_id:'CNT-CUSTOM',status:'PUBLISHED',image_path:'assets/media/custom-catalog.webp'})],enabled:true,products:[],
@@ -67,9 +67,9 @@ test('both page entrypoints load the campaign CSS after all older marketing styl
   assert.match(css,/\.ngd-catalog-campaign-copy/);
   assert.match(css,/@media\(max-width:700px\)/);
   for(const name of ['wide','mobile']){
-    const b=fs.readFileSync(path.join(root,'assets/media/ngd-catalog-v9-'+name+'.webp'));
-    assert.equal(b.toString('ascii',0,4),'RIFF');
-    assert.equal(b.toString('ascii',8,12),'WEBP');
+    const b=read('assets/media/ngd-warm-catalog-'+name+'.svg');
+    assert.match(b,/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
+    assert.doesNotMatch(b,/<script|onload=|https?:\/\/(?!www\.w3\.org)/i);
     assert.ok(b.length<120000);
   }
 });
