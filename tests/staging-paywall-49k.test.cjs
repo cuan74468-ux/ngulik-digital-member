@@ -89,7 +89,7 @@ test('STAGING CMS projects approved Dapur card and renders all corrected ticket 
  const projected=c.contentPublicList_();assert.equal(projected.length,7);
  const html=window.NGD_PUBLIC_CMS.home(projected,{});
  for(const value of ['Kredit awal nol','40+ Alat Bantu AI','Rp10.000','Fasilitas Member','Buka Dapur Vibe Coder'])assert.ok(html.includes(value),value);
- assert.doesNotMatch(html,/Tautan palsu|Rp5\\.000|Rp15\\.000/);
+ assert.doesNotMatch(html,/Tautan palsu|Rp5\.000|Rp15\.000/);
  const current=row('CNT-AJAK-TEMAN-INFO','NOTICE_BOX','Program Komisi','Komisi Rp10.000',{placement:'member_affiliate'});
- assert.match(window.NGD_CMS_SURFACES.affiliateInfo([current]),/Rp10\\.000/);
+ assert.match(window.NGD_CMS_SURFACES.affiliateInfo([current]),/Rp10\.000/);
 });
