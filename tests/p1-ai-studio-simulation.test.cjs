@@ -9,7 +9,7 @@ test('Studio simulation compiles and exposes local-only adapter; no GAS/provider
   assert.doesNotMatch(js,/\bfetch\s*\(|\bXMLHttpRequest\b|\bsendBeacon\s*\(|\bapi\s*\(|PropertiesService|LockService|script\.google\.com/);
 });
 test('scope CSS and precise visual tokens; no global selectors or emoji',()=>{
-  for(const hex of ['#FAF9F5','#ECEAE3','#FFFFFF','#111827','#4338CA','#C8F135'])assert.ok(css.includes(hex),hex);
+  for(const hex of ['#FAF9F5','#ECEAE3','#FFFFFF','#242620','#b42318','#fff0b8'])assert.ok(css.includes(hex),hex);
   assert.match(css,/\.ngd-studio\{/);
   assert.match(css,/box-shadow:4px 4px 0 var\(--ns-ink\)/);
   assert.match(css,/border:2px solid var\(--ns-ink\)/);
