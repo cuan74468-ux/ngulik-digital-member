@@ -3,8 +3,8 @@
  * Values, referral attribution, payout rules and payment gates remain server-owned.
  */
 body.ngd-public-app:not(#ngd) :is(.partner-public,.partner-member){
-  --com-ink:#233535;--com-muted:#657774;--com-main:#17565b;
-  --com-line:#e2eae6;--com-soft:#edf4f0;--com-white:#fff;
+  --com-ink:#242620;--com-muted:#555951;--com-main:#b42318;
+  --com-line:#dedfd8;--com-soft:#fff4df;--com-white:#fff;
   box-sizing:border-box;width:min(100%,1100px);max-width:1100px;
   margin:0 auto;color:var(--com-ink);padding-bottom:42px;
   font-family:Inter,system-ui,-apple-system,sans-serif;
@@ -20,25 +20,25 @@ body.ngd-public-app:not(#ngd) :is(.partner-public,.partner-member) p{
   color:var(--com-muted);line-height:1.55;
 }
 body.ngd-public-app:not(#ngd) :is(.partner-public,.partner-member) .partner-kicker{
-  color:#286269!important;letter-spacing:.08em;font-size:.67rem!important;
+  color:#b54708!important;letter-spacing:.08em;font-size:.67rem!important;
   font-weight:750!important;line-height:1.45!important;margin:0 0 9px;
 }
 body.ngd-public-app:not(#ngd) :is(.partner-public,.partner-member) .partner-btn{
   display:inline-flex;align-items:center;justify-content:center;
   gap:9px;min-height:45px;padding:10px 17px;max-width:100%;
-  border-radius:11px;border:1px solid #cbdcd6;text-decoration:none;
-  color:#24545a;background:#fff;font-size:.81rem;line-height:1.3;font-weight:700;
+  border-radius:11px;border:1px solid #dedfd8;text-decoration:none;
+  color:#b42318;background:#fff;font-size:.81rem;line-height:1.3;font-weight:700;
   transition:background-color .15s,border-color .15s;
   text-align:center;box-shadow:none;cursor:pointer;
 }
 body.ngd-public-app:not(#ngd) :is(.partner-public,.partner-member) .partner-btn-primary{
-  color:#fff;background:#17565b;border-color:#17565b;
+  color:#fff;background:#b42318;border-color:#b42318;
 }
 body.ngd-public-app:not(#ngd) :is(.partner-public,.partner-member) .partner-btn-primary:hover:not(:disabled){
-  background:#10454a;border-color:#10454a;
+  background:#732b18;border-color:#732b18;
 }
 body.ngd-public-app:not(#ngd) :is(.partner-public,.partner-member) .partner-btn-outline:hover:not(:disabled){
-  color:#1b4f50;background:#f0f6f2;border-color:#a8c3b9;
+  color:#b42318;background:#fff4df;border-color:#e87524;
 }
 body.ngd-public-app:not(#ngd) :is(.partner-public,.partner-member) .partner-btn:disabled{
   background:#eef1ef;color:#84938e;border-color:#e0e6e3;cursor:not-allowed;
@@ -49,14 +49,14 @@ body.ngd-public-app:not(#ngd) :is(.partner-public,.partner-member) :is(button,a,
 /* Public: compact editorial intro instead of a giant illustrated hero. */
 body.ngd-public-app:not(#ngd) .partner-public-intro{
   padding:clamp(22px,4.2vw,52px) clamp(20px,4.1vw,46px);
-  margin:0 0 26px;border:1px solid #dce9e5;border-radius:17px;
-  background:#ecf4f0;isolation:isolate;overflow:hidden;
+  margin:0 0 26px;border:1px solid #dedfd8;border-radius:17px;
+  background:#fff4df;isolation:isolate;overflow:hidden;
 }
 body.ngd-public-app:not(#ngd) .partner-public-intro h1{
   font-size:clamp(2rem,4vw,3.25rem);font-weight:780;line-height:1.1;
   max-width:19ch;margin:0 0 13px;letter-spacing:-.055em;
 }
-body.ngd-public-app:not(#ngd) .partner-public-intro h1 span{color:#217072}
+body.ngd-public-app:not(#ngd) .partner-public-intro h1 span{color:#b42318}
 body.ngd-public-app:not(#ngd) .partner-public-intro>p:not(.partner-kicker){
   max-width:57ch;margin:0;font-size:.91rem;line-height:1.55;
 }
@@ -64,7 +64,7 @@ body.ngd-public-app:not(#ngd) .partner-public-intro .partner-hero-actions{
   display:flex;gap:10px;flex-wrap:wrap;margin:20px 0 14px;
 }
 body.ngd-public-app:not(#ngd) .partner-public-intro>small{
-  display:block;max-width:65ch;color:#718480;font-size:.7rem;line-height:1.5;
+  display:block;max-width:65ch;color:#555951;font-size:.7rem;line-height:1.5;
 }
 body.ngd-public-app:not(#ngd) .partner-steps-compact{
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
@@ -77,7 +77,7 @@ body.ngd-public-app:not(#ngd) .partner-step-compact{
 }
 body.ngd-public-app:not(#ngd) .partner-step-compact>span{
   display:grid;place-items:center;flex:0 0 35px;width:35px;height:35px;
-  background:#edf4ef;color:#1d6162;border-radius:10px;
+  background:#fff0b8;color:#b54708;border-radius:10px;
   font-size:.78rem;font-weight:760;
 }
 body.ngd-public-app:not(#ngd) .partner-step-compact h2{
@@ -114,7 +114,7 @@ body.ngd-public-app:not(#ngd) .partner-faq-item summary{
 }
 body.ngd-public-app:not(#ngd) .partner-faq-item summary::-webkit-details-marker{display:none}
 body.ngd-public-app:not(#ngd) .partner-faq-item summary::after{
-  content:"+";color:#517570;font-size:1.16rem;
+  content:"+";color:#555951;font-size:1.16rem;
 }
 body.ngd-public-app:not(#ngd) .partner-faq-item[open] summary::after{content:"−"}
 body.ngd-public-app:not(#ngd) .partner-faq-item p{
@@ -122,7 +122,7 @@ body.ngd-public-app:not(#ngd) .partner-faq-item p{
   font-size:.78rem;line-height:1.6;
 }
 body.ngd-public-app:not(#ngd) .partner-public-note{
-  margin:13px 0 0;font-size:.71rem;color:#788884;
+  margin:13px 0 0;font-size:.71rem;color:#555951;
 }
 /* Member: dashboard hierarchy. Referral CTA first, money second. */
 body.ngd-public-app:not(#ngd) .partner-member{
@@ -142,15 +142,15 @@ body.ngd-public-app:not(#ngd) .partner-member-header p:not(.partner-kicker){
 body.ngd-public-app:not(#ngd) .partner-refresh{
   display:inline-flex;align-items:center;gap:7px;justify-content:center;
   flex:none;min-height:42px;padding:9px 13px;
-  border:1px solid #dbe6e0;border-radius:10px;background:#fff;
-  color:#336467;font-size:.75rem;line-height:1.2;font-weight:680;cursor:pointer;
+  border:1px solid #dedfd8;border-radius:10px;background:#fff;
+  color:#b42318;font-size:.75rem;line-height:1.2;font-weight:680;cursor:pointer;
 }
 body.ngd-public-app:not(#ngd) .partner-refresh svg{width:15px;height:15px}
 body.ngd-public-app:not(#ngd) .partner-link-panel{
   display:grid;grid-template-columns:minmax(0,1fr) auto;
   align-items:center;gap:24px;
   margin:0 0 24px;padding:clamp(20px,3vw,30px);
-  border-radius:16px;border:1px solid #d5e6df;background:#ecf4ef;
+  border-radius:16px;border:1px solid #dedfd8;background:#fff4df;
 }
 body.ngd-public-app:not(#ngd) .partner-link-copy{min-width:0}
 body.ngd-public-app:not(#ngd) .partner-link-copy h2{
@@ -162,14 +162,14 @@ body.ngd-public-app:not(#ngd) .partner-link-copy p:not(.partner-kicker){
 }
 body.ngd-public-app:not(#ngd) .partner-link-url{
   display:block;max-width:680px;min-width:0;padding:12px 14px;
-  border:1px solid #d5e3db;background:#fff;border-radius:9px;
-  color:#355b55;font-size:.76rem;line-height:1.5;font-weight:560;
+  border:1px solid #dedfd8;background:#fff;border-radius:9px;
+  color:#242620;font-size:.76rem;line-height:1.5;font-weight:560;
   overflow-wrap:anywhere;user-select:all;
 }
 body.ngd-public-app:not(#ngd) .partner-code{
-  display:inline-block;margin-top:9px;color:#58736b;font-size:.74rem;
+  display:inline-block;margin-top:9px;color:#555951;font-size:.74rem;
 }
-body.ngd-public-app:not(#ngd) .partner-code strong{font-weight:750;color:#365b56}
+body.ngd-public-app:not(#ngd) .partner-code strong{font-weight:750;color:#242620}
 body.ngd-public-app:not(#ngd) .partner-link-actions{
   display:flex;flex-direction:column;align-items:stretch;gap:9px;
   min-width:188px;
@@ -192,14 +192,14 @@ body.ngd-public-app:not(#ngd) .partner-metric{
   background:#fff;box-shadow:none;display:flex;flex-direction:column;
 }
 body.ngd-public-app:not(#ngd) .partner-metric>span{
-  font-size:.72rem;line-height:1.4;font-weight:630;color:#697d76;
+  font-size:.72rem;line-height:1.4;font-weight:630;color:#555951;
 }
 body.ngd-public-app:not(#ngd) .partner-metric strong{
   font-size:clamp(1.1rem,1.9vw,1.5rem);font-weight:760;
-  line-height:1.3;letter-spacing:-.028em;overflow-wrap:anywhere;color:#304544;
+  line-height:1.3;letter-spacing:-.028em;overflow-wrap:anywhere;color:#242620;
 }
 body.ngd-public-app:not(#ngd) .partner-metric small{
-  color:#84918c;font-size:.67rem;line-height:1.42;
+  color:#555951;font-size:.67rem;line-height:1.42;
 }
 body.ngd-public-app:not(#ngd) .partner-metric-approved{
   background:#eaf5ee;border-color:#d6e8dd;
@@ -216,10 +216,10 @@ body.ngd-public-app:not(#ngd) .partner-reach>div{
 }
 body.ngd-public-app:not(#ngd) .partner-reach>div:last-child{border-right:0}
 body.ngd-public-app:not(#ngd) .partner-reach span{
-  color:#72827c;font-size:.72rem;line-height:1.35;
+  color:#555951;font-size:.72rem;line-height:1.35;
 }
 body.ngd-public-app:not(#ngd) .partner-reach strong{
-  color:#284b49;font-size:1.28rem;line-height:1.25;font-weight:770;
+  color:#242620;font-size:1.28rem;line-height:1.25;font-weight:770;
 }
 body.ngd-public-app:not(#ngd) .partner-free-links{
   border:1px solid var(--com-line);border-radius:13px;
@@ -240,7 +240,7 @@ body.ngd-public-app:not(#ngd) .partner-free-links summary small{
   color:var(--com-muted);font-size:.73rem;
 }
 body.ngd-public-app:not(#ngd) .partner-free-links summary span:last-child{
-  font-size:1.12rem;color:#466e68;
+  font-size:1.12rem;color:#555951;
 }
 body.ngd-public-app:not(#ngd) .partner-free-links[open] summary span:last-child{transform:rotate(45deg)}
 body.ngd-public-app:not(#ngd) .partner-free-links>p{
@@ -255,10 +255,10 @@ body.ngd-public-app:not(#ngd) .partner-free-links-grid>div{
   border:1px solid var(--com-line);border-radius:11px;padding:15px;min-width:0;
 }
 body.ngd-public-app:not(#ngd) .partner-free-links-grid strong{
-  color:#2c4845;font-size:.81rem;
+  color:#242620;font-size:.81rem;
 }
 body.ngd-public-app:not(#ngd) .partner-free-links-grid a{
-  display:inline-flex;align-items:center;gap:7px;color:#286369;
+  display:inline-flex;align-items:center;gap:7px;color:#b42318;
   font-size:.76rem;font-weight:680;text-decoration:none;
 }
 body.ngd-public-app:not(#ngd) .partner-commission-panel{margin:0 0 22px}
@@ -282,10 +282,10 @@ body.ngd-public-app:not(#ngd) .partner-commission-row>div{
   min-width:0;display:flex;flex-direction:column;gap:4px;
 }
 body.ngd-public-app:not(#ngd) .partner-commission-row strong{
-  color:#2a3f3c;font-size:.82rem;line-height:1.35;
+  color:#242620;font-size:.82rem;line-height:1.35;
 }
 body.ngd-public-app:not(#ngd) .partner-commission-row small{
-  color:#7e8b85;font-size:.7rem;line-height:1.4;
+  color:#555951;font-size:.7rem;line-height:1.4;
 }
 body.ngd-public-app:not(#ngd) .partner-commission-amount{
   flex:none;align-items:flex-end!important;text-align:right;
