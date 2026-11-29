@@ -1,5 +1,5 @@
 /* P1 Ngulik Studio — all selectors isolated to .ngd-studio. */
-.ngd-studio{--ns-bg:var(--ngds-bg,#FAF9F5);--ns-board:var(--ngds-board,#ECEAE3);--ns-white:var(--ngds-paper,#FFFFFF);--ns-ink:var(--ngds-ink,#242620);--ns-muted:var(--ngds-muted,#242620);--ns-purple:var(--ngds-violet,#b42318);--ns-lime:var(--ngds-lime,#b42318);color:var(--ns-ink);background:var(--ns-bg);font-family:'Plus Jakarta Sans',system-ui,sans-serif;max-width:100%;min-width:0;overflow-x:clip;padding:0 0 24px;border-radius:13px}
+.ngd-studio{--ns-bg:var(--ngds-bg,#FAF9F5);--ns-board:var(--ngds-board,#ECEAE3);--ns-white:var(--ngds-paper,#FFFFFF);--ns-ink:var(--ngds-ink,#242620);--ns-muted:var(--ngds-muted,#555951);--ns-purple:var(--ngds-violet,#b42318);--ns-lime:var(--ngds-lime,#fff0b8);color:var(--ns-ink);background:var(--ns-bg);font-family:'Plus Jakarta Sans',system-ui,sans-serif;max-width:100%;min-width:0;overflow-x:clip;padding:0 0 24px;border-radius:13px}
 .ngd-studio,.ngd-studio *{box-sizing:border-box}
 .ngd-studio button,.ngd-studio input,.ngd-studio select{font:inherit}
 .ngd-studio button{cursor:pointer;color:inherit}
@@ -116,7 +116,7 @@
  background-color:#ECEAE3;
 }
 .ngd-studio .ns-canvas-wrap{
- box-shadow:5px 5px 0 #b42318;
+ box-shadow:none;
 }
 .ngd-studio .ns-window-titlebar strong{
  color:#242620;
