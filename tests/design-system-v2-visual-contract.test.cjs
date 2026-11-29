@@ -36,5 +36,5 @@ test('CMS image uses its own editorial column without a text-obscuring overlay',
  assert.match(landing,/\.ngd-cms-hero-art\{[^}]*position:absolute;inset:0;z-index:0[^}]*object-fit:cover/s);
  assert.match(landing,/\.ngdl-hero-copy\{[^}]*z-index:2/s);
  assert.match(css,/\.ngdl-hero::after\{\s*content:none!important;display:none!important;background:none!important/s);
- assert.match(css,/\.ngdl-hero \.ngd-cms-hero-art:not\(\[hidden\]\)\{[^}]*position:relative!important[^}]*object-fit:cover!important/s);
+ assert.match(css,/\.ngdl-hero \.ngd-cms-hero-art:not\(\[hidden\]\)\{[^}]*position:relative!important[^}]*object-fit:contain!important/s);
 });
