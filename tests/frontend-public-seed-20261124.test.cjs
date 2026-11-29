@@ -14,7 +14,7 @@ test('public seed exact field allowlists, valid dated hero, separate environment
    for(const item of Array.isArray(data[group])?data[group]:[data[group]])
     for(const key of Object.keys(item))assert.ok(fields.split(' ').includes(key),group+':'+key);
   }
-  assert.ok(data.siteContent.some(r=>r.content_id==='CNT-HERO-MAIN'&&r.kind==='HERO'&&r.placement==='home'&&r.image_path));
+  assert.ok(data.siteContent.some(r=>r.content_id==='CNT-HERO-MAIN'&&r.kind==='HERO'&&r.placement==='home'&&r.image_path==='https://cuan74468-ux.github.io/assets/bakso-len/ekatalog-app-preview.webp'));
   assert.ok(data.siteContent.every(r=>(!r.start_date||r.start_date<='2026-11-24')&&(!r.end_date||r.end_date>='2026-11-24')));
   assert.ok(data.catalog.every(r=>r.product_id!=='P-B36AA0054926'&&!/^P-QA-/.test(r.product_id)));
   assert.ok(!data.siteContent.some(r=>r.content_id==='CNT-HONESTY-BOX'));
@@ -100,7 +100,7 @@ test('browser performance smoke runs in CI with intercepted external traffic', {
     const respond=async()=>{
      if(closed)return;
      if(req.url.startsWith(origin))return request('Fetch.continueRequest',{requestId});
-     if(req.url.includes('images.unsplash.com'))return fulfill(mockImage,'image/svg+xml');
+     if(req.url.includes('images.unsplash.com')||req.url==='https://cuan74468-ux.github.io/assets/bakso-len/ekatalog-app-preview.webp')return fulfill(mockImage,'image/svg+xml');
      if(req.url.includes('script.google')){
       if(mode==='abort')return request('Fetch.failRequest',{requestId,errorReason:'Aborted'});
       let action;try{action=JSON.parse(req.postData||'{}').action;}catch(_){}
