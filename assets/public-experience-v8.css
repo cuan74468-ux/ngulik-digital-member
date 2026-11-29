@@ -143,8 +143,7 @@ body.ngd-public-app[data-app-role=guest]:not(#ngd) .ngd-help-hero{
   gap:14px;align-items:center;isolation:isolate;overflow:hidden;
   min-height:290px;padding:clamp(27px,3.8vw,48px) clamp(26px,4.3vw,56px);
   border:0;border-radius:21px;
-  background:radial-gradient(ellipse 54% 87% at 86% 43%,#245be688,transparent 70%),
-   linear-gradient(110deg,#1d0d62,#5124c5 66%,#3134c4);
+  background:#171717;
   color:#fff;
 }
 body.ngd-public-app[data-app-role=guest]:not(#ngd) .ngd-help-hero>div{position:relative;z-index:2;min-width:0}
@@ -337,8 +336,7 @@ body.ngd-public-app[data-app-role=guest]:not(#ngd) .ngd-public-services-hero{
   display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:center;
   gap:20px;min-height:295px;padding:clamp(29px,3.8vw,51px);
   border-radius:21px;overflow:hidden;
-  background:radial-gradient(ellipse 55% 80% at 85% 50%,#236de588,transparent 73%),
-    linear-gradient(110deg,#1c0c61,#4c20b6 60%,#273bb8);
+  background:#171717;
   color:#fff;
 }
 body.ngd-public-app[data-app-role=guest]:not(#ngd) .ngd-public-services-hero>div{min-width:0}
