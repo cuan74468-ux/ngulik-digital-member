@@ -8,9 +8,9 @@ test('member design uses the existing public Ngulik Digital brand tokens',()=>{
   assert.match(brand,/--ngd-brand-primary:var\(--ngds-violet\)/);
   assert.match(brand,/--ngd-brand-deep:var\(--ngds-ink\)/);
   assert.match(brand,/--ngd-brand-highlight:var\(--ngds-lime\)/);
-  assert.match(css,/--ngdm-primary:var\(--ngd-brand-primary,#5b28d6\)/);
-  assert.match(css,/--ngdm-gold:var\(--ngd-brand-highlight,#ffe34d\)/);
-  assert.match(css,/--ngdm-deep:var\(--ngd-brand-deep,#21134f\)/);
+  assert.match(css,/--ngdm-primary:var\(--ngd-brand-primary,#b42318\)/);
+  assert.match(css,/--ngdm-gold:var\(--ngd-brand-highlight,#fff0b8\)/);
+  assert.match(css,/--ngdm-deep:var\(--ngd-brand-deep,#242620\)/);
   assert.match(css,/\.ngdm-wallet-cta\{background:var\(--ngdm-primary\)!important/);
   assert.doesNotMatch(css,/#(?:137b60|15765e|eaf7ef|f7faf8)/i);
 });
