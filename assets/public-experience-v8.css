@@ -265,17 +265,17 @@ body.ngd-public-app[data-app-role=guest]:not(#ngd) .ngd-learn-direct-links a{
   background:#f1ebff;color:#5025b5;font-weight:800;text-decoration:none;
 }
 body.ngd-public-app[data-app-role]:not(#ngd) .market-product-media{
-  background:#f0edfb!important;
+  background:#fff4df!important;
 }
 body.ngd-public-app[data-app-role]:not(#ngd) .market-product-media img.market-product-image{
   width:100%;height:100%;object-fit:cover;object-position:center;display:block;
-  background:#f0edfb;
+  background:#fff4df;
 }
 body.ngd-public-app[data-app-role]:not(#ngd) .market-product-media img.ngd-image-unavailable{
   opacity:0;
 }
 body.ngd-public-app[data-app-role]:not(#ngd) .market-product-media:has(img.ngd-image-unavailable){
-  background:linear-gradient(135deg,#e9e3fa,#dfe6ff)!important;
+  background:#fff4df!important;
 }
 /* Tablet and mobile storefront: readable cards, compact marketing banners. */
 @media(max-width:1020px){
