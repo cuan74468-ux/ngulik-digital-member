@@ -1112,12 +1112,19 @@ function newOrder_(m,p,requestId) {
     require_(product&&product.aktif===true&&!ngdCatalogIsQa_(product),'NOT_FOUND','Produk tidak tersedia.');
     if(ngdPaywallStaging_()&&!ngdStarterUnlocked_(m.member_id))
       require_(product.product_id==='P-STARTER-49K','PAYWALL_REQUIRED','Lunasi tiket masuk terlebih dahulu.');
+    var isTicket=ngdPaywallStaging_()&&product.product_id==='P-STARTER-49K';
     var retry=byId_('orders','request_id',requestId);
     if(retry){
       require_(retry.member_id===m.member_id&&retry.product_id===product.product_id,
         'CONFLICT','ID permintaan sudah dipakai untuk pesanan lain.');
       if(String(retry.metode||'')==='QRIS_STATIS')ngdRequireQrOrderAmount_(retry);
+      if(isTicket)require_(ngdStarterAmountValid_(retry),'RECONCILIATION_REQUIRED','Nominal tiket tersimpan tidak valid. Hubungi admin.');
       return orderView_(retry,m);
+    }
+    if(isTicket){
+      require_(!findRows_('orders',function(o){return o.member_id===m.member_id&&o.product_id==='P-STARTER-49K'&&['PAID','FULFILLED'].indexOf(String(o.status))>=0;}).length,
+        'CONFLICT','Tiket masuk sudah tercatat lunas atau memerlukan rekonsiliasi.');
+      ngdRequireStarterTerms_(product,settings_());
     }
     require_(NGD_CHECKOUT_TYPES_.indexOf(product.tipe)>=0,
       'NOT_AVAILABLE','Produk ini belum dapat dipesan melalui checkout saat ini.');
@@ -1130,7 +1137,10 @@ function newOrder_(m,p,requestId) {
       require_(ngdOrderExpiryState_(existing)!=='INVALID',
         'RECONCILIATION_REQUIRED','Tenggat order aktif tidak valid; hubungi admin untuk pemeriksaan.');
       expireOrder_(existing);
-      if(existing.status!=='EXPIRED')return orderView_(existing,m);
+      if(existing.status!=='EXPIRED'){
+        if(isTicket)require_(ngdStarterAmountValid_(existing),'RECONCILIATION_REQUIRED','Nominal tiket tersimpan tidak valid. Hubungi admin.');
+        return orderView_(existing,m);
+      }
     }
     var s=settings_(),min=Number(s.kode_unik_min||100),max=Number(s.kode_unik_max||999),price=ngdPriceRupiah_(product.harga);
     require_(String(s.payment_gateway_mode||'QRIS_STATIS')==='QRIS_STATIS','NOT_AVAILABLE','Metode pembayaran saat ini tidak tersedia.');
@@ -1353,6 +1363,13 @@ function transitionOrder_(m,id,type,p) {
       var linkedProduct=byId_('katalog_produk','product_id',o.product_id);
       var linkedMember=byId_('members','member_id',o.member_id);
       require_(linkedProduct&&linkedMember,'CONFLICT','Produk atau member tidak ditemukan.');
+      if(o.product_id==='P-STARTER-49K'&&ngdPaywallStaging_()){
+        require_(linkedMember.role==='MEMBER'&&linkedMember.status==='AKTIF','RECONCILIATION_REQUIRED','Akun pembeli tiket tidak aktif.');
+        require_(ngdStarterAmountValid_(o),'RECONCILIATION_REQUIRED','Nominal tiket tersimpan tidak valid.');
+        require_(!findRows_('orders',function(row){return row.order_id!==id&&row.member_id===o.member_id&&row.product_id==='P-STARTER-49K'&&['PAID','FULFILLED'].indexOf(String(row.status))>=0;}).length,
+          'RECONCILIATION_REQUIRED','Tiket lain sudah tercatat lunas. Rekonsiliasi dana sebelum persetujuan.');
+        ngdRequireStarterTerms_(linkedProduct,settings_());
+      }
       require_(NGD_CHECKOUT_TYPES_.indexOf(linkedProduct.tipe)>=0,
         'CONFLICT','Tipe produk belum mendukung fulfillment.');
       if(linkedProduct.tipe==='PRODUK_DIGITAL')
@@ -1495,12 +1512,22 @@ function ngdCommissionTiming_(product) {
 function ngdPaywallStaging_() {
   return PropertiesService.getScriptProperties().getProperty('NGD_ENVIRONMENT')==='STAGING';
 }
+function ngdStarterAmountValid_(o) {
+  if(!o)return false;
+  var price=Number(o.harga_dasar),code=Number(o.kode_unik),total=Number(o.total_bayar);
+  return price===49000&&Number.isInteger(code)&&code>=100&&code<=999&&total===price+code;
+}
+function ngdRequireStarterTerms_(product,settings) {
+  require_(product&&product.product_id==='P-STARTER-49K'&&product.tipe==='PRODUK_DIGITAL'&&
+    Number(product.kredit_diberikan)===0&&Number(product.durasi_hari)===0&&product.bisa_komisi===true,
+    'MAINTENANCE','Konfigurasi fasilitas tiket masuk tidak sesuai kebijakan.');
+  ngdCommissionTerms_(settings,product,49000);
+}
 function ngdPaidStarterOrder_(o,memberId) {
   if(!o||String(o.member_id)!==String(memberId)||o.product_id!=='P-STARTER-49K'||
     ['PAID','FULFILLED'].indexOf(String(o.status))<0||o.refunded_at||
     !o.paid_at||!isFinite(new Date(o.paid_at).getTime())||!String(o.verified_by||'').trim())return false;
-  var price=Number(o.harga_dasar),code=Number(o.kode_unik),total=Number(o.total_bayar);
-  return price===49000&&Number.isInteger(code)&&code>=100&&code<=999&&total===price+code;
+  return ngdStarterAmountValid_(o);
 }
 function ngdRequireMemberEntitlement_(m,action) {
   if(!ngdPaywallStaging_()||m.role!=='MEMBER')return;
