@@ -1,0 +1,68 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const root=path.resolve(__dirname,'..');
+const gas=fs.readFileSync(path.join(root,'apps-script/Code.gs'),'utf8');
+const app=fs.readFileSync(path.join(root,'js/app.js'),'utf8');
+function section(from,to){
+  const a=gas.indexOf('function '+from+'('),b=gas.indexOf('function '+to+'(',a+1);
+  assert.ok(a>=0&&b>a);
+  return gas.slice(a,b);
+}
+function sandbox(rows=[],env='STAGING',url=''){
+  const ctx=vm.createContext({
+    PropertiesService:{getScriptProperties:()=>({getProperty:k=>k==='NGD_ENVIRONMENT'?env:k==='NGD_MEMBER_WRAPPER_URL'?url:null})},
+    findRows_:(name,predicate)=>rows.filter(predicate),
+    require_:(ok,code)=>{if(!ok)throw Object.assign(new Error(code),{publicCode:code});}
+  });
+  vm.runInContext(section('ngdPaywallStaging_','ngdEligibleReferrer_'),ctx);
+  return ctx;
+}
+const ticket={member_id:'M-TEST',product_id:'P-STARTER-49K',status:'PAID',
+  harga_dasar:49000,kode_unik:123,total_bayar:49123,
+  paid_at:'2026-11-29T18:00:00+07:00',verified_by:'M-ADMIN'};
+test('STAGING entitlement requires verified exact paid ticket, never historical SKU or incomplete evidence',()=>{
+  const c=sandbox();
+  assert.equal(c.ngdPaidStarterOrder_(ticket,'M-TEST'),true);
+  assert.equal(c.ngdPaidStarterOrder_({...ticket,status:'FULFILLED'},'M-TEST'),true);
+  for(const invalid of [
+    {...ticket,status:'PENDING'}, {...ticket,status:'MENUNGGU_VERIFIKASI'},
+    {...ticket,status:'REFUNDED'}, {...ticket,refunded_at:'2026-11-29'},
+    {...ticket,product_id:'P-STARTER-15K'}, {...ticket,verified_by:''},
+    {...ticket,paid_at:''}, {...ticket,kode_unik:99,total_bayar:49099},
+    {...ticket,total_bayar:48877}, {...ticket,member_id:'M-OTHER'}
+  ])assert.equal(c.ngdPaidStarterOrder_(invalid,'M-TEST'),false);
+});
+test('STAGING unpaid member may checkout but cannot read member content or wrapper',()=>{
+  const m={role:'MEMBER',member_id:'M-TEST'},c=sandbox();
+  for(const action of ['getMe','createOrder','confirmPayment','getOrder','listMyOrders','logout'])
+    assert.doesNotThrow(()=>c.ngdRequireMemberEntitlement_(m,action));
+  for(const action of ['getBeranda','getModulBelajar','getLMSCourse','getLMSCatalog','getEtalase','getMemberWrapperLink','getAffiliateDashboard'])
+    assert.throws(()=>c.ngdRequireMemberEntitlement_(m,action),{publicCode:'PAYWALL_REQUIRED'});
+  assert.throws(()=>c.ngdMemberWrapperLink_(m),{publicCode:'PAYWALL_REQUIRED'});
+});
+test('verified paid member may access protected routes; absent wrapper configuration fails closed',()=>{
+  const m={role:'MEMBER',member_id:'M-TEST'},c=sandbox([ticket]);
+  assert.equal(c.ngdStarterUnlocked_(m.member_id),true);
+  assert.doesNotThrow(()=>c.ngdRequireMemberEntitlement_(m,'getLMSCourse'));
+  assert.throws(()=>c.ngdMemberWrapperLink_(m),{publicCode:'MAINTENANCE'});
+  const ready=sandbox([ticket],'STAGING','https://share.gemini.google/TEST_ONLY');
+  assert.equal(ready.ngdMemberWrapperLink_(m).url,'https://share.gemini.google/TEST_ONLY');
+});
+test('frontend does not ship a fixed Gemini Canvas share URL; server routes wrapper reads through entitlement',()=>{
+  assert.doesNotMatch(app,/https:\/\/share\.gemini\.google\/[A-Za-z0-9_-]+/);
+  assert.match(app,/sessionApi\('getMemberWrapperLink'/);
+  assert.match(gas,/ngdRequireMemberEntitlement_\(m,action\);\s*switch\(action\)/);
+  assert.doesNotThrow(()=>new vm.Script(gas));
+});
+test('public CMS renders only approved external Dapur Vibe Coder redirect from content row',()=>{
+  const window={location:{pathname:'/staging/member.html'}};
+  vm.runInNewContext(fs.readFileSync(path.join(root,'js/public-cms-home.js'),'utf8'),{window});
+  const rows=[
+    {content_id:'CNT-HERO-MAIN',kind:'HERO',placement:'home',title:'Hero',status:'PUBLISHED'},
+    {content_id:'CNT-FREE-REDIRECT',kind:'INFO_CARD',placement:'home',title:'Pustaka',cta_label:'Buka',cta_route:'https://cuan74468-ux.github.io/buku-pintar-vibe-coder/',status:'PUBLISHED'}
+  ];
+  assert.match(window.NGD_PUBLIC_CMS.home(rows,{}),/href="https:\/\/cuan74468-ux\.github\.io\/buku-pintar-vibe-coder\/"/);
+  rows[1].cta_route='https://example.com/';
+  assert.doesNotMatch(window.NGD_PUBLIC_CMS.home(rows,{}),/href="https:\/\/example\.com/);
+});
