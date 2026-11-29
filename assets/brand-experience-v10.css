@@ -1,4 +1,4 @@
-/* Ngulik Digital V10 — owner-supplied icon adapted for indigo marketplace.
+/* Ngulik Digital V10 — owner-supplied icon, warm brand palette.
    Source logo keeps its ring, three ascending bars, handle and gold dot.
    Images are transparent. The brand name remains accessible HTML text.
    Applies to guest, signed-in member, admin workspace, and login.
@@ -14,7 +14,7 @@ body.ngd-public-app:not(#ngd) .ngd-brand-image{
   border:0!important;border-radius:0!important;background:transparent!important;
   box-shadow:none!important;
 }
-/* The old teal container must never frame the new transparent symbol. */
+/* Keep the transparent logo free of colored containers. */
 body.ngd-public-app:not(#ngd) :is(.brand-mark,.guest-brand-icon,.ngd-floating-logo,.partner-art-mark){
   background:transparent!important;border:0!important;
   box-shadow:none!important;
