@@ -385,6 +385,26 @@ async function visit(url,label){
       ['member-orders','?preview=member#pesanan']
     ])await visit(host+part,label);
     console.log('MOBILE_360_ALL_ROUTES_OK');
+    for(const width of [360,820]){
+      await request('Emulation.setDeviceMetricsOverride',{width,height:800,deviceScaleFactor:1,mobile:width===360,screenWidth:width,screenHeight:800});
+      await request('Page.navigate',{url:host+'?preview=admin&qaViewport='+width+'#konten'});await pause(1500);
+      const panel=await request('Runtime.evaluate',{expression:`(()=>{
+        const nav=document.querySelector('.admin-commandbar'),trigger=document.getElementById('top-nav-trigger'),drawer=document.getElementById('top-nav-drawer');
+        const before=nav&&getComputedStyle(nav).display;
+        if(!drawer.hidden)trigger.click();
+        const initiallyClosed=drawer.hidden;
+        const triggerVisible=getComputedStyle(trigger).display!=='none';
+        trigger.click();
+        const routes=[...drawer.querySelectorAll('.admin-command')].map(x=>x.dataset.route);
+        const q=document.getElementById('cms-search');q.value='impossible-qa-no-match-1903';q.dispatchEvent(new Event('input',{bubbles:true}));
+        const hidden=[...document.querySelectorAll('[data-cms-filter-row]')].every(x=>x.hidden);
+        return {width:innerWidth,overflow:document.documentElement.scrollWidth,before,initiallyClosed,triggerVisible,open:!drawer.hidden&&getComputedStyle(drawer).display!=='none',routes,hidden};
+      })()`,returnByValue:true});
+      assert.ok(!panel.exceptionDetails);const p=panel.result.value;
+      assert.equal(p.before,'none');assert.ok(p.initiallyClosed&&p.triggerVisible&&p.open,JSON.stringify(p));assert.equal(new Set(p.routes).size,13);
+      assert.ok(p.overflow<=width);assert.ok(p.hidden);
+      console.log('NGD_ADMIN_RESPONSIVE_CMS '+JSON.stringify(p));
+    }
     // Also verify the real signed-in PC header; mobile-only QA previously missed it.
     await request('Emulation.setDeviceMetricsOverride',{
       width:1366,height:800,deviceScaleFactor:1,mobile:false,
@@ -468,6 +488,8 @@ async function visit(url,label){
           const fg=e=>e?getComputedStyle(e).color:'';
           return {gate:!!gate,button:bg(button),eyebrow:fg(eyebrow),
             navCount:nav?.querySelectorAll('.admin-command').length||0,
+            sidebarVisible:!!nav&&getComputedStyle(nav).display!=='none',
+            sidebarLeft:nav?.getBoundingClientRect().left,screenLeft:document.querySelector('#screen')?.getBoundingClientRect().left,
             navLayout:active?getComputedStyle(active).display:'',
             navActive:bg(active),intro:bg(document.querySelector('.admin-operations-intro'))};
         })()`,returnByValue:true});
@@ -479,6 +501,7 @@ async function visit(url,label){
           assert.equal(v.eyebrow,'rgb(180, 35, 24)','restricted screen must use brand eyebrow');
         }else{
           assert.equal(v.navCount,13,'all admin modules remain reachable');
+          assert.ok(v.sidebarVisible&&v.sidebarLeft<v.screenLeft,'desktop admin uses a sidebar next to content: '+JSON.stringify(v));
           assert.equal(v.navLayout,'flex','admin icon and label must align');
           assert.equal(v.navActive,'rgb(180, 35, 24)','admin current module uses brand red');
           assert.equal(v.intro,'rgb(255, 240, 184)','admin intro uses warm highlight');

@@ -100,14 +100,14 @@
     const slides=defaults?[{
       title:'Produk digital untuk belajar, berkarya, dan bertumbuh.',
       description:'Jelajahi eBook, template, tools AI, aplikasi kasir, dan layanan untuk kebutuhan usaha Anda.',
-      image_path:'assets/media/ngd-warm-catalog-wide.svg',
+      image_path:'https://cuan74468-ux.github.io/assets/bakso-len/ekatalog-app-preview.webp',
       cta_label:'Jelajahi Produk',cta_route:'',default_art:true
     }]:rows;
     const html=slides.map((item,i)=>{
       const route=routes.includes(item.cta_route)?item.cta_route:'';
       const picture=item.default_art?
         '<picture class="ngd-catalog-campaign-picture" aria-hidden="true">'+
-          '<source media="(max-width:700px)" srcset="'+h(mediaPath('assets/media/ngd-warm-catalog-mobile.svg'))+'">'+
+          '<source media="(max-width:700px)" srcset="'+h(mediaPath(item.image_path))+'">'+
           '<img src="'+h(mediaPath(item.image_path))+'" alt="" loading="'+(i?'lazy':'eager')+'" decoding="async">'+
         '</picture>':
         '<div class="ngd-catalog-campaign-picture" aria-hidden="true"><img src="'+
@@ -206,6 +206,8 @@
     ...[...textKinds].filter(k=>!['PAGE_COPY','FAQ_ITEM'].includes(k)).flatMap(kind=>['home','auth','checkout','member_home',
       'member_portal','member_affiliate'].map(place=>[kind,place,'Konten '+place]))
   ];
+  const verifiedMedia=[['E-Katalog Bakso Len 1 — contoh aplikasi','https://cuan74468-ux.github.io/assets/bakso-len/ekatalog-app-preview.webp','PORTFOLIO_IMAGE'],['POS Bakso Len Lite — pratinjau','https://cuan74468-ux.github.io/assets/proyek-pos-sederhana.jpg','PORTFOLIO_IMAGE'],['Foto produk AI — contoh karya madu','https://cuan74468-ux.github.io/assets/uploads/5c62ad9ec6ea42f1a36e3cd9b8a33556.png','PORTFOLIO_IMAGE'],['Video promosi Bakso Len — sampul','https://cuan74468-ux.github.io/assets/bakso-len/Bakso-Len-Promo-Cover.jpg','PORTFOLIO_IMAGE'],['Dapur Vibe Coder — sampul buku','https://cuan74468-ux.github.io/buku-pintar-vibe-coder/Dapur_Vibe_Coder_Mockup.jpg','PORTFOLIO_IMAGE']];
+  const verifiedAsset=path=>verifiedMedia.some(p=>p[1]===path);
   function admin(ctx){
     if(!ctx.authorized)return '<div class="empty"><h3>Khusus Admin</h3></div>';
     const rows=Array.isArray(ctx.items)?ctx.items:[];
@@ -228,6 +230,7 @@
     // Reuse existing CMS image references; no fixed preset catalogue.
     const presets=[...new Map(rows.filter(x=>x.status!=='ARCHIVED'&&x.kind!=='PORTFOLIO_VIDEO'&&mediaPath(x.image_path))
       .map(x=>[x.image_path,[x.title||'Gambar',x.image_path,x.kind]])).values()];
+    for(const asset of verifiedMedia)if(!presets.some(p=>p[1]===asset[1]))presets.push(asset);
     const allowedPlaces=places.slice();
     if(Array.isArray(ctx.products))
       ctx.products.forEach(p=>{
@@ -241,7 +244,7 @@
       '<div class="content-editor-heading"><div><p class="eyebrow">EDIT KONTEN</p><h2>'+
       (selected?'Ubah konten':'Tambah konten')+'</h2></div>'+
       (selected?'<button type="button" class="btn btn-secondary btn-sm" data-content-new>Tambah baru</button>':'')+'</div>'+
-      '<div class="ngd-media-help"><div><strong>Panduan gambar menurut fungsi halaman</strong><p>Hero Beranda: artwork lanskap 1600 × 900 px, subjek di kanan dan ruang teks di kiri. Banner Katalog: 1600 × 640 px; gambar memenuhi latar, teks di atas overlay. Periksa crop pada HP. Produk: 1200 × 1000 px, fokus produk di tengah. Sampul halaman: ilustrasi relevan, bukan salinan banner Beranda. Jangan masukkan harga, testimoni, atau tombol palsu ke gambar.</p><p>CMS saat ini menggunakan satu gambar per penempatan untuk HP dan desktop. Periksa keduanya pada pratinjau sebelum terbit.</p></div>'+ 
+      '<div class="ngd-media-help"><div><strong>Panduan gambar menurut fungsi halaman</strong><p>Hero Beranda: artwork lanskap 1600 × 900 px, subjek di kanan dan ruang teks di kiri. Banner Katalog: 1600 × 640 px; gambar memenuhi latar, teks di atas overlay. Periksa crop pada HP. Produk: 1200 × 1000 px, fokus produk di tengah. Sampul halaman: gunakan foto karya atau pratinjau produk yang relevan. Jangan memasang gambar lain seolah-olah hasil produk tersebut. Jangan masukkan harga, testimoni, atau tombol palsu ke gambar.</p><p>CMS saat ini menggunakan satu gambar per penempatan untuk HP dan desktop. Periksa keduanya pada pratinjau sebelum terbit.</p></div>'+ 
       '<a class="btn btn-secondary btn-sm" href="https://github.com/cuan74468-ux/ngulik-digital-member/upload/main/assets/media" target="_blank" rel="noopener noreferrer">Unggah gambar ↗</a></div>'+
       '<form id="content-editor-form" data-content-id="'+h(selected?.content_id||'')+'" data-content-revision="'+h(selected?.revision||'')+'" class="content-form">'+
       '<div class="field"><label for="content-id">ID konten (opsional; tetap setelah dibuat)</label>'+
@@ -263,7 +266,7 @@
       '<input class="input" id="content-image" name="image_path" maxlength="45000" placeholder="assets/media/nama-file.webp" value="'+h(draft.image_path||'')+'">'+
       '<p class="form-hint">Admin menyimpan alamat media, bukan file biner. Video memakai jenis Portofolio video, file MP4/WebM di GitHub Pages milik studio. Periksa akses publik sebelum tayang.</p></div>'+
       '<div class="ngd-cms-art-presets" aria-label="Pilihan artwork siap pakai">'+
-        '<strong>Gambar dari konten CMS</strong>'+
+        '<strong>Bank aset publik studio & media CMS</strong>'+
         '<div class="ngd-cms-art-grid">'+presets.map(p=>
           '<button type="button" class="ngd-cms-preset" data-content-asset="'+h(p[1])+'" '+
             (locked||legacy?'disabled':'')+'><img src="'+h(mediaPath(p[1]))+
@@ -305,12 +308,14 @@
       '<button class="btn btn-primary" type="submit" '+(locked||legacy||['PUBLISHED','ARCHIVED'].includes(selected?.status)?'disabled':'')+'>'+(selected?'Simpan perubahan':'Simpan draf')+'</button>'+
       (locked?'<p class="form-hint">Mode baca-saja. Penyimpanan memerlukan STAGING terverifikasi dan izin mutasi backend; tidak ada perubahan yang dikirim.</p>':'')+
       '</form></section>';
-    const rowsHtml='<section class="content-admin-list" aria-label="Daftar gambar dan banner">'+
+    const placements=[...new Set(rows.map(x=>String(x.placement||'')).filter(Boolean))].sort();
+    const filters='<div class="surface"><label for="cms-search">Cari konten</label><input id="cms-search" class="input" type="search" placeholder="Cari judul, teks atau ID…" autocomplete="off"><div class="grid-2"><div class="field"><label for="cms-place">Lokasi tayang</label><select id="cms-place" class="input"><option value="">Semua halaman</option>'+placements.map(p=>'<option value="'+h(p)+'">'+h(p)+'</option>').join('')+'</select></div><div class="field"><label for="cms-status">Status</label><select id="cms-status" class="input"><option value="">Semua status</option><option>PUBLISHED</option><option>DRAFT</option><option>ARCHIVED</option></select></div></div><small id="cms-filter-count" role="status">'+rows.length+' konten</small></div>';
+    const rowsHtml='<section class="content-admin-list" aria-label="Daftar konten dan media">'+filters+
       (rows.length?rows.map(x=>{
         const url=x.kind==='PORTFOLIO_VIDEO'?'':mediaPath(x.image_path),status=String(x.status||'DRAFT');
         const action=status==='PUBLISHED'?'DRAFT':status==='ARCHIVED'?'DRAFT':'PUBLISHED';
         const caption=status==='PUBLISHED'?'Tarik tayang':status==='ARCHIVED'?'Pulihkan draft':'Terbitkan';
-        return '<article class="content-admin-item">'+
+        return '<article class="content-admin-item" data-cms-filter-row data-cms-placement="'+h(x.placement||'')+'" data-cms-status="'+h(status)+'" data-cms-search="'+h([x.content_id,x.title,x.description,x.kind,x.placement].join(' '))+'">'+
           (url?'<img src="'+h(url)+'" alt="'+h(x.title||'')+'" loading="lazy">':'')+
           '<div class="content-admin-copy"><span class="chip">'+h(names[x.kind]||x.kind)+' · '+h(status)+'</span>'+
           '<strong>'+h(x.title||x.placement||'Belum ada judul')+'</strong>'+
@@ -337,5 +342,5 @@
       '<details class="surface"><summary>Panduan slot narasi dan portofolio</summary><p>Jenis Narasi halaman: isi ID CNT-JASA-HERO, CNT-JASA-PORTFOLIO, CNT-JASA-PACKAGES, CNT-JASA-PROCESS, CNT-JASA-STEP-01 hingga 03, CNT-JASA-FINAL (lokasi jasa); CNT-HELP-HERO, CNT-HELP-STEPS, CNT-HELP-STEP-01 hingga 03, CNT-HELP-FAQ, CNT-HELP-FINAL (dukungan); CNT-AI-INTRO (ai). FAQ Bantuan dan portofolio foto/video memakai ID unik, urutan, dan tanggal tayang. Untuk video asli gunakan ID VID-PORT-01, VID-PORT-02 atau VID-PORT-03, jenis Video portofolio Jasa, lokasi jasa, judul/deskripsi sesuai karya, dan path MP4/WebM milik studio di assets/media/. Isi path hanya setelah file tersedia; urutkan 10, 20, 30. Periksa pratinjau; gunakan DRAFT lalu Terbitkan setelah gerbang CMS diizinkan. Video diputar atas tindakan pengunjung, tanpa autoplay. Jangan memasukkan tautan Drive/YouTube atau menerbitkan slot kosong. Slot kosong memakai teks standar; pengaman akun dan pembayaran tidak dapat diubah lewat CMS.</p></details>'+
       '<div class="content-admin-layout">'+rowsHtml+form+'</div>';
   }
-  window.NGD_CONTENT_UI=Object.freeze({mediaPath,videoPath,editorialRows,pageCopy,portfolio,published,media,hero,catalogBanner,promotion,cover,admin});
+  window.NGD_CONTENT_UI=Object.freeze({mediaPath,videoPath,editorialRows,pageCopy,portfolio,published,media,hero,catalogBanner,promotion,cover,admin,verifiedAsset});
 })();

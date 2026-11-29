@@ -1,8 +1,4 @@
-/*
- NGULIK DIGITAL — MOBILE-FIRST SHARED EXPERIENCE V2, 16 NOV 2026
- Presentation only. Loaded after legacy CSS by BOTH frontends.
- Body scopes isolate the different markup and preserve all behavior.
-*/
+/* Shared responsive presentation; no behavior changes. */
 :root{
  --ngd-canvas:#f2f4f8;--ngd-surface:#fff;--ngd-ink:#0e1320;
  --ngd-text:#303849;--ngd-muted:#657084;--ngd-border:#e3e8f1;
@@ -137,8 +133,8 @@ body.ngd-public-app:not(#ngd) .footer{color:var(--ngd-muted)}
 body.ngd-ops-app .app-shell{min-width:0}
 body.ngd-ops-app .main-area{background:var(--ngd-canvas);min-width:0}
 body.ngd-ops-app .sidebar{background:#fff;border-color:var(--ngd-border);min-width:0}
-body.ngd-ops-app .brand-icon{background:var(--ngd-ink);border-radius:14px;color:#fff}
-body.ngd-ops-app .brand-icon span{color:#9aa9ff}
+body.ngd-ops-app .brand-icon{background:transparent;border-radius:14px;color:#fff}
+body.ngd-ops-app .brand-icon img{display:block;width:100%;height:auto}
 body.ngd-ops-app .brand strong{color:var(--ngd-ink)}
 body.ngd-ops-app .brand small{font-family:var(--ngd-font-ui);color:var(--ngd-muted)}
 body.ngd-ops-app .topbar{
@@ -172,8 +168,8 @@ body.ngd-ops-app .nav-link{
  min-height:46px;border-radius:var(--ngd-radius-sm);
  font:700 .88rem/1.4 var(--ngd-font-ui);color:var(--ngd-muted)
 }
-body.ngd-ops-app .nav-link.active:not(:disabled){background:var(--ngd-ink);color:#fff}
-body.ngd-ops-app .nav-link.active:not(:disabled) .nav-index{color:#b9c5e3}
+body.ngd-ops-app .nav-link.active:not(:disabled){background:#b42318;color:#fff}
+body.ngd-ops-app .nav-link.active:not(:disabled) .nav-index{color:#fff0b8}
 body.ngd-ops-app .nav-link:hover:not(:disabled):not(.active){
  background:var(--ngd-subtle);color:var(--ngd-ink)
 }
@@ -203,7 +199,7 @@ body.ngd-ops-app :where(.primary-button,.secondary-button){
  font:700 .9rem/1.4 var(--ngd-font-ui)
 }
 body.ngd-ops-app .primary-button{background:var(--ngd-ink);color:white}
-body.ngd-ops-app .primary-button:hover:not(:disabled){background:#222c43}
+body.ngd-ops-app .primary-button:hover:not(:disabled){background:#732b18}
 body.ngd-ops-app .secondary-button{
  background:#fff;border-color:var(--ngd-border);color:var(--ngd-ink)
 }
@@ -217,12 +213,12 @@ body.ngd-ops-app .access-aside{
  border-radius:var(--ngd-radius-lg);
  background:var(--ngd-ink);box-shadow:var(--ngd-shadow)
 }
-body.ngd-ops-app .aside-monogram span{color:#9aa9ff}
+body.ngd-ops-app .aside-monogram img{display:block;width:100%;height:auto}
 body.ngd-ops-app .aside-hero h2{
  color:white;font-family:var(--ngd-font-heading);letter-spacing:-.04em
 }
 body.ngd-ops-app .aside-hero h2 em{
- font-family:inherit;font-weight:600;font-style:normal;color:#c5d0ff
+ font-family:inherit;font-weight:600;font-style:normal;color:#ffd34d
 }
 body.ngd-ops-app .aside-hero p{line-height:1.7}
 body.ngd-ops-app .aside-art{opacity:.23}
