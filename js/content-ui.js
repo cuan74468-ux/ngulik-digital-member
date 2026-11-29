@@ -207,6 +207,7 @@
       'member_portal','member_affiliate'].map(place=>[kind,place,'Konten '+place]))
   ];
   const verifiedMedia=[['E-Katalog Bakso Len 1 — contoh aplikasi','https://cuan74468-ux.github.io/assets/bakso-len/ekatalog-app-preview.webp','PORTFOLIO_IMAGE'],['POS Bakso Len Lite — pratinjau','https://cuan74468-ux.github.io/assets/proyek-pos-sederhana.jpg','PORTFOLIO_IMAGE'],['Foto produk AI — contoh karya madu','https://cuan74468-ux.github.io/assets/uploads/5c62ad9ec6ea42f1a36e3cd9b8a33556.png','PORTFOLIO_IMAGE'],['Video promosi Bakso Len — sampul','https://cuan74468-ux.github.io/assets/bakso-len/Bakso-Len-Promo-Cover.jpg','PORTFOLIO_IMAGE'],['Dapur Vibe Coder — sampul buku','https://cuan74468-ux.github.io/buku-pintar-vibe-coder/Dapur_Vibe_Coder_Mockup.jpg','PORTFOLIO_IMAGE']];
+  const verifiedVideo='https://cuan74468-ux.github.io/assets/bakso-len/Bakso-Len-Promo-Web.mp4';
   const verifiedAsset=path=>verifiedMedia.some(p=>p[1]===path);
   const cmsStatusLabels={PUBLISHED:'Terbit',DRAFT:'Draf',ARCHIVED:'Diarsipkan'};
   const pageLabels={home:'Beranda publik',catalog:'Katalog publik',member_home:'Beranda anggota',member_portal:'Ruang belajar anggota',member_affiliate:'Program komisi anggota',brand:'Identitas merek',beranda:'Beranda',katalog:'Katalog',jasa:'Jasa',dukungan:'Bantuan',ai:'Studio AI',belajar:'Kelas belajar',affiliate:'Program komisi',auth:'Masuk dan daftar',login:'Masuk',daftar:'Daftar',masuk:'Masuk',checkout:'Pembayaran',akun:'Akun',member:'Anggota',portal:'Portal belajar','portal-belajar':'Portal belajar','ajak-teman':'Program komisi',aplikasi:'Aplikasi'};
@@ -220,16 +221,17 @@
     const productValid=/^P-[A-Za-z0-9-]{2,60}$/.test(product)&&
       (Array.isArray(ctx.products)?ctx.products:[]).some(p=>p.product_id===product);
     const preferred=['home','catalog','member_home'].includes(product)?product:'catalog';
-    const draft=selected||{kind:productValid?'PRODUCT_IMAGE':'HERO',
-      placement:productValid?product:preferred,title:'',description:'',
+    const isNewVideo=product==='portfolio-video',isNewPhoto=product==='portfolio-photo';
+    const draft=selected||{kind:isNewVideo?'PORTFOLIO_VIDEO':isNewPhoto?'PORTFOLIO_IMAGE':productValid?'PRODUCT_IMAGE':'HERO',
+      placement:isNewVideo||isNewPhoto?'jasa':productValid?product:preferred,title:'',description:'',
       image_path:'',
       cta_label:'',cta_route:'',sort_order:rows.length+1,start_date:'',end_date:''};
     const legacy=!!selected&&!kinds.includes(selected.kind);
     const catalogRows=rows.filter(x=>x.kind==='HERO'&&x.placement==='catalog');
     const publishedCatalog=catalogRows.filter(x=>x.status==='PUBLISHED');
     const coverState=publishedCatalog.length?
-      'Terdapat '+publishedCatalog.length+' banner PUBLISHED (jadwal tayang tetap diperiksa runtime).':
-      'Belum ada HERO katalog terbit. Website memakai banner bawaan yang konsisten.';
+      'Terdapat '+publishedCatalog.length+' banner terbit. Jadwal diperiksa sistem.':
+      'Belum ada banner katalog terbit. Website memakai banner bawaan.';
     // Reuse existing CMS image references; no fixed preset catalogue.
     const presets=[...new Map(rows.filter(x=>x.status!=='ARCHIVED'&&x.kind!=='PORTFOLIO_VIDEO'&&mediaPath(x.image_path))
       .map(x=>[x.image_path,[x.title||'Gambar',x.image_path,x.kind]])).values()];
@@ -267,7 +269,7 @@
       '</select></div></div>'+
       '<div class="field"><label for="content-image">Alamat media (gambar atau MP4/WebM milik studio)</label>'+
       '<input class="input" id="content-image" name="image_path" maxlength="45000" placeholder="assets/media/nama-file.webp" value="'+h(draft.image_path||'')+'">'+
-      '<p class="form-hint">Admin menyimpan alamat media, bukan file biner. Video memakai jenis Portofolio video, file MP4/WebM di GitHub Pages milik studio. Periksa akses publik sebelum tayang.</p></div>'+
+      '<p class="form-hint">Pilih aset atau masukkan alamat file. Video menggunakan MP4/WebM milik studio yang sudah dipublikasikan. File privat tidak dibuka otomatis.</p></div>'+
       '<div class="ngd-cms-art-presets" aria-label="Pilihan artwork siap pakai">'+
         '<strong>Bank aset publik studio & media CMS</strong>'+
         '<div class="ngd-cms-art-grid">'+presets.map(p=>
@@ -275,6 +277,7 @@
             (locked||legacy?'disabled':'')+'><img src="'+h(mediaPath(p[1]))+
             '" alt="" loading="lazy"><span>'+h(p[0])+'</span></button>'
         ).join('')+'</div></div>'+
+      '<div class="surface" aria-label="Bank video studio"><strong>Video studio</strong><p class="form-hint">Pilih jenis Portofolio video terlebih dahulu.</p><button type="button" class="btn btn-secondary btn-sm" data-content-video="'+h(verifiedVideo)+'" '+(locked||legacy?'disabled':'')+'>Gunakan video promosi Bakso Len</button></div>'+ 
       '<div class="field"><label for="content-title">Judul / teks gambar</label>'+
       '<input class="input" id="content-title" name="title" maxlength="'+(textKinds.has(draft.kind)?'1600':'120')+'" value="'+h(draft.title||'')+'"></div>'+
       '<div class="field"><label for="content-description">'+
@@ -312,14 +315,14 @@
       (locked?'<p class="form-hint">Mode baca-saja. Penyimpanan memerlukan STAGING terverifikasi dan izin mutasi backend; tidak ada perubahan yang dikirim.</p>':'')+
       '</form></section>';
     const placements=[...new Set(rows.map(x=>String(x.placement||'')).filter(Boolean))].sort();
-    const filters='<div class="surface"><label for="cms-search">Cari konten</label><input id="cms-search" class="input" type="search" placeholder="Cari judul, teks atau ID…" autocomplete="off"><div class="grid-2"><div class="field"><label for="cms-place">Lokasi tayang</label><select id="cms-place" class="input"><option value="">Semua halaman</option>'+placements.map(p=>'<option value="'+h(p)+'">'+h(pageLabel(p))+'</option>').join('')+'</select></div><div class="field"><label for="cms-status">Status</label><select id="cms-status" class="input"><option value="">Semua status</option><option value="PUBLISHED">Terbit</option><option value="DRAFT">Draf</option><option value="ARCHIVED">Diarsipkan</option></select></div></div><small id="cms-filter-count" role="status">'+rows.length+' konten</small></div>';
+    const filters='<div class="surface"><label for="cms-search">Cari konten</label><input id="cms-search" class="input" type="search" placeholder="Cari judul, teks atau ID…" autocomplete="off"><div class="grid-2"><div class="field"><label for="cms-place">Lokasi tayang</label><select id="cms-place" class="input"><option value="">Semua halaman</option>'+placements.map(p=>'<option value="'+h(p)+'">'+h(pageLabel(p))+'</option>').join('')+'</select></div><div class="field"><label for="cms-status">Status</label><select id="cms-status" class="input"><option value="">Semua status</option><option value="PUBLISHED">Terbit</option><option value="DRAFT">Draf</option><option value="ARCHIVED">Diarsipkan</option></select></div></div><div class="field"><label for="cms-media">Jenis media</label><select id="cms-media" class="input"><option value="">Semua konten</option><option value="image">Foto dan gambar</option><option value="video">Video</option><option value="text">Teks tanpa media</option></select></div><small id="cms-filter-count" role="status">'+rows.length+' konten</small></div>';
     const rowsHtml='<section class="content-admin-list" aria-label="Daftar konten dan media">'+filters+
       (rows.length?rows.map(x=>{
         const url=x.kind==='PORTFOLIO_VIDEO'?'':mediaPath(x.image_path),status=String(x.status||'DRAFT');
         const action=status==='PUBLISHED'?'DRAFT':status==='ARCHIVED'?'DRAFT':'PUBLISHED';
         const caption=status==='PUBLISHED'?'Tarik tayang':status==='ARCHIVED'?'Pulihkan draf':'Terbitkan';
-        return '<article class="content-admin-item" data-cms-filter-row data-cms-placement="'+h(x.placement||'')+'" data-cms-status="'+h(status)+'" data-cms-search="'+h([x.content_id,x.title,x.description,x.kind,x.placement].join(' '))+'">'+
-          (url?'<img src="'+h(url)+'" alt="'+h(x.title||'')+'" loading="lazy">':'')+
+        return '<article class="content-admin-item" data-cms-filter-row data-cms-media="'+(x.kind==='PORTFOLIO_VIDEO'?'video':url?'image':'text')+'" data-cms-placement="'+h(x.placement||'')+'" data-cms-status="'+h(status)+'" data-cms-search="'+h([x.content_id,x.title,x.description,x.kind,x.placement].join(' '))+'">'+
+          (url?'<img src="'+h(url)+'" alt="'+h(x.title||'')+'" loading="lazy">':x.kind==='PORTFOLIO_VIDEO'?'<span class="chip">VIDEO</span>':'')+
           '<div class="content-admin-copy"><span class="chip">'+h(names[x.kind]||x.kind)+' · '+h(cmsStatusLabels[status]||status)+'</span>'+
           '<strong>'+h(x.title||x.placement||'Belum ada judul')+'</strong>'+
           '<small>Lokasi: '+h(pageLabel(x.placement))+' · Urutan '+h(x.sort_order||'')+
@@ -329,21 +332,26 @@
           '<button type="button" class="btn btn-secondary btn-sm" data-content-id="'+h(x.content_id)+
           '" data-content-status="'+action+'" '+(locked?'disabled':'')+'>'+caption+'</button>'+
           (status!=='ARCHIVED'?'<button type="button" class="btn btn-ghost btn-sm" data-content-id="'+
-            h(x.content_id)+'" data-content-status="ARCHIVED" '+(locked?'disabled':'')+'>Arsipkan</button>':'')+
+            h(x.content_id)+'" data-content-status="ARCHIVED" '+(locked?'disabled':'')+'>Hapus dari tayangan</button>':'')+
           '</div></div></article>';
       }).join(''):'<div class="empty"><h3>Belum ada konten</h3><p>Konten yang Anda tambahkan akan muncul di sini.</p></div>')+
       '</section>';
     return '<section class="content-admin-heading"><p class="eyebrow">ADMIN / KONTEN</p>'+
       '<h1>Kelola Konten & Media</h1><p>Atur narasi, gambar, video portofolio, tombol, dan jadwal tayang.</p>'+
-      '<span class="chip">'+rows.length+' konten tersimpan</span></section>'+
+      '<span class="chip">'+rows.length+' konten tersimpan</span><div class="actions" aria-label="Tindakan konten">'+
+      '<button type="button" class="btn btn-primary" data-content-create="portfolio-photo" '+(locked?'disabled':'')+'>Tambah foto</button>'+
+      '<button type="button" class="btn btn-secondary" data-content-create="portfolio-video" '+(locked?'disabled':'')+'>Tambah video</button>'+
+      '<button type="button" class="btn btn-secondary" data-content-create="home" '+(locked?'disabled':'')+'>Tambah banner</button>'+
+      '<a class="btn btn-secondary" href="https://docs.google.com/spreadsheets/d/1ByEd2hSyvSGTy_FjuRfCLoKrrZ3T1RpmUNSC1EMQuTE/edit#gid=730802454" target="_blank" rel="noopener noreferrer">Buka Sheet konten STAGING</a></div>'+
+      '<p class="form-hint">Foto dan video ditambahkan ke portofolio Jasa. Gambar produk: Kelola produk → Foto produk. Simpan draf, periksa, lalu terbitkan. Hapus dari tayangan berarti arsip; data dan file tetap tersimpan. Jangan mengubah status tayang langsung dari Sheet.</p></section>'+
       '<section class="ngd-cms-campaign-status" aria-label="Status kampanye katalog">'+
         '<div><p class="eyebrow">BANNER KATALOG</p><strong>'+h(coverState)+'</strong>'+
         '<p>Maksimal 4 banner katalog dapat tayang. Atur urutan dan jadwal di formulir.</p>'+
         (rows.some(x=>x.kind==='BANNER')?'<small>Ada banner format lama (BANNER) yang tidak lagi didukung sebagai HERO. Anda dapat mengarsipkannya.</small>':'')+
         '</div><button type="button" class="btn btn-primary" data-content-create="catalog" '+(locked?'disabled':'')+'>Buat Banner Katalog</button>'+
       '</section>'+
-      '<details class="surface"><summary>Panduan slot narasi dan portofolio</summary><p>Jenis Narasi halaman: isi ID CNT-JASA-HERO, CNT-JASA-PORTFOLIO, CNT-JASA-PACKAGES, CNT-JASA-PROCESS, CNT-JASA-STEP-01 hingga 03, CNT-JASA-FINAL (lokasi jasa); CNT-HELP-HERO, CNT-HELP-STEPS, CNT-HELP-STEP-01 hingga 03, CNT-HELP-FAQ, CNT-HELP-FINAL (dukungan); CNT-AI-INTRO (ai). FAQ Bantuan dan portofolio foto/video memakai ID unik, urutan, dan tanggal tayang. Untuk video asli gunakan ID VID-PORT-01, VID-PORT-02 atau VID-PORT-03, jenis Video portofolio Jasa, lokasi jasa, judul/deskripsi sesuai karya, dan path MP4/WebM milik studio di assets/media/. Isi path hanya setelah file tersedia; urutkan 10, 20, 30. Periksa pratinjau; gunakan DRAFT lalu Terbitkan setelah gerbang CMS diizinkan. Video diputar atas tindakan pengunjung, tanpa autoplay. Jangan memasukkan tautan Drive/YouTube atau menerbitkan slot kosong. Slot kosong memakai teks standar; pengaman akun dan pembayaran tidak dapat diubah lewat CMS.</p></details>'+
+      '<details class="surface"><summary>Panduan slot narasi dan portofolio</summary><p>Jenis Narasi halaman: isi ID CNT-JASA-HERO, CNT-JASA-PORTFOLIO, CNT-JASA-PACKAGES, CNT-JASA-PROCESS, CNT-JASA-STEP-01 hingga 03, CNT-JASA-FINAL (lokasi jasa); CNT-HELP-HERO, CNT-HELP-STEPS, CNT-HELP-STEP-01 hingga 03, CNT-HELP-FAQ, CNT-HELP-FINAL (dukungan); CNT-AI-INTRO (ai). FAQ Bantuan dan portofolio foto/video memakai ID unik, urutan, dan tanggal tayang. Untuk video asli biarkan sistem membuat ID atau gunakan ID CNT-VIDEO-01, CNT-VIDEO-02, jenis Video portofolio Jasa, lokasi jasa, judul/deskripsi sesuai karya, dan path MP4/WebM milik studio di assets/media/. Isi path hanya setelah file tersedia; urutkan 10, 20, 30. Periksa pratinjau; gunakan DRAFT lalu Terbitkan setelah gerbang CMS diizinkan. Video diputar atas tindakan pengunjung, tanpa autoplay. Jangan memasukkan tautan Drive/YouTube atau menerbitkan slot kosong. Slot kosong memakai teks standar; pengaman akun dan pembayaran tidak dapat diubah lewat CMS.</p></details>'+
       '<div class="content-admin-layout">'+rowsHtml+form+'</div>';
   }
-  window.NGD_CONTENT_UI=Object.freeze({mediaPath,videoPath,editorialRows,pageCopy,portfolio,published,media,hero,catalogBanner,promotion,cover,admin,verifiedAsset});
+  window.NGD_CONTENT_UI=Object.freeze({mediaPath,videoPath,editorialRows,pageCopy,portfolio,published,media,hero,catalogBanner,promotion,cover,admin,verifiedAsset,verifiedVideo});
 })();
