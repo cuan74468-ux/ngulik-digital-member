@@ -1137,7 +1137,7 @@ color:#345345!important;-webkit-text-fill-color:#345345!important;letter-spacing
 }
 html body.ngd-public-app[data-app-role="guest"]:not(#ngd) #screen .ngdl-hero .ngd-cms-hero-art:not([hidden]){
 position:relative!important;inset:auto!important;width:100%!important;height:auto!important;
-aspect-ratio:4/3;object-fit:cover!important;border-radius:10px!important;box-shadow:none!important;
+aspect-ratio:4/3;object-fit:contain!important;border-radius:10px!important;box-shadow:none!important;
 }
 html body.ngd-public-app[data-app-role="guest"]:not(#ngd) #screen .ngdl-hero .ngd-cms-hero-art[hidden]{display:none!important}
 html body.ngd-public-app[data-app-role="guest"]:not(#ngd) #screen .ngdl-btn{
@@ -1162,5 +1162,5 @@ background:#f0eee9!important;border-bottom:1px solid #dedfd8!important;
 html body.ngd-public-app[data-app-role="guest"]:not(#ngd) #screen .ngdl-hero{
 grid-template-columns:minmax(0,1fr)!important;padding:24px 20px!important;gap:22px!important;
 }
-html body.ngd-public-app[data-app-role="guest"]:not(#ngd) #screen .ngdl-hero .ngd-cms-hero-art:not([hidden]){aspect-ratio:2/1}
+html body.ngd-public-app[data-app-role="guest"]:not(#ngd) #screen .ngdl-hero .ngd-cms-hero-art:not([hidden]){aspect-ratio:4/3}
 }
