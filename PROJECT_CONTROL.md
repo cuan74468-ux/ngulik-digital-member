@@ -1,6 +1,6 @@
 # PROJECT CONTROL — NGULIK DIGITAL MEMBER
 
-## Active checkpoint — 29 November 2026 (WIB)
+## Checkpoint penutupan hari — 29 November 2026 (WIB)
 
 **STAGING VERIFIED / P0 OPEN / PRODUCTION NO-GO / HOLD.** This is a real commercial product under development, not a commercial release or a demo. Owner's current business decisions govern policy; GitHub and actual runtime evidence govern technical claims; Sheets governs data/configuration. Read the latest private Master Index and Handoff before resuming. Historical instructions are not execution authority.
 
@@ -20,7 +20,7 @@
 3. Reconcile the root/active entry and single admin experience only with tested PR and Owner approval. No implicit production promotion, no raw share-link paywall claims. Archive legacy data only after dependency review; do not create duplicate infrastructure or delete records.
 4. Review deployment and finance authorization explicitly before commercial GO LIVE.
 
-## Governance and evidence
+## Pengembangan, tes, dan peta dokumen
 
 - [Permanent security governance](docs/SYSTEM_GOVERNANCE.md); [repo actions](https://github.com/cuan74468-ux/ngulik-digital-member/actions); [protected STAGING source integration](https://github.com/cuan74468-ux/ngulik-digital-member/actions/workflows/gas-staging-sync.yml).
 - Current private business authority: Master Index; content standards: Doc 06; Wrapper: Doc 07; current handoff: Handoff Sesi & Checkpoint Ekosistem, including incident/addendum of 29 November. Access via Owner's Drive. Keep private database IDs, customer data, credentials, settlement and secrets out of new public docs.
