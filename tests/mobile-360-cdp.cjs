@@ -501,7 +501,7 @@ async function visit(url,label){
           assert.equal(v.eyebrow,'rgb(180, 35, 24)','restricted screen must use brand eyebrow');
         }else{
           assert.equal(v.navCount,13,'all admin modules remain reachable');
-          assert.ok(v.sidebarVisible&&v.sidebarLeft<v.screenLeft,'desktop admin uses a sidebar next to content');
+          assert.ok(v.sidebarVisible&&v.sidebarLeft<v.screenLeft,'desktop admin uses a sidebar next to content: '+JSON.stringify(v));
           assert.equal(v.navLayout,'flex','admin icon and label must align');
           assert.equal(v.navActive,'rgb(180, 35, 24)','admin current module uses brand red');
           assert.equal(v.intro,'rgb(255, 240, 184)','admin intro uses warm highlight');

@@ -992,7 +992,7 @@ min-height:44px;white-space:normal;line-height:1.3;text-align:center;
 html body.ngd-public-app[data-app-role]:not(#ngd) #screen :is(.table-wrap,.data-table-scroll){max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
 html body.ngd-public-app[data-app-role]:not(#ngd) #screen .table :is(th,td){padding:12px 14px;font-size:.8125rem;line-height:1.4}
 html body.ngd-public-app[data-app-role]:not(#ngd) #screen .table th{background:var(--ngds-board);color:var(--ngds-ink)}
-[data-app-role=admin] .admin-commandbar{display:none}
+body[data-app-role=admin]:not(#ngd) .admin-commandbar{display:none}
 [data-app-role=admin] .admin-menu-group{display:grid;gap:3px;margin:0 0 12px}
 [data-app-role=admin] .admin-menu-group p{margin:8px 8px 4px;color:#555951;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
 [data-app-role=admin] .admin-menu-heading{display:block;margin:8px 8px 18px;font-size:16px;color:#242620}
@@ -1005,8 +1005,9 @@ html body.ngd-public-app[data-app-role]:not(#ngd) #screen .table th{background:v
 [data-app-role=admin] .admin-command[aria-current=page]{background:#b42318!important;color:#fff!important}
 @media(min-width:1024px){
 html body.ngd-public-app[data-app-role=admin]:not(#ngd) .workarea .main-content{display:grid;grid-template-columns:216px minmax(0,1fr);gap:20px;align-items:start}
-[data-app-role=admin] #notice-slot{position:sticky;top:84px;min-width:0}
-[data-app-role=admin] .admin-commandbar{display:block;background:#fff;border:1px solid #dedfd8;border-radius:12px;padding:12px;max-height:calc(100dvh - 100px);overflow:auto;overscroll-behavior:contain}
+[data-app-role=admin] #notice-slot{grid-column:1;grid-row:1;position:sticky;top:84px;min-width:0}
+[data-app-role=admin] #screen{grid-column:2;grid-row:1}
+body[data-app-role=admin]:not(#ngd) .admin-commandbar{display:block;background:#fff;border:1px solid #dedfd8;border-radius:12px;padding:12px;max-height:calc(100dvh - 100px);overflow:auto;overscroll-behavior:contain}
 html body.ngd-public-app[data-app-role=admin]:not(#ngd) :is(#top-nav-trigger,#top-nav-drawer){display:none!important}
 }
 html body.ngd-public-app[data-app-role=member][data-member-route=ai]:not(#ngd) #screen>section.surface{
