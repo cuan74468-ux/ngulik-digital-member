@@ -14,7 +14,7 @@ test('brand system keeps editorial CMS hero calm while preserving the other role
  assert.match(css,/\.ngdm-wallet-chart\{[^}]*background:var\(--ngds-lime\)!important/s);
  assert.match(css,/\.ngdm-metric:first-child\{[^}]*background:var\(--ngds-lime\)!important/s);
  assert.match(css,/\.ngdm-metric:last-child\{[^}]*background:var\(--ngds-ink\)!important/s);
- assert.match(css,/\.ngdl-hero\{[^}]*background:var\(--ngds-violet\)!important/s); // Photo-backed hero shares indigo brand
+ assert.match(css,/\.ngdl-hero\{[^}]*background:#f0eee9!important/s); // Light editorial panel
 });
 test('new design system is single last-loaded css and does not change Studio',()=>{
  for(const html of htmls){
@@ -31,9 +31,10 @@ test('mobile breakpoints keep route content bounded and readable',()=>{
  assert.match(css,/\.ngdl-trust\{\s*grid-template-columns:1fr!important/s);
 });
 
-test('CMS photo fills the hero with copy above the contrast overlay',()=>{
+test('CMS image uses its own editorial column without a text-obscuring overlay',()=>{
  const landing=fs.readFileSync(path.join(root,'assets/landing-guest-v1.css'),'utf8');
  assert.match(landing,/\.ngd-cms-hero-art\{[^}]*position:absolute;inset:0;z-index:0[^}]*object-fit:cover/s);
  assert.match(landing,/\.ngdl-hero-copy\{[^}]*z-index:2/s);
- assert.match(css,/\.ngdl-hero::after\{[^}]*linear-gradient/s);
+ assert.match(css,/\.ngdl-hero::after\{\s*content:none!important;display:none!important;background:none!important/s);
+ assert.match(css,/\.ngdl-hero \.ngd-cms-hero-art:not\(\[hidden\]\)\{[^}]*position:relative!important[^}]*object-fit:cover!important/s);
 });
