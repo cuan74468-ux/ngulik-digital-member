@@ -468,6 +468,8 @@ async function visit(url,label){
           const fg=e=>e?getComputedStyle(e).color:'';
           return {gate:!!gate,button:bg(button),eyebrow:fg(eyebrow),
             navCount:nav?.querySelectorAll('.admin-command').length||0,
+            sidebarVisible:!!nav&&getComputedStyle(nav).display!=='none',
+            sidebarLeft:nav?.getBoundingClientRect().left,screenLeft:document.querySelector('#screen')?.getBoundingClientRect().left,
             navLayout:active?getComputedStyle(active).display:'',
             navActive:bg(active),intro:bg(document.querySelector('.admin-operations-intro'))};
         })()`,returnByValue:true});
@@ -479,6 +481,7 @@ async function visit(url,label){
           assert.equal(v.eyebrow,'rgb(180, 35, 24)','restricted screen must use brand eyebrow');
         }else{
           assert.equal(v.navCount,13,'all admin modules remain reachable');
+          assert.ok(v.sidebarVisible&&v.sidebarLeft<v.screenLeft,'desktop admin uses a sidebar next to content');
           assert.equal(v.navLayout,'flex','admin icon and label must align');
           assert.equal(v.navActive,'rgb(180, 35, 24)','admin current module uses brand red');
           assert.equal(v.intro,'rgb(255, 240, 184)','admin intro uses warm highlight');

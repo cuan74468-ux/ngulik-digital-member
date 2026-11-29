@@ -27,3 +27,6 @@ Original vector artwork created for this repository; no external stock or third-
 | ../favicon.svg | Vector favicon | 192×192 | Original redraw |
 
 Legacy assets remain in the repository for rollback and historical CMS records. Actual portfolio photos, video, QRIS, and Visual Studio reference presets are not modified. Published CMS image overrides remain authoritative.
+
+## Revision — portfolio first
+Use verified existing public portfolio media for the POS, E-Katalog and video service product defaults. Catalog default is the published E-Katalog preview. Service hero uses published AI product photography. The CMS picker includes five existing public studio assets. No private Drive master, no permission change, no unapproved stock. Other products retain simple typographic labels until matching product-specific assets are available.

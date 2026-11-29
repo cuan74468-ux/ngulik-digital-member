@@ -11,8 +11,8 @@ function ui(){const window={};const ctx=vm.createContext({window,URL});
 test('catalog has a single branded fallback image without hardcoded discount or commission',()=>{
   const html=ui().catalogBanner([]);
   assert.match(html,/data-catalog-banner-source="default"/);
-  assert.match(html,/ngd-warm-catalog-wide\.svg/);
-  assert.match(html,/ngd-warm-catalog-mobile\.svg/);
+  assert.match(html,/bakso-len\/ekatalog-app-preview\.webp/);
+  assert.match(html,/<source media="\(max-width:700px\)"/);
   assert.match(html,/data-market-browse/);
   assert.equal((html.match(/class="ngd-catalog-campaign-slide"/g)||[]).length,1);
   assert.doesNotMatch(html,/50%|diskon|Rp99\.000|Tanya via WhatsApp/i);

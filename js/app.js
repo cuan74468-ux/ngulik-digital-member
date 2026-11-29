@@ -309,15 +309,23 @@ function toast(message,error=false){
   const root=by('toast-root');const el=document.createElement('div');el.className='toast'+(error?' error':'');el.textContent=message;
   root.append(el);setTimeout(()=>el.remove(),5000);
 }
-function notice(){
+const adminMenuGroups_=[
+ ['Ringkasan',['admin']],
+ ['Konten & produk',['konten','produk','lms','ai-premium']],
+ ['Operasional',['pesanan','layanan','member','dukungan']],
+ ['Pengelolaan',['rilis','antrean','pengaturan','akun']]
+];
+function adminMenuMarkup_(){
   if(!isAdmin())return '';
   const current=adminContextRoute(state.route);
-  return '<nav class="admin-commandbar" aria-label="Navigasi seluruh modul admin">'+
-    adminNav.map(route=>'<button type="button" class="admin-command" data-route="'+route+
+  return adminMenuGroups_.map(([label,routes])=>'<div class="admin-menu-group"><p>'+esc(label)+'</p>'+
+    routes.map(route=>'<button type="button" class="admin-command" data-route="'+route+
       '" '+(current===route?'aria-current="page"':'')+'>'+
       (window.NGD_CONTENT_UI?.media(state.siteContent,'NAV_ICON',route,'nav-custom-icon','')||icon(screens[route][1]))+
-      '<span>'+esc(screens[route][0])+'</span></button>').join('')+
-    '</nav>';
+      '<span>'+esc(screens[route][0])+'</span></button>').join('')+'</div>').join('');
+}
+function notice(){
+  return isAdmin()?'<nav class="admin-commandbar" aria-label="Navigasi seluruh modul admin"><strong class="admin-menu-heading">Ruang pengelola</strong>'+adminMenuMarkup_()+'</nav>':'';
 }
 const mobileNavRoute=(route)=>({
   'lms-course':'belajar','lms-complete':'belajar',
@@ -343,10 +351,10 @@ function renderNav(){
       dukungan:'Bantuan',akun:'Profil',admin:'Dashboard'};
     drawer.innerHTML='<div class="top-nav-drawer-inner">'+
       '<p class="top-nav-drawer-label">'+(isAdmin()?'OPERASIONAL':logged()?'RUANG MEMBER':'JELAJAH')+'</p>'+
-      '<nav aria-label="Navigasi utama">'+routes.map(route=>
+      '<nav aria-label="Navigasi utama">'+(isAdmin()?adminMenuMarkup_():routes.map(route=>
         '<button type="button" data-route="'+route+'"'+
         (route===state.route?' aria-current="page"':'')+'>'+
-        (names[route]||screens[route][0])+icon('arrow')+'</button>').join('')+
+        (names[route]||screens[route][0])+icon('arrow')+'</button>').join(''))+
       '</nav>'+(logged()?'<button type="button" class="top-nav-drawer-signout" data-action="logout">Keluar</button>':
       '<button type="button" class="top-nav-drawer-signout" data-route="login">Masuk / Daftar Member</button>')+
       '</div>';
@@ -722,20 +730,24 @@ function ngdProductArtId_(p,kind){
 }
 function ngdLocalArtSrc_(name){
   const root=String(window.location?.pathname||'').includes('/staging/')?'../':'./';
-  return root+'assets/media/ngd-cover-'+name+'.svg';
+  return root+'assets/media/ngd-cover-'+name+'.svg?v=real1';
 }
 function ngdPremiumArtSrc_(name){
   const root=String(window.location?.pathname||'').includes('/staging/')?'../':'./';
   const v8=new Set(['ai-small','ai-pack','ai-large','templates','canva',
     'code','class','youtube','supabase','pos','video','gas']);
-  if(v8.has(name))return root+'assets/media/ngd-warm-'+name+'.svg';
+  if(v8.has(name))return root+'assets/media/ngd-warm-'+name+'.svg?v=real1';
   const v6=new Set(['hero','ebook','starter','bundle','integrasi']);
-  return v6.has(name)?root+'assets/media/ngd-warm-'+name+'.svg':
+  return v6.has(name)?root+'assets/media/ngd-warm-'+name+'.svg?v=real1':
     ngdLocalArtSrc_(name);
+}
+function ngdProductArtSrc_(p,kind){
+  const owned={'P-POS':'https://cuan74468-ux.github.io/assets/proyek-pos-sederhana.jpg','P-JASA-EKATALOG':'https://cuan74468-ux.github.io/assets/bakso-len/ekatalog-app-preview.webp','P-VIDEO-AI':'https://cuan74468-ux.github.io/assets/bakso-len/Bakso-Len-Promo-Cover.jpg'};
+  return owned[String(p?.product_id||'')]||ngdPremiumArtSrc_(ngdProductArtId_(p,kind));
 }
 function ngdProductImageFallback_(p,kind){
   const name=ngdProductArtId_(p,kind);
-  return '<img class="market-product-image ngd-product-cover" src="'+esc(ngdPremiumArtSrc_(name))+
+  return '<img class="market-product-image ngd-product-cover" src="'+esc(ngdProductArtSrc_(p,kind))+
     '" alt="Sampul '+esc(offerUiTitle_(p))+'" loading="lazy" decoding="async">';
 }
 
@@ -761,7 +773,7 @@ function viewPublicMarketplace(list){
   const banner=window.NGD_CONTENT_UI?.catalogBanner(state.siteContent)||
     '<section class="ngd-catalog-campaign" data-catalog-banner-source="default">'+
       '<div class="ngd-catalog-campaign-viewport"><article class="ngd-catalog-campaign-slide">'+
-      '<div class="ngd-catalog-campaign-picture"><img src="'+esc(ngdPremiumArtSrc_('templates'))+'" alt=""></div>'+
+      '<div class="ngd-catalog-campaign-picture"><img src="'+esc('https://cuan74468-ux.github.io/assets/bakso-len/ekatalog-app-preview.webp')+'" alt=""></div>'+
       '<div class="ngd-catalog-campaign-copy">'+
       '<p class="ngd-catalog-campaign-kicker">NGULIK DIGITAL · MARKETPLACE PRODUK DIGITAL</p>'+
       '<h2>'+esc(catalogHeading?.title||'Katalog Produk & Jasa')+'</h2>'+
@@ -808,7 +820,7 @@ function viewPublicMarketplace(list){
       'market-product-image',offerUiTitle_(p));
     // Editors can publish a custom product image; if its URL fails, recover
     // to a stable locally deployed cover instead of exposing broken alt text.
-    const localSource=ngdPremiumArtSrc_(ngdProductArtId_(p,kind));
+    const localSource=ngdProductArtSrc_(p,kind);
     const cover=cmsImage?cmsImage.replace('<img ',
       '<img data-market-fallback="'+esc(localSource)+'" '):fallbackCover;
     const commissionLabel=held?'':ngdCommissionLabel_(p);
@@ -922,7 +934,7 @@ function viewProductDetail(){
   const description=offerUiDescription_(product).trim();
   const excerpt=description.length>145?description.slice(0,142).trimEnd()+'…':description;
   const label=offerCategoryLabel(product);
-  const fallback=ngdPremiumArtSrc_(ngdProductArtId_(product,kind));
+  const fallback=ngdProductArtSrc_(product,kind);
   const customImage=window.NGD_CONTENT_UI?.media(state.siteContent,'PRODUCT_IMAGE',product.product_id,
     'ngdp-cover',offerUiTitle_(product));
   const cover=customImage?customImage.replace('<img ',
@@ -948,7 +960,7 @@ function viewProductDetail(){
       offerCategory(p)===kind).slice(0,3);
   const relatedItems=related.map(p=>{
     const pid=String(p.product_id),href='#detail-produk/'+encodeURIComponent(pid);
-    const image=window.NGD_CONTENT_UI?.mediaPath(window.NGD_CONTENT_UI?.published(state.siteContent,'PRODUCT_IMAGE',p.product_id)?.[0]?.image_path)||ngdPremiumArtSrc_(ngdProductArtId_(p,offerCategory(p)));
+    const image=window.NGD_CONTENT_UI?.mediaPath(window.NGD_CONTENT_UI?.published(state.siteContent,'PRODUCT_IMAGE',p.product_id)?.[0]?.image_path)||ngdProductArtSrc_(p,offerCategory(p));
     const amt=moneyValue(p.harga);
     return '<a class="ngdp-related-item" href="'+esc(href)+'" data-product-detail="'+idSafe(pid)+'">'+
       '<img src="'+esc(image)+'" alt="" loading="lazy" decoding="async">'+
@@ -2059,7 +2071,7 @@ function viewServiceRequests(){
         (moneyValue(b.harga)??Number.POSITIVE_INFINITY));
     const packages=services.map(p=>{
       const price=moneyValue(p.harga);
-      const imageSrc=window.NGD_CONTENT_UI?.mediaPath(window.NGD_CONTENT_UI?.published(state.siteContent,'PRODUCT_IMAGE',p.product_id)?.[0]?.image_path)||ngdPremiumArtSrc_(ngdProductArtId_(p,'jasa'));
+      const imageSrc=window.NGD_CONTENT_UI?.mediaPath(window.NGD_CONTENT_UI?.published(state.siteContent,'PRODUCT_IMAGE',p.product_id)?.[0]?.image_path)||ngdProductArtSrc_(p,'jasa');
       const detail=offerUiDescription_(p)||'Rincian paket mengikuti informasi produk yang diterbitkan.';
       return '<article class="ngdb-package">'+
         '<div class="ngdb-package-media"><img src="'+esc(imageSrc)+'" alt="Visual '+esc(offerUiTitle_(p))+
@@ -2094,7 +2106,7 @@ function viewServiceRequests(){
           '<button type="button" class="ngdb-button ngdb-outline" data-service-request>Ajukan kebutuhan khusus</button></div>'+
           '<small>Harga paket mengikuti katalog. Permintaan khusus perlu dibahas terlebih dahulu.</small>'+
         '</div>'+
-        '<div class="ngdb-hero-visual"><img src="'+esc(cmsPageArt_('jasa')||guestMediaBase_()+'ngd-warm-video.svg')+'" alt="Ilustrasi layanan produksi materi promosi digital" width="800" height="800" decoding="async"></div>'+
+        '<div class="ngdb-hero-visual"><img src="'+esc(cmsPageArt_('jasa')||'https://cuan74468-ux.github.io/assets/uploads/5c62ad9ec6ea42f1a36e3cd9b8a33556.png')+'" alt="Ilustrasi layanan produksi materi promosi digital" width="800" height="800" decoding="async"></div>'+
       '</header>'+
       portfolio+
       '<section id="ngdb-packages" class="ngdb-packages" aria-labelledby="ngdb-packages-title">'+

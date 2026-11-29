@@ -100,14 +100,14 @@
     const slides=defaults?[{
       title:'Produk digital untuk belajar, berkarya, dan bertumbuh.',
       description:'Jelajahi eBook, template, tools AI, aplikasi kasir, dan layanan untuk kebutuhan usaha Anda.',
-      image_path:'assets/media/ngd-warm-catalog-wide.svg',
+      image_path:'https://cuan74468-ux.github.io/assets/bakso-len/ekatalog-app-preview.webp',
       cta_label:'Jelajahi Produk',cta_route:'',default_art:true
     }]:rows;
     const html=slides.map((item,i)=>{
       const route=routes.includes(item.cta_route)?item.cta_route:'';
       const picture=item.default_art?
         '<picture class="ngd-catalog-campaign-picture" aria-hidden="true">'+
-          '<source media="(max-width:700px)" srcset="'+h(mediaPath('assets/media/ngd-warm-catalog-mobile.svg'))+'">'+
+          '<source media="(max-width:700px)" srcset="'+h(mediaPath(item.image_path))+'">'+
           '<img src="'+h(mediaPath(item.image_path))+'" alt="" loading="'+(i?'lazy':'eager')+'" decoding="async">'+
         '</picture>':
         '<div class="ngd-catalog-campaign-picture" aria-hidden="true"><img src="'+
@@ -228,6 +228,8 @@
     // Reuse existing CMS image references; no fixed preset catalogue.
     const presets=[...new Map(rows.filter(x=>x.status!=='ARCHIVED'&&x.kind!=='PORTFOLIO_VIDEO'&&mediaPath(x.image_path))
       .map(x=>[x.image_path,[x.title||'Gambar',x.image_path,x.kind]])).values()];
+    const verifiedMedia=[['E-Katalog Bakso Len 1 — contoh aplikasi','https://cuan74468-ux.github.io/assets/bakso-len/ekatalog-app-preview.webp','PORTFOLIO_IMAGE'],['POS Bakso Len Lite — pratinjau','https://cuan74468-ux.github.io/assets/proyek-pos-sederhana.jpg','PORTFOLIO_IMAGE'],['Foto produk AI — contoh karya madu','https://cuan74468-ux.github.io/assets/uploads/5c62ad9ec6ea42f1a36e3cd9b8a33556.png','PORTFOLIO_IMAGE'],['Video promosi Bakso Len — sampul','https://cuan74468-ux.github.io/assets/bakso-len/Bakso-Len-Promo-Cover.jpg','PORTFOLIO_IMAGE'],['Dapur Vibe Coder — sampul buku','https://cuan74468-ux.github.io/buku-pintar-vibe-coder/Dapur_Vibe_Coder_Mockup.jpg','PORTFOLIO_IMAGE']];
+    for(const asset of verifiedMedia)if(!presets.some(p=>p[1]===asset[1]))presets.push(asset);
     const allowedPlaces=places.slice();
     if(Array.isArray(ctx.products))
       ctx.products.forEach(p=>{
@@ -241,7 +243,7 @@
       '<div class="content-editor-heading"><div><p class="eyebrow">EDIT KONTEN</p><h2>'+
       (selected?'Ubah konten':'Tambah konten')+'</h2></div>'+
       (selected?'<button type="button" class="btn btn-secondary btn-sm" data-content-new>Tambah baru</button>':'')+'</div>'+
-      '<div class="ngd-media-help"><div><strong>Panduan gambar menurut fungsi halaman</strong><p>Hero Beranda: artwork lanskap 1600 × 900 px, subjek di kanan dan ruang teks di kiri. Banner Katalog: 1600 × 640 px; gambar memenuhi latar, teks di atas overlay. Periksa crop pada HP. Produk: 1200 × 1000 px, fokus produk di tengah. Sampul halaman: ilustrasi relevan, bukan salinan banner Beranda. Jangan masukkan harga, testimoni, atau tombol palsu ke gambar.</p><p>CMS saat ini menggunakan satu gambar per penempatan untuk HP dan desktop. Periksa keduanya pada pratinjau sebelum terbit.</p></div>'+ 
+      '<div class="ngd-media-help"><div><strong>Panduan gambar menurut fungsi halaman</strong><p>Hero Beranda: artwork lanskap 1600 × 900 px, subjek di kanan dan ruang teks di kiri. Banner Katalog: 1600 × 640 px; gambar memenuhi latar, teks di atas overlay. Periksa crop pada HP. Produk: 1200 × 1000 px, fokus produk di tengah. Sampul halaman: gunakan foto karya atau pratinjau produk yang relevan. Jangan memasang gambar lain seolah-olah hasil produk tersebut. Jangan masukkan harga, testimoni, atau tombol palsu ke gambar.</p><p>CMS saat ini menggunakan satu gambar per penempatan untuk HP dan desktop. Periksa keduanya pada pratinjau sebelum terbit.</p></div>'+ 
       '<a class="btn btn-secondary btn-sm" href="https://github.com/cuan74468-ux/ngulik-digital-member/upload/main/assets/media" target="_blank" rel="noopener noreferrer">Unggah gambar ↗</a></div>'+
       '<form id="content-editor-form" data-content-id="'+h(selected?.content_id||'')+'" data-content-revision="'+h(selected?.revision||'')+'" class="content-form">'+
       '<div class="field"><label for="content-id">ID konten (opsional; tetap setelah dibuat)</label>'+
@@ -263,7 +265,7 @@
       '<input class="input" id="content-image" name="image_path" maxlength="45000" placeholder="assets/media/nama-file.webp" value="'+h(draft.image_path||'')+'">'+
       '<p class="form-hint">Admin menyimpan alamat media, bukan file biner. Video memakai jenis Portofolio video, file MP4/WebM di GitHub Pages milik studio. Periksa akses publik sebelum tayang.</p></div>'+
       '<div class="ngd-cms-art-presets" aria-label="Pilihan artwork siap pakai">'+
-        '<strong>Gambar dari konten CMS</strong>'+
+        '<strong>Bank aset publik studio & media CMS</strong>'+
         '<div class="ngd-cms-art-grid">'+presets.map(p=>
           '<button type="button" class="ngd-cms-preset" data-content-asset="'+h(p[1])+'" '+
             (locked||legacy?'disabled':'')+'><img src="'+h(mediaPath(p[1]))+

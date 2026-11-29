@@ -13,7 +13,7 @@ test('public and operations HTML load the same mobile-first stylesheet after leg
   assert.match(publicHTML,/<body class="ngd-public-app" data-app-role="guest">/);
   assert.match(opsHTML,/<body class="ngd-ops-app">/);
   assert.match(publicHTML,/href="\.\/assets\/experience\.css\?v=20261116-v4"/);
-  assert.match(opsHTML,/href="\.\.\/assets\/experience\.css\?v=20261116-v4"/);
+  assert.match(opsHTML,/href="\.\.\/assets\/experience\.css\?v=20261116-v4-warmops1"/);
   assert.ok(publicHTML.indexOf('unified-theme.css')<publicHTML.indexOf('experience.css'));
   assert.ok(opsHTML.indexOf('admin.css')<opsHTML.indexOf('experience.css'));
 });

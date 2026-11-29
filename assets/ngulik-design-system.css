@@ -992,9 +992,20 @@ min-height:44px;white-space:normal;line-height:1.3;text-align:center;
 html body.ngd-public-app[data-app-role]:not(#ngd) #screen :is(.table-wrap,.data-table-scroll){max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
 html body.ngd-public-app[data-app-role]:not(#ngd) #screen .table :is(th,td){padding:12px 14px;font-size:.8125rem;line-height:1.4}
 html body.ngd-public-app[data-app-role]:not(#ngd) #screen .table th{background:var(--ngds-board);color:var(--ngds-ink)}
-html body.ngd-public-app[data-app-role=admin]:not(#ngd) .admin-commandbar{display:flex;gap:6px;overflow-x:auto;padding:8px;border:var(--ngds-line);border-radius:12px;background:#fff!important;margin-bottom:20px;scrollbar-width:thin}
-html body.ngd-public-app[data-app-role=admin]:not(#ngd) .admin-commandbar .admin-command{display:flex;align-items:center;gap:6px;min-height:44px;flex:0 0 auto;white-space:nowrap;font:650 12px/1.25 var(--ngds-heading);border:0;background:#fff4df;color:#732b18;border-radius:8px;box-shadow:none;padding:8px 12px}
-html body.ngd-public-app[data-app-role=admin]:not(#ngd) .admin-commandbar .admin-command[aria-current=page]{background:var(--ngds-violet)!important;color:#fff!important}
+[data-app-role=admin] .admin-commandbar{display:none}
+[data-app-role=admin] .admin-menu-group{display:grid;gap:3px;margin:0 0 12px}
+[data-app-role=admin] .admin-menu-group p{margin:8px 8px 4px;color:#555951;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+[data-app-role=admin] .admin-menu-heading{display:block;margin:8px 8px 18px;font-size:16px;color:#242620}
+[data-app-role=admin] .admin-command{display:flex;align-items:center;gap:9px;width:100%;min-height:44px;text-align:left;border:0;border-radius:8px;background:transparent;color:#242620;padding:8px 10px;font:650 13px/1.3 var(--ngds-heading)}
+[data-app-role=admin] .admin-command svg{width:19px;height:19px;flex:none}
+[data-app-role=admin] .admin-command:hover{background:#fff4df}
+[data-app-role=admin] .admin-command[aria-current=page]{background:#b42318!important;color:#fff!important}
+@media(min-width:1024px){
+html body.ngd-public-app[data-app-role=admin]:not(#ngd) .workarea .main-content{display:grid;grid-template-columns:216px minmax(0,1fr);gap:20px;align-items:start}
+[data-app-role=admin] #notice-slot{position:sticky;top:84px;min-width:0}
+[data-app-role=admin] .admin-commandbar{display:block;background:#fff;border:1px solid #dedfd8;border-radius:12px;padding:12px;max-height:calc(100dvh - 100px);overflow:auto;overscroll-behavior:contain}
+html body.ngd-public-app[data-app-role=admin]:not(#ngd) :is(#top-nav-trigger,#top-nav-drawer){display:none!important}
+}
 html body.ngd-public-app[data-app-role=member][data-member-route=ai]:not(#ngd) #screen>section.surface{
 display:grid;justify-items:start;gap:14px;max-width:760px;margin:0 auto;padding:clamp(20px,4vw,40px)!important;
 }
@@ -1004,8 +1015,6 @@ html body.ngd-public-app[data-app-role=member][data-member-route=ai]:not(#ngd) #
 html body.ngd-public-app[data-app-role]:not(#ngd) #screen :is(.ai-catalog-grid,.admin-module-grid,.learning-course-grid){grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))!important}
 html body.ngd-public-app[data-app-role]:not(#ngd) #screen :is(.ngdp-hero,.ngdp-information,.ngdb-process-steps,.admin-start-grid,.grid-2,.grid-3){grid-template-columns:minmax(0,1fr)!important}
 html body.ngd-public-app[data-app-role=member]:not(#ngd) .workarea .main-content{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))!important}
-html body.ngd-public-app[data-app-role=admin]:not(#ngd) .admin-commandbar{flex-wrap:nowrap;overflow-x:auto;max-width:100%;padding:8px;scroll-padding:8px}
-html body.ngd-public-app[data-app-role=admin]:not(#ngd) .admin-commandbar .admin-command{flex:0 0 auto;white-space:nowrap}
 }
 @media(max-width:430px){
 html body.ngd-public-app[data-app-role]:not(#ngd) #screen :is(.ai-catalog-grid,.admin-module-grid,.learning-course-grid){grid-template-columns:minmax(0,1fr)!important}
@@ -1064,15 +1073,15 @@ html body.ngd-public-app[data-app-role="guest"]:not(#ngd) #screen .ngdb-hero-cop
 html body.ngd-public-app[data-app-role="guest"]:not(#ngd) #screen .ngdb-hero-copy .ngdb-overline{color:var(--ngds-lime)!important;-webkit-text-fill-color:var(--ngds-lime)!important}
 /* Intro-only images for existing text-only editorial routes. Do not style transactional cards or admin tables as banners. */
 html body.ngd-public-app[data-app-role]:not(#ngd) #screen :is(.partner-public-intro,.ngdb-help-intro,.learning-portal-hero,.learning-intro,.ngd-member-page-intro,.ai-catalog-intro){
---ngds-cover:url("media/ngd-warm-ai-pack.svg");background-color:#732b18!important;
+--ngds-cover:none;background-color:#732b18!important;
 background-image:linear-gradient(90deg,rgba(0,0,0,.97),rgba(0,0,0,.87) 65%,rgba(0,0,0,.48)),var(--ngds-cover)!important;
 background-size:cover!important;background-position:center!important;
 padding:clamp(22px,3vw,34px)!important;
 }
-html body.ngd-public-app[data-app-role]:not(#ngd) #screen .partner-public-intro{--ngds-cover:url("media/ngd-warm-bundle.svg")}
-html body.ngd-public-app[data-app-role]:not(#ngd) #screen .ngdb-help-intro{--ngds-cover:url("media/ngd-warm-integrasi.svg")}
-html body.ngd-public-app[data-app-role]:not(#ngd) #screen :is(.learning-portal-hero,.learning-intro){--ngds-cover:url("media/ngd-warm-class.svg")}
-html body.ngd-public-app[data-app-role]:not(#ngd) #screen .ngd-member-page-intro{--ngds-cover:url("media/ngd-warm-catalog-wide.svg")}
+html body.ngd-public-app[data-app-role]:not(#ngd) #screen .partner-public-intro{--ngds-cover:none}
+html body.ngd-public-app[data-app-role]:not(#ngd) #screen .ngdb-help-intro{--ngds-cover:none}
+html body.ngd-public-app[data-app-role]:not(#ngd) #screen :is(.learning-portal-hero,.learning-intro){--ngds-cover:none}
+html body.ngd-public-app[data-app-role]:not(#ngd) #screen .ngd-member-page-intro{--ngds-cover:none}
 html body.ngd-public-app[data-app-role]:not(#ngd) #screen :is(.partner-public-intro,.ngdb-help-intro,.learning-portal-hero,.ngd-member-page-intro,.ai-catalog-intro) :is(h1,h2,p):not(button *,a *),
 html body.ngd-public-app[data-app-role]:not(#ngd) #screen .learning-intro-copy :is(h1,h2,p){color:#fff!important;-webkit-text-fill-color:#fff!important}
 html body.ngd-public-app[data-app-role]:not(#ngd) #screen :is(.partner-public-intro,.ngdb-help-intro,.learning-portal-hero,.ngd-member-page-intro,.ai-catalog-intro,.learning-intro-copy) :is(.eyebrow,.ngdb-overline,.learning-overline){

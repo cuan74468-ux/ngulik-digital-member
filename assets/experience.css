@@ -1,8 +1,4 @@
-/*
- NGULIK DIGITAL — MOBILE-FIRST SHARED EXPERIENCE V2, 16 NOV 2026
- Presentation only. Loaded after legacy CSS by BOTH frontends.
- Body scopes isolate the different markup and preserve all behavior.
-*/
+/* Shared responsive presentation; no behavior changes. */
 :root{
  --ngd-canvas:#f2f4f8;--ngd-surface:#fff;--ngd-ink:#0e1320;
  --ngd-text:#303849;--ngd-muted:#657084;--ngd-border:#e3e8f1;
