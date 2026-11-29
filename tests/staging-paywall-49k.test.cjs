@@ -66,3 +66,14 @@ test('public CMS renders only approved external Dapur Vibe Coder redirect from c
   rows[1].cta_route='https://example.com/';
   assert.doesNotMatch(window.NGD_PUBLIC_CMS.home(rows,{}),/href="https:\/\/example\.com/);
 });
+
+test('separate Visual API uses current member entitlement before runtime access',()=>{
+  const m={role:'MEMBER',member_id:'M-TEST'},rows=[],c=sandbox(rows);
+  c.session_=()=>m;
+  vm.runInContext(fs.readFileSync(path.join(root,'apps-script/VisualApi.gs'),'utf8'),c);
+  const auth=c.ngdVisualServerAuth_();
+  assert.throws(()=>auth.requireMember('synthetic'),{publicCode:'PAYWALL_REQUIRED'});
+  rows.push({...ticket});assert.equal(auth.requireMember('synthetic'),m);
+  rows[0].status='REFUNDED';assert.throws(()=>auth.requireMember('synthetic'),{publicCode:'PAYWALL_REQUIRED'});
+  m.role='ADMIN';assert.equal(auth.requireMember('synthetic'),m);
+});

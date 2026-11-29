@@ -25,7 +25,8 @@ function ngdStudioGuard_(){
   return {secret:secret,binding:binding,ids:ids,props:props,cache:CacheService.getScriptCache()};
 }
 function ngdStudioAllowed_(conf,m){
-  return !!m&&m.role==='MEMBER'&&m.status==='AKTIF'&&conf.ids.indexOf(String(m.member_id))>=0;
+  return !!m&&m.role==='MEMBER'&&m.status==='AKTIF'&&conf.ids.indexOf(String(m.member_id))>=0&&
+    ngdStarterUnlocked_(m.member_id);
 }
 function ngdStudioToken_(conf,purpose){
   return hex_(Utilities.computeHmacSha256Signature('NGD_STUDIO_V1|'+purpose+'|'+uuid_()+'|'+uuid_()+'|'+Date.now(),conf.secret,Utilities.Charset.UTF_8));

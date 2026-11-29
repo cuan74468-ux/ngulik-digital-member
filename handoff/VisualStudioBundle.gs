@@ -2688,7 +2688,9 @@ function ngdVisualServerAuth_(){
   requireMember:function(token){
    // Code.gs session_ checks SHA256 token against sessions and members Sheets.
    // It must never trust a client-supplied member ID.
-   return session_(token);
+   var member=session_(token);
+   ngdRequireMemberEntitlement_(member,'visualAccess');
+   return member;
   },
   requireWorker:function(secret){
    var stored=PropertiesService.getScriptProperties().getProperty(
