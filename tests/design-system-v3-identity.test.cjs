@@ -9,7 +9,7 @@ test('brand and navigation use actual DOM selectors rather than generic non-matc
   assert.ok(css.includes(selector),'missing canonical actual element: '+selector);
  }
  assert.match(css,/--ngds-header:#FFFFFF/);
- assert.match(css,/--ngds-select:#e6eee8/);
+ assert.match(css,/--ngds-select:#fff0b8/);
 });
 test('master CSS V3 identity remains present with current cache version in both entrypoints',()=>{
  for(const file of ['index.html','staging/member.html']){
@@ -21,7 +21,7 @@ test('master CSS V3 identity remains present with current cache version in both 
  }
 });
 test('all role shells share the quiet palette and retain role-specific status controls',()=>{
- for(const val of ['#f8f7f4','#f0eee9','#FFFFFF','#242620','#345345','#e6eee8'])assert.ok(css.includes(val));
+ for(const val of ['#f8f7f4','#f0eee9','#FFFFFF','#242620','#b42318','#fff0b8'])assert.ok(css.includes(val));
  assert.match(css,/\.ngdm-wallet\{/);
  assert.match(css,/\.ngdl-hero\{/);
  assert.doesNotMatch(css,/\bfetch\s*\(|\bXMLHttpRequest\b/);
