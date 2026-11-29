@@ -342,7 +342,7 @@
       '<button type="button" class="btn btn-primary" data-content-create="portfolio-photo" '+(locked?'disabled':'')+'>Tambah foto</button>'+
       '<button type="button" class="btn btn-secondary" data-content-create="portfolio-video" '+(locked?'disabled':'')+'>Tambah video</button>'+
       '<button type="button" class="btn btn-secondary" data-content-create="home" '+(locked?'disabled':'')+'>Tambah banner</button>'+
-      '<a class="btn btn-secondary" href="https://docs.google.com/spreadsheets/d/1ByEd2hSyvSGTy_FjuRfCLoKrrZ3T1RpmUNSC1EMQuTE/edit#gid=730802454" target="_blank" rel="noopener noreferrer">Buka Sheet konten STAGING</a></div>'+
+      '<a class="btn btn-secondary" href="https://docs.google.com/spreadsheets/d/1ByEd2hSyvSGTy_FjuRfCLoKrrZ3T1RpmUNSC1EMQuTE/edit#gid=730802454" target="_blank" rel="noopener noreferrer">Buka Sheet konten STAGING</a><button type="button" class="btn btn-secondary" data-content-refresh>Muat ulang dari database</button></div>'+
       '<p class="form-hint">Foto dan video ditambahkan ke portofolio Jasa. Gambar produk: Kelola produk → Foto produk. Simpan draf, periksa, lalu terbitkan. Hapus dari tayangan berarti arsip; data dan file tetap tersimpan. Jangan mengubah status tayang langsung dari Sheet.</p></section>'+
       '<section class="ngd-cms-campaign-status" aria-label="Status kampanye katalog">'+
         '<div><p class="eyebrow">BANNER KATALOG</p><strong>'+h(coverState)+'</strong>'+

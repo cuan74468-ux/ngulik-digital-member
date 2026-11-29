@@ -2606,11 +2606,23 @@ async function changeContentStatus_(id,nextStatus){
     if(!confirm('Terbitkan konten ini sekarang?'))return;
   }
   try{
+    const token=state.token;
     await api('adminSetContentStatus',{
       content_id:id,status:nextStatus,revision:old.revision
-    },state.token,{write:true});
-    state.adminContent=await api('adminListContent',{},state.token);
-    render();toast(nextStatus==='PUBLISHED'?'Konten sudah tayang.':'Status berhasil diubah.');
+    },token,{write:true});
+    publicSnapClear_();
+    if(state.token!==token||!isAdmin())return;
+    const [adminRows,publicRows]=await Promise.allSettled([api('adminListContent',{},token),api('getPublicContent')]);
+    if(state.token!==token||!isAdmin())return;
+    if(adminRows.status==='fulfilled'&&Array.isArray(adminRows.value))state.adminContent=adminRows.value;
+    if(publicRows.status==='fulfilled'&&Array.isArray(publicRows.value)){
+      state.siteContent=publicRows.value;state.cmsLoaded=true;state.cmsReadError=false;
+    }
+    if(state.route==='konten'){
+      render();
+      const fresh=adminRows.status==='fulfilled'&&Array.isArray(adminRows.value)&&publicRows.status==='fulfilled'&&Array.isArray(publicRows.value);
+      toast(fresh?(nextStatus==='PUBLISHED'?'Konten diterbitkan.':'Status berhasil diubah.'):'Status tersimpan. Muat ulang daftar untuk memastikan tampilan terbaru.',!fresh);
+    }
   }catch(e){toast(e.message,true);}
 }
 
@@ -4341,7 +4353,7 @@ document.addEventListener('click',async(e)=>{
     state.marketplaceSearch='';state.catalogFilter='semua';state.marketplaceSort='default';
     render();return;
   }
-  const target=e.target.closest('[data-cms-table],[data-cms-edit],[data-cms-new],[data-product-detail],[data-market-product],[data-checkout-product],[data-checkout-create],[data-public-step],[data-partner-scroll],[data-partner-out],[data-ai-category],[data-ai-open],[data-ai-select],[data-hero-step],[data-hero-index],[data-hero-pause],[data-content-new],[data-content-create],[data-content-asset],[data-content-video],[data-content-edit],[data-content-status],[data-service-id],[data-service-go],[data-catalog-edit],[data-catalog-image],[data-catalog-active],[data-route],[data-buy],[data-catalog-filter],[data-catalog-go],[data-action],[data-copy],[data-ticket-id],[data-member-id],[data-publish-release],[data-impact-action],[data-lms-action],[data-lms-filter],[data-portal-filter],[data-lms-lesson-open],[data-lms-next],[data-payment-admin],[data-payment-open],[data-order-detail]');
+  const target=e.target.closest('[data-cms-table],[data-cms-edit],[data-cms-new],[data-product-detail],[data-market-product],[data-checkout-product],[data-checkout-create],[data-public-step],[data-partner-scroll],[data-partner-out],[data-ai-category],[data-ai-open],[data-ai-select],[data-hero-step],[data-hero-index],[data-hero-pause],[data-content-new],[data-content-create],[data-content-refresh],[data-content-asset],[data-content-video],[data-content-edit],[data-content-status],[data-service-id],[data-service-go],[data-catalog-edit],[data-catalog-image],[data-catalog-active],[data-route],[data-buy],[data-catalog-filter],[data-catalog-go],[data-action],[data-copy],[data-ticket-id],[data-member-id],[data-publish-release],[data-impact-action],[data-lms-action],[data-lms-filter],[data-portal-filter],[data-lms-lesson-open],[data-lms-next],[data-payment-admin],[data-payment-open],[data-order-detail]');
   if(!target)return;
   if(target.dataset.action==='retry-public-content'){
     if(state.qa)return;
@@ -4460,6 +4472,18 @@ document.addEventListener('click',async(e)=>{
   }else if(target.hasAttribute('data-content-new')){
     if(!isAdmin())return;
     state.contentEditId='';state.contentPresetProductId='catalog';state.contentRequestId=null;render();
+  }else if(target.hasAttribute('data-content-refresh')){
+    if(!isAdmin()||!state.token||state.qa||target.disabled)return;
+    if(!confirm('Muat data terbaru dari Sheet? Perubahan formulir yang belum disimpan akan hilang.'))return;
+    const token=state.token;target.disabled=true;
+    try{
+      const rows=await api('adminListContent',{},token);
+      if(state.token!==token||!isAdmin()||state.route!=='konten')return;
+      if(!Array.isArray(rows))throw Error('Daftar konten tidak valid.');
+      state.adminContent=rows;state.contentEditId='';state.contentRequestId=null;state.contentPresetProductId='';
+      render();toast('Daftar konten sudah diperbarui dari database.');
+    }catch(e){if(state.token===token&&isAdmin()&&state.route==='konten')toast(e.message,true);}
+    finally{target.disabled=false;}
   }else if(target.hasAttribute('data-content-create')){
     if(!isAdmin())return;
     const place=String(target.dataset.contentCreate||'');
