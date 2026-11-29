@@ -206,6 +206,8 @@
     ...[...textKinds].filter(k=>!['PAGE_COPY','FAQ_ITEM'].includes(k)).flatMap(kind=>['home','auth','checkout','member_home',
       'member_portal','member_affiliate'].map(place=>[kind,place,'Konten '+place]))
   ];
+  const verifiedMedia=[['E-Katalog Bakso Len 1 — contoh aplikasi','https://cuan74468-ux.github.io/assets/bakso-len/ekatalog-app-preview.webp','PORTFOLIO_IMAGE'],['POS Bakso Len Lite — pratinjau','https://cuan74468-ux.github.io/assets/proyek-pos-sederhana.jpg','PORTFOLIO_IMAGE'],['Foto produk AI — contoh karya madu','https://cuan74468-ux.github.io/assets/uploads/5c62ad9ec6ea42f1a36e3cd9b8a33556.png','PORTFOLIO_IMAGE'],['Video promosi Bakso Len — sampul','https://cuan74468-ux.github.io/assets/bakso-len/Bakso-Len-Promo-Cover.jpg','PORTFOLIO_IMAGE'],['Dapur Vibe Coder — sampul buku','https://cuan74468-ux.github.io/buku-pintar-vibe-coder/Dapur_Vibe_Coder_Mockup.jpg','PORTFOLIO_IMAGE']];
+  const verifiedAsset=path=>verifiedMedia.some(p=>p[1]===path);
   function admin(ctx){
     if(!ctx.authorized)return '<div class="empty"><h3>Khusus Admin</h3></div>';
     const rows=Array.isArray(ctx.items)?ctx.items:[];
@@ -228,7 +230,6 @@
     // Reuse existing CMS image references; no fixed preset catalogue.
     const presets=[...new Map(rows.filter(x=>x.status!=='ARCHIVED'&&x.kind!=='PORTFOLIO_VIDEO'&&mediaPath(x.image_path))
       .map(x=>[x.image_path,[x.title||'Gambar',x.image_path,x.kind]])).values()];
-    const verifiedMedia=[['E-Katalog Bakso Len 1 — contoh aplikasi','https://cuan74468-ux.github.io/assets/bakso-len/ekatalog-app-preview.webp','PORTFOLIO_IMAGE'],['POS Bakso Len Lite — pratinjau','https://cuan74468-ux.github.io/assets/proyek-pos-sederhana.jpg','PORTFOLIO_IMAGE'],['Foto produk AI — contoh karya madu','https://cuan74468-ux.github.io/assets/uploads/5c62ad9ec6ea42f1a36e3cd9b8a33556.png','PORTFOLIO_IMAGE'],['Video promosi Bakso Len — sampul','https://cuan74468-ux.github.io/assets/bakso-len/Bakso-Len-Promo-Cover.jpg','PORTFOLIO_IMAGE'],['Dapur Vibe Coder — sampul buku','https://cuan74468-ux.github.io/buku-pintar-vibe-coder/Dapur_Vibe_Coder_Mockup.jpg','PORTFOLIO_IMAGE']];
     for(const asset of verifiedMedia)if(!presets.some(p=>p[1]===asset[1]))presets.push(asset);
     const allowedPlaces=places.slice();
     if(Array.isArray(ctx.products))
@@ -307,12 +308,14 @@
       '<button class="btn btn-primary" type="submit" '+(locked||legacy||['PUBLISHED','ARCHIVED'].includes(selected?.status)?'disabled':'')+'>'+(selected?'Simpan perubahan':'Simpan draf')+'</button>'+
       (locked?'<p class="form-hint">Mode baca-saja. Penyimpanan memerlukan STAGING terverifikasi dan izin mutasi backend; tidak ada perubahan yang dikirim.</p>':'')+
       '</form></section>';
-    const rowsHtml='<section class="content-admin-list" aria-label="Daftar gambar dan banner">'+
+    const placements=[...new Set(rows.map(x=>String(x.placement||'')).filter(Boolean))].sort();
+    const filters='<div class="surface"><label for="cms-search">Cari konten</label><input id="cms-search" class="input" type="search" placeholder="Cari judul, teks atau ID…" autocomplete="off"><div class="grid-2"><div class="field"><label for="cms-place">Lokasi tayang</label><select id="cms-place" class="input"><option value="">Semua halaman</option>'+placements.map(p=>'<option value="'+h(p)+'">'+h(p)+'</option>').join('')+'</select></div><div class="field"><label for="cms-status">Status</label><select id="cms-status" class="input"><option value="">Semua status</option><option>PUBLISHED</option><option>DRAFT</option><option>ARCHIVED</option></select></div></div><small id="cms-filter-count" role="status">'+rows.length+' konten</small></div>';
+    const rowsHtml='<section class="content-admin-list" aria-label="Daftar konten dan media">'+filters+
       (rows.length?rows.map(x=>{
         const url=x.kind==='PORTFOLIO_VIDEO'?'':mediaPath(x.image_path),status=String(x.status||'DRAFT');
         const action=status==='PUBLISHED'?'DRAFT':status==='ARCHIVED'?'DRAFT':'PUBLISHED';
         const caption=status==='PUBLISHED'?'Tarik tayang':status==='ARCHIVED'?'Pulihkan draft':'Terbitkan';
-        return '<article class="content-admin-item">'+
+        return '<article class="content-admin-item" data-cms-filter-row data-cms-placement="'+h(x.placement||'')+'" data-cms-status="'+h(status)+'" data-cms-search="'+h([x.content_id,x.title,x.description,x.kind,x.placement].join(' '))+'">'+
           (url?'<img src="'+h(url)+'" alt="'+h(x.title||'')+'" loading="lazy">':'')+
           '<div class="content-admin-copy"><span class="chip">'+h(names[x.kind]||x.kind)+' · '+h(status)+'</span>'+
           '<strong>'+h(x.title||x.placement||'Belum ada judul')+'</strong>'+
@@ -339,5 +342,5 @@
       '<details class="surface"><summary>Panduan slot narasi dan portofolio</summary><p>Jenis Narasi halaman: isi ID CNT-JASA-HERO, CNT-JASA-PORTFOLIO, CNT-JASA-PACKAGES, CNT-JASA-PROCESS, CNT-JASA-STEP-01 hingga 03, CNT-JASA-FINAL (lokasi jasa); CNT-HELP-HERO, CNT-HELP-STEPS, CNT-HELP-STEP-01 hingga 03, CNT-HELP-FAQ, CNT-HELP-FINAL (dukungan); CNT-AI-INTRO (ai). FAQ Bantuan dan portofolio foto/video memakai ID unik, urutan, dan tanggal tayang. Untuk video asli gunakan ID VID-PORT-01, VID-PORT-02 atau VID-PORT-03, jenis Video portofolio Jasa, lokasi jasa, judul/deskripsi sesuai karya, dan path MP4/WebM milik studio di assets/media/. Isi path hanya setelah file tersedia; urutkan 10, 20, 30. Periksa pratinjau; gunakan DRAFT lalu Terbitkan setelah gerbang CMS diizinkan. Video diputar atas tindakan pengunjung, tanpa autoplay. Jangan memasukkan tautan Drive/YouTube atau menerbitkan slot kosong. Slot kosong memakai teks standar; pengaman akun dan pembayaran tidak dapat diubah lewat CMS.</p></details>'+
       '<div class="content-admin-layout">'+rowsHtml+form+'</div>';
   }
-  window.NGD_CONTENT_UI=Object.freeze({mediaPath,videoPath,editorialRows,pageCopy,portfolio,published,media,hero,catalogBanner,promotion,cover,admin});
+  window.NGD_CONTENT_UI=Object.freeze({mediaPath,videoPath,editorialRows,pageCopy,portfolio,published,media,hero,catalogBanner,promotion,cover,admin,verifiedAsset});
 })();

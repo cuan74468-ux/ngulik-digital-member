@@ -2106,7 +2106,7 @@ function viewServiceRequests(){
           '<button type="button" class="ngdb-button ngdb-outline" data-service-request>Ajukan kebutuhan khusus</button></div>'+
           '<small>Harga paket mengikuti katalog. Permintaan khusus perlu dibahas terlebih dahulu.</small>'+
         '</div>'+
-        '<div class="ngdb-hero-visual"><img src="'+esc(cmsPageArt_('jasa')||'https://cuan74468-ux.github.io/assets/uploads/5c62ad9ec6ea42f1a36e3cd9b8a33556.png')+'" alt="Ilustrasi layanan produksi materi promosi digital" width="800" height="800" decoding="async"></div>'+
+        '<div class="ngdb-hero-visual"><img src="'+esc(cmsPageArt_('jasa')||'https://cuan74468-ux.github.io/assets/uploads/5c62ad9ec6ea42f1a36e3cd9b8a33556.png')+'" alt="Contoh karya fotografi produk AI Linggau AI Studio" width="800" height="800" decoding="async"></div>'+
       '</header>'+
       portfolio+
       '<section id="ngdb-packages" class="ngdb-packages" aria-labelledby="ngdb-packages-title">'+
@@ -2492,13 +2492,28 @@ function updateContentPreview_(){
     else {img.hidden=true;img.removeAttribute('src');}
   });
 }
+function filterContentList_(){
+  if(!isAdmin()||state.route!=='konten')return;
+  const q=String(by('cms-search')?.value||'').trim().toLocaleLowerCase('id-ID');
+  const place=String(by('cms-place')?.value||''),status=String(by('cms-status')?.value||'');
+  const rows=[...document.querySelectorAll('[data-cms-filter-row]')];
+  let visible=0;
+  rows.forEach(row=>{
+    const match=(!q||String(row.dataset.cmsSearch||'').toLocaleLowerCase('id-ID').includes(q))&&
+      (!place||row.dataset.cmsPlacement===place)&&(!status||row.dataset.cmsStatus===status);
+    row.hidden=!match;if(match)visible++;
+  });
+  const count=by('cms-filter-count');if(count)count.textContent=visible+' dari '+rows.length+' konten';
+}
 document.addEventListener('input',e=>{
+  if(e.target?.id==='cms-search')filterContentList_();
   if(e.target?.closest?.('#content-editor-form')&&
      ['content-kind','content-placement','content-image','content-title'].includes(e.target?.id))
     updateContentPreview_();
 });
 document.addEventListener('change',e=>{
   if(e.target?.id==='content-kind')updateContentPreview_();
+  if(['cms-place','cms-status'].includes(e.target?.id))filterContentList_();
 });
 async function submitContentForm_(form){
   if(!isAdmin()||!contentWriteEnabled())return toast('Edit konten belum tersedia.',true);
@@ -4435,7 +4450,7 @@ document.addEventListener('click',async(e)=>{
     if(!isAdmin())return;
     const asset=String(target.dataset.contentAsset||'');
     if(!contentWriteEnabled()||!window.NGD_CONTENT_UI?.mediaPath(asset)||
-      !state.adminContent.some(r=>r.status!=='ARCHIVED'&&r.kind!=='PORTFOLIO_VIDEO'&&r.image_path===asset))return;
+      !(window.NGD_CONTENT_UI?.verifiedAsset(asset)||state.adminContent.some(r=>r.status!=='ARCHIVED'&&r.kind!=='PORTFOLIO_VIDEO'&&r.image_path===asset)))return;
     const field=document.getElementById('content-image');
     if(field){field.value=asset;updateContentPreview_();}
   }else if(target.hasAttribute('data-content-edit')){

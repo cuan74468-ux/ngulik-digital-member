@@ -215,7 +215,7 @@ font-size:11px!important;font-weight:700!important;
 body.ngd-public-app :is(.topbar,.sidebar,.top-nav-drawer):not(.ngd-studio *){
 background:var(--ngds-bg)!important;
 }
-body.ngd-public-app .topbar{border-bottom:var(--ngds-line)!important}
+body.ngd-public-app .topbar{border-bottom:var(--ngds-line)}
 body.ngd-public-app :is(.guest-nav,.desktop-nav):not(.ngd-studio *){
 background:var(--ngds-paper)!important;
 border:var(--ngds-line)!important;
@@ -997,7 +997,10 @@ html body.ngd-public-app[data-app-role]:not(#ngd) #screen .table th{background:v
 [data-app-role=admin] .admin-menu-group p{margin:8px 8px 4px;color:#555951;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
 [data-app-role=admin] .admin-menu-heading{display:block;margin:8px 8px 18px;font-size:16px;color:#242620}
 [data-app-role=admin] .admin-command{display:flex;align-items:center;gap:9px;width:100%;min-height:44px;text-align:left;border:0;border-radius:8px;background:transparent;color:#242620;padding:8px 10px;font:650 13px/1.3 var(--ngds-heading)}
-[data-app-role=admin] .admin-command svg{width:19px;height:19px;flex:none}
+[data-app-role=admin] .admin-command :is(svg,img){width:19px;height:19px;flex:none}
+[data-app-role=admin] [data-cms-filter-row][hidden]{display:none!important}
+@media(min-width:1024px) and (max-width:1439px){[data-app-role=admin] #screen .content-admin-layout{grid-template-columns:minmax(0,1fr)}
+[data-app-role=admin] #screen .content-admin-list{max-height:55vh;overflow:auto;overscroll-behavior:contain}}
 [data-app-role=admin] .admin-command:hover{background:#fff4df}
 [data-app-role=admin] .admin-command[aria-current=page]{background:#b42318!important;color:#fff!important}
 @media(min-width:1024px){
