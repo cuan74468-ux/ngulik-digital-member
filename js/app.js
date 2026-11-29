@@ -1790,7 +1790,7 @@ function viewAdminRuntime(){
 function viewAdmin(){
   if(!isAdmin())return needLogin('ruang kerja');
   const details=state.adminSummary?.ringkasan||[];
-  return '<div class="ngds-admin-overview"><section class="admin-operations-intro"><p class="eyebrow">PUSAT OPERASIONAL / ADMIN</p><h1>Dashboard admin</h1><p>Kelola pesanan, bantuan, katalog, konten, kelas, dan anggota. Akses data mengikuti izin backend.</p>'+
+  return '<div class="ngds-admin-overview"><section class="admin-operations-intro"><p class="eyebrow">NGULIK DIGITAL / PENGELOLA</p><h1>Ruang pengelola</h1><p>Periksa pesanan, bantu member, dan rapikan produk serta konten. Pilih pekerjaan yang ingin Anda selesaikan hari ini.</p>'+
     (config.brand?.includes('STAGING')?'<span class="chip">DATA STAGING — bukan website produksi</span>':'<span class="chip">Data sesuai layanan terhubung</span>')+'</section>'+
     '<section class="admin-start-actions" aria-label="Mulai mengelola bisnis">'+
     '<div><p class="eyebrow">PINTASAN UTAMA</p><h2>Pintasan pengelolaan</h2></div>'+
@@ -2649,7 +2649,7 @@ function render(){
   const routeBlocked=adminOnlyRoutes.has(state.route)&&!isAdmin();
   const adminOutOfScope=isAdmin()&&!adminOnlyRoutes.has(state.route)&&!['beranda','menu','pesanan','dukungan','akun','tiket','member360','rilis','admin-login'].includes(state.route);
   const screen=routeBlocked?
-    '<section class="ngd-role-gate"><p class="eyebrow">AKSES TERBATAS</p><h1>Halaman khusus pengelola.</h1><p>Konten ini tidak tersedia dalam ruang publik atau member. Kembali ke area yang sesuai dengan akun Anda.</p><button type="button" class="btn btn-primary" data-route="beranda">Kembali ke Beranda</button></section>':
+    '<section class="ngd-role-gate"><p class="eyebrow">AKSES TERBATAS</p><h1>Halaman khusus pengelola.</h1><p>Halaman ini hanya untuk pengelola. Anda tetap dapat menjelajahi katalog dan layanan dari beranda.</p><button type="button" class="btn btn-primary" data-route="beranda">Kembali ke Beranda</button></section>':
     adminOutOfScope?
     '<section class="ngd-role-gate"><p class="eyebrow">RUANG PENGELOLA</p><h1>Anda berada di mode Admin.</h1><p>Untuk mengelola produk dan pesanan, gunakan modul Admin. Etalase pembeli tidak ditampilkan dalam ruang operasional.</p><button type="button" class="btn btn-primary" data-route="admin">Kembali ke Panel Admin</button></section>':
     (routes[state.route]||viewHome)();

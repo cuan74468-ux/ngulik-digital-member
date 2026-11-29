@@ -18,7 +18,7 @@ test('Linggau V1.2 stylesheet is the final layer on public and STAGING membershi
 });
 test('palette and typography match the Linggau master exactly',()=>{
   for(const token of ['--lds-bg:#FAFAFC','--lds-surface:#FFFFFF',
-    '--lds-text:#15161C','--lds-muted:#4A4D5A','--lds-blue:#2F6BFF',
+    '--lds-text:#15161C','--lds-muted:#4A4D5A','--lds-blue:#b42318',
     '--lds-success:#1DB86A','--lds-danger:#E11D48',
     "--lds-font-ui:'Geist'","--lds-font-heading:'Plus Jakarta Sans'",
     "--lds-font-editorial:'Instrument Serif'"])

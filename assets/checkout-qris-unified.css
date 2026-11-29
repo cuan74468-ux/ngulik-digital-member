@@ -1,6 +1,6 @@
 /* Ngulik Digital — universal QRIS checkout (UI only; no money routing). */
 body.ngd-public-app:not(#ngd) .checkout-backdrop{
-  background:rgba(18,32,31,.58);backdrop-filter:none;
+  background:rgba(36,38,32,.58);backdrop-filter:none;
   padding:clamp(10px,3vw,24px);
 }
 body.ngd-public-app:not(#ngd) .checkout-dialog{
@@ -16,7 +16,7 @@ body.ngd-public-app:not(#ngd) .checkout-heading .eyebrow{
   color:var(--ngds-violet);letter-spacing:.09em;font-weight:750;font-size:.65rem;
 }
 body.ngd-public-app:not(#ngd) .checkout-heading h1{
-  color:#203b39;font-size:clamp(1.42rem,3vw,1.82rem);
+  color:#242620;font-size:clamp(1.42rem,3vw,1.82rem);
   font-weight:760;letter-spacing:-.04em;line-height:1.18;
 }
 body.ngd-public-app:not(#ngd) .checkout-close{
@@ -31,14 +31,14 @@ body.ngd-public-app:not(#ngd) .checkout-summary>section{
   min-width:0;align-content:start;gap:12px;
 }
 body.ngd-public-app:not(#ngd) .checkout-summary h2{
-  color:#31504a;font-size:.96rem;font-weight:730;line-height:1.28;
+  color:#242620;font-size:.96rem;font-weight:730;line-height:1.28;
 }
 body.ngd-public-app:not(#ngd) .checkout-summary .price-line{
   border-bottom:1px solid #eff2ef;padding:6px 0;gap:9px;min-width:0;
 }
 body.ngd-public-app:not(#ngd) .checkout-summary .price-line strong{
   font-size:.83rem;overflow-wrap:anywhere;max-width:65%;
-  text-align:right;color:#2b3e3a;
+  text-align:right;color:#242620;
 }
 body.ngd-public-app:not(#ngd) .checkout-summary .price-line span{
   color:var(--ngds-muted);font-size:.78rem;
@@ -60,7 +60,7 @@ body.ngd-public-app:not(#ngd) .checkout-qr{
   background:var(--ngds-paper);text-align:left;
 }
 body.ngd-public-app:not(#ngd) .checkout-qr>strong{
-  font-size:.88rem;color:#23564f;
+  font-size:.88rem;color:#b42318;
 }
 body.ngd-public-app:not(#ngd) .checkout-qr.checkout-payment-closed{
   align-items:flex-start;background:#f5f7f5;
@@ -86,13 +86,13 @@ body.ngd-public-app:not(#ngd) .checkout-dialog .btn-secondary{
   border:var(--ngds-line);background:var(--ngds-paper);color:var(--ngds-ink);
 }
 body.ngd-public-app:not(#ngd) .checkout-dialog .btn-ghost{
-  color:#536c62;
+  color:#555951;
 }
 body.ngd-public-app:not(#ngd) .checkout-dialog :is(a,button):focus-visible{
   outline:3px solid var(--ngds-violet);outline-offset:3px;
 }
 body.ngd-public-app:not(#ngd) .checkout-product-preview{
-  --checkout-ink:#23413a;
+  --checkout-ink:#242620;
 }
 body.ngd-public-app:not(#ngd) .checkout-product-preview .checkout-summary{
   align-items:start;
@@ -132,12 +132,12 @@ body.ngd-public-app[data-app-role=guest]:not(#ngd) .ngd-home-service-cta{
   display:inline-flex;align-items:center;justify-content:space-between;
   gap:8px;width:100%;min-height:44px;margin-top:auto;padding:10px 0;
   background:transparent;border:0;border-radius:0;box-shadow:none;
-  color:#17565b;font:700 .82rem/1.35 Inter,system-ui,sans-serif;
+  color:#b42318;font:700 .82rem/1.35 Inter,system-ui,sans-serif;
   text-align:left;text-decoration:none;cursor:pointer;
 }
 body.ngd-public-app[data-app-role=guest]:not(#ngd) .ngd-home-service-cta:hover{
-  color:#0c4046;text-decoration:underline;text-underline-offset:4px;
+  color:#732b18;text-decoration:underline;text-underline-offset:4px;
 }
 body.ngd-public-app[data-app-role=guest]:not(#ngd) .ngd-home-service-cta:focus-visible{
-  outline:3px solid #9acdc2;outline-offset:3px;border-radius:3px;
+  outline:3px solid #e87524;outline-offset:3px;border-radius:3px;
 }

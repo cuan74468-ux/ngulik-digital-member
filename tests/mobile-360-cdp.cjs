@@ -452,11 +452,39 @@ async function visit(url,label){
     });
     assert.deepEqual(dropdown.result.value,{open:true,routes:['pesanan','affiliate','dukungan','akun']});
     console.log('MEMBER_DESKTOP_NAV_OK');
-    for(const [label,part] of [['guest-catalog','#katalog'],['guest-services','#jasa'],['guest-help','#dukungan'],['member-learning','?preview=member#belajar'],['admin-home','?preview=admin#admin'],['admin-content','?preview=admin#konten'],['admin-settings','?preview=admin#pengaturan']]){
+    for(const [label,part] of [['guest-catalog','#katalog'],['guest-services','#jasa'],['guest-help','#dukungan'],['guest-restricted','#admin'],['member-learning','?preview=member#belajar'],['admin-home','?preview=admin#admin'],['admin-content','?preview=admin#konten'],['admin-settings','?preview=admin#pengaturan']]){
       await request('Page.navigate',{url:host+part});await pause(1500);
       const probe=await request('Runtime.evaluate',{expression:jsCheck,returnByValue:true,awaitPromise:true});
       assert.ok(!probe.exceptionDetails,label+' desktop exception');assert.ok(probe.result.value.screen&&probe.result.value.scrollWidth<=1366,label+' desktop overflow');
       assert.deepEqual(probe.result.value.critical,[],label+' desktop clipped elements');
+      if(label==='guest-restricted'||label==='admin-home'){
+        const theme=await request('Runtime.evaluate',{expression:`(()=>{
+          const gate=document.querySelector('.ngd-role-gate');
+          const nav=document.querySelector('.admin-commandbar');
+          const active=nav?.querySelector('[aria-current=page]');
+          const button=gate?.querySelector('.btn-primary');
+          const eyebrow=gate?.querySelector('.eyebrow');
+          const bg=e=>e?getComputedStyle(e).backgroundColor:'';
+          const fg=e=>e?getComputedStyle(e).color:'';
+          return {gate:!!gate,button:bg(button),eyebrow:fg(eyebrow),
+            navCount:nav?.querySelectorAll('.admin-command').length||0,
+            navLayout:active?getComputedStyle(active).display:'',
+            navActive:bg(active),intro:bg(document.querySelector('.admin-operations-intro'))};
+        })()`,returnByValue:true});
+        assert.ok(!theme.exceptionDetails);
+        const v=theme.result.value;
+        if(label==='guest-restricted'){
+          assert.ok(v.gate,'guest must not access admin dashboard');
+          assert.equal(v.button,'rgb(180, 35, 24)','restricted screen must use brand CTA');
+          assert.equal(v.eyebrow,'rgb(180, 35, 24)','restricted screen must use brand eyebrow');
+        }else{
+          assert.equal(v.navCount,13,'all admin modules remain reachable');
+          assert.equal(v.navLayout,'flex','admin icon and label must align');
+          assert.equal(v.navActive,'rgb(180, 35, 24)','admin current module uses brand red');
+          assert.equal(v.intro,'rgb(255, 240, 184)','admin intro uses warm highlight');
+        }
+        console.log('NGD_ROLE_SURFACE_THEME '+label+' '+JSON.stringify(v));
+      }
       const shot=await request('Page.captureScreenshot',{format:'png',captureBeyondViewport:false,fromSurface:true});
       writeFileSync('mobile-qa-artifacts/'+label+'-1366x800.png',Buffer.from(shot.data,'base64'));
     }
