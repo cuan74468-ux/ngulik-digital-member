@@ -104,7 +104,7 @@ test('browser performance smoke runs in CI with intercepted external traffic', {
      if(req.url.includes('script.google')){
       if(mode==='abort')return request('Fetch.failRequest',{requestId,errorReason:'Aborted'});
       let action;try{action=JSON.parse(req.postData||'{}').action;}catch(_){}
-      const content=mode==='update'?d.siteContent.map(r=>r.content_id==='CNT-HERO-MAIN'?{...r,title:'CI UPDATED HERO'}:r):d.siteContent;
+      const content=d.siteContent.map(r=>r.content_id==='CNT-HERO-MAIN'?{...r,...(env==='stg'?{description:'CI verified ticket Rp49.000'}:{}),...(mode==='update'?{title:'CI UPDATED HERO'}:{})}:r);
       const payload={getPublicContent:content,getPublicSettings:d.publicSettings,getPublicInfo:d.publicInfo,getKatalog:d.catalog,getPublicTools:d.publicTools};
       return fulfill(JSON.stringify(Object.hasOwn(payload,action)?{ok:true,data:payload[action]}:{ok:false,error:{code:'UNAVAILABLE',message:'CI mock'}}),'application/json');
      }
@@ -119,8 +119,15 @@ test('browser performance smoke runs in CI with intercepted external traffic', {
    await request('Page.addScriptToEvaluateOnNewDocument',{source:`window.__seedHeroMs=null;window.__seedLcp=null;new PerformanceObserver(l=>{const e=l.getEntries().at(-1);if(e)window.__seedLcp=e.startTime}).observe({type:'largest-contentful-paint',buffered:true});new MutationObserver(()=>{if(window.__seedHeroMs===null&&document.querySelector('#ngdl-title'))window.__seedHeroMs=performance.now()}).observe(document,{subtree:true,childList:true});`});
    await request('Page.navigate',{url:origin+entry});
    const evaluate=async expression=>{const out=await request('Runtime.evaluate',{expression,returnByValue:true});assert.ok(!out.exceptionDetails,JSON.stringify(out.exceptionDetails));return out.result.value;};
+   if(env==='stg'&&(mode==='delay'||mode==='abort')){
+    await pause(1500);
+    assert.equal(await evaluate("!!document.querySelector('#ngdl-title')"),false,'STAGING must not render stale seed while live CMS unavailable');
+    assert.ok(await evaluate("document.documentElement.scrollWidth<=innerWidth"),'STAGING waiting state overflow');
+    if(mode==='abort')return;
+    for(let i=0;i<240;i++){if(await evaluate("!!document.querySelector('#ngdl-title')"))break;await pause(50);}
+   }
    let v;for(let i=0;i<100;i++){v=await evaluate(`(()=>({ms:window.__seedHeroMs,title:document.querySelector('#ngdl-title')?.textContent,image:!!document.querySelector('.ngd-cms-hero-art')?.naturalWidth,bad:!!document.querySelector('.ngd-cms-unavailable')||document.querySelector('#screen')?.innerText.includes('Sedang memuat informasi'),fcp:performance.getEntriesByName('first-contentful-paint')[0]?.startTime,lcp:window.__seedLcp}))()`);if(v?.title&&v.image)break;await pause(50);}
-   assert.ok(v?.title,entry+' '+mode+' missing hero');assert.ok(v.image,'mock image not loaded');assert.ok(!v.bad,'loading state present');assert.ok(v.ms<1500,'hero exceeds 1500 ms: '+JSON.stringify(v));
+   assert.ok(v?.title,entry+' '+mode+' missing hero');assert.ok(v.image,'mock image not loaded');assert.ok(!v.bad,'loading state present');if(env==='stg'&&mode==='delay')assert.ok(v.ms>=9000,'delayed STAGING must wait for live data');else assert.ok(v.ms<1500,'hero exceeds 1500 ms: '+JSON.stringify(v));
    const geometry=await evaluate(`(()=>{const h=document.querySelector('.ngdl-hero'),i=h.querySelector('.ngd-cms-hero-art'),copy=h.querySelector('.ngdl-hero-copy'),a=h.getBoundingClientRect(),b=i.getBoundingClientRect(),c=copy.getBoundingClientRect();return {fills:b.width>=a.width-5&&b.height>=a.height-5,cover:getComputedStyle(i).objectFit,copyOnTop:Number(getComputedStyle(copy).zIndex)>Number(getComputedStyle(i).zIndex),copyFits:c.left>=a.left&&c.right<=a.right+1&&c.top>=a.top&&c.bottom<=a.bottom+1,position:getComputedStyle(i).position,overlay:getComputedStyle(h,'::after').backgroundImage,heading:getComputedStyle(copy.querySelector('h1')).color,background:getComputedStyle(h).backgroundColor,height:a.height,overflow:document.documentElement.scrollWidth}})()`);
    assert.equal(geometry.cover,'contain');assert.ok(!geometry.fills,'hero artwork must not cover the entire copy surface');assert.ok(geometry.copyFits,'hero copy must fit its panel');assert.ok(geometry.overflow<=width,'seeded home overflow');
    assert.equal(geometry.position,'relative');assert.equal(geometry.overlay,'none');assert.equal(geometry.heading,'rgb(36, 38, 32)');assert.equal(geometry.background,'rgb(240, 238, 233)','home must use the quiet paper theme');if(width>760)assert.ok(geometry.height<=520,'desktop hero too tall');

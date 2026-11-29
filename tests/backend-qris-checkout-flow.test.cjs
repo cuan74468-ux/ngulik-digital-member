@@ -5,7 +5,7 @@ const vm=require('node:vm');
 const fs=require('node:fs');
 const path=require('node:path');
 const code=fs.readFileSync(path.join(__dirname,'../apps-script/Code.gs'),'utf8');
-function setup(){
+function setup(environment='PRODUCTION'){
   const members=[
     {member_id:'M-A',role:'MEMBER',nama:'Member A',wa:'6281111111111',referred_by:'M-REF'},
     {member_id:'M-B',role:'MEMBER',nama:'Member B',wa:'6282222222222',referred_by:'M-REF'}
@@ -14,6 +14,8 @@ function setup(){
     aktif:true,harga:'Rp10.000',kredit_diberikan:10,bisa_komisi:true,komisi_persen:10};
   const orders=[],notices=[],audits=[],paid=[];
   const ctx=vm.createContext({console:{error(){},log(){}},Date,Number,JSON});
+  // Explicit legacy-policy regression; STAGING paywall has separate tests.
+  ctx.PropertiesService={getScriptProperties:()=>({getProperty:k=>k==='NGD_ENVIRONMENT'?environment:null})};
   vm.runInContext(code,ctx,{timeout:10000});
   const cfg={payment_gateway_mode:'QRIS_STATIS',kode_unik_min:100,kode_unik_max:999,
     order_expiry_menit:60,followup_member_otomatis:true,notif_admin_wa_aktif:true,
@@ -47,7 +49,7 @@ function setup(){
     return {status:'ACCEPTED'};
   };
   ctx.onPaid_=(o,m)=>paid.push({order:o.order_id,actor:m.member_id});
-  return {ctx,members,orders,notices,audits,paid,product};
+  return {ctx,members,orders,notices,audits,paid,product,cfg};
 }
 test('QRIS: two equal-price checkouts receive collision-free amount and invoice once',()=>{
   const h=setup();
@@ -153,4 +155,50 @@ test('QRIS: admin cannot approve malformed PENDING deadline even with settlement
   assert.equal(h.orders[0].status,'PENDING');
   assert.equal(h.paid.length,0);
   assert.equal(h.audits.length,before);
+});
+
+function ticketFixture(){
+  const h=setup('STAGING');
+  Object.assign(h.product,{product_id:'P-STARTER-49K',tipe:'PRODUK_DIGITAL',harga:49000,kredit_diberikan:0,durasi_hari:0,komisi_persen:0,komisi_nominal_tetap:10000});
+  h.cfg.komisi_starter_nominal=10000;
+  h.members.forEach(m=>m.status='AKTIF');
+  return h;
+}
+const approveTicket=(h,id,amount)=>h.ctx.transitionOrder_({role:'ADMIN',member_id:'ADM-1'},id,'approve',{dana_diterima:true,nominal_terverifikasi:amount,metode_diterima:'QRIS_STATIS',referensi_pembayaran:'TEST-SETTLEMENT-'+id});
+test('STAGING ticket creates exact surcharge, rejects a second paid ticket, preserves original retry',()=>{
+  const h=ticketFixture(),buyer=h.members[0];
+  const first=h.ctx.newOrder_(buyer,{product_id:h.product.product_id},'TICKET_A');
+  assert.equal(first.total_bayar,49000+first.kode_unik);
+  assert.equal(h.ctx.newOrder_(buyer,{product_id:h.product.product_id},'TICKET_B').order_id,first.order_id);
+  assert.throws(()=>approveTicket(h,first.order_id,first.total_bayar-1),/Nominal pada mutasi/);
+  assert.equal(h.orders[0].status,'PENDING');
+  approveTicket(h,first.order_id,first.total_bayar);
+  assert.equal(h.ctx.ngdStarterUnlocked_(buyer.member_id),true);
+  assert.equal(h.ctx.newOrder_(buyer,{product_id:h.product.product_id},'TICKET_A').order_id,first.order_id);
+  assert.throws(()=>h.ctx.newOrder_(buyer,{product_id:h.product.product_id},'TICKET_C'),/Tiket masuk sudah tercatat lunas/);
+  assert.equal(h.orders.length,1);assert.equal(h.paid.length,1);
+});
+test('STAGING rejects malformed ticket terms before creating or approving payments',()=>{
+  const h=ticketFixture(),buyer=h.members[0];
+  h.product.kredit_diberikan=15;
+  assert.throws(()=>h.ctx.newOrder_(buyer,{product_id:h.product.product_id},'TICKET_BAD'),/Konfigurasi fasilitas tiket/);
+  assert.equal(h.orders.length,0);
+  h.product.kredit_diberikan=0;
+  const o=h.ctx.newOrder_(buyer,{product_id:h.product.product_id},'TICKET_OK');
+  h.cfg.komisi_starter_nominal=5000;
+  assert.throws(()=>approveTicket(h,o.order_id,o.total_bayar),/Konfigurasi komisi tiket/);
+  assert.equal(h.orders[0].status,'PENDING');assert.equal(h.paid.length,0);
+  h.cfg.komisi_starter_nominal=10000;
+  Object.assign(h.orders[0],{harga_dasar:15000,total_bayar:15000+o.kode_unik});
+  assert.throws(()=>approveTicket(h,o.order_id,h.orders[0].total_bayar),/Nominal tiket tersimpan/);
+  assert.equal(h.orders[0].status,'PENDING');assert.equal(h.paid.length,0);
+});
+test('STAGING admin cannot approve a second pre-existing invoice for a paid member',()=>{
+  const h=ticketFixture(),buyer=h.members[0];
+  const first=h.ctx.newOrder_(buyer,{product_id:h.product.product_id},'TICKET_A');
+  const duplicate={...h.orders[0],_row:3,order_id:'DUPLICATE',request_id:'TICKET_DUP',kode_unik:first.kode_unik===999?998:first.kode_unik+1};
+  duplicate.total_bayar=49000+duplicate.kode_unik;h.orders.push(duplicate);
+  approveTicket(h,first.order_id,first.total_bayar);
+  assert.throws(()=>approveTicket(h,duplicate.order_id,duplicate.total_bayar),/Tiket lain sudah tercatat lunas/);
+  assert.equal(duplicate.status,'PENDING');assert.equal(h.paid.length,1);
 });

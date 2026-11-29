@@ -134,7 +134,7 @@ test('Back and Forward apply product-specific routes once without duplicate load
   };
   const routes=new Function('state','screens','location','history','window',
     'render','loadRoute','aiToolRoute_','aiRouteFromHash_','logged','isAdmin',
-    app.slice(begin,end)+'\n'+app.slice(syncBegin,syncEnd)+
+    app.slice(app.indexOf('const stagingPaywall_ ='),app.indexOf('const title=',app.indexOf('const stagingPaywall_ =')))+'\n'+app.slice(begin,end)+'\n'+app.slice(syncBegin,syncEnd)+
     '\nreturn {go,syncBrowserRoute_};'
   )(state,screens,location,history,window,
     ()=>renders.push(state.route),route=>loads.push(route),

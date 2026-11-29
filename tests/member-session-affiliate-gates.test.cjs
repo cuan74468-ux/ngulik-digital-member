@@ -41,6 +41,8 @@ test('logout or expired auth clears prior account checkout and private snapshots
 
 function partnerHarness(){
   const ctx=vm.createContext({console:{log(){},error(){}}});
+  // Explicit legacy-policy regression; STAGING paywall has separate tests.
+  ctx.PropertiesService={getScriptProperties:()=>({getProperty:k=>k==='NGD_ENVIRONMENT'?'PRODUCTION':null})};
   vm.runInContext(gas,ctx,{timeout:10000});
   const logged=[],rows=[
     {item_id:'GOOD',aktif:true,link_affiliate:'https://partner.example/course?ref=ABC123',judul:'Partner valid'},

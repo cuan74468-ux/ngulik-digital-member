@@ -136,7 +136,7 @@ function registrationHarness(options={}) {
       return members.find(m=>m.wa===value)||null;
     return null;
   };
-  x.settings_=()=>({mode_pendaftaran:'TERBUKA',kuota_gelombang:50,kredit_awal:10});
+  x.settings_=()=>({mode_pendaftaran:'TERBUKA',kuota_gelombang:50,kredit_awal:0});
   x.memberCount_=()=>members.length;
   x.memberWaitlist_=()=>[];
   x.newSalt_=()=> 'TEST_SALT_NOT_REAL';
@@ -181,11 +181,11 @@ test('partial member INSERT failure leaves valid OTP unconsumed, allowing a safe
   assert.equal(success.status,'AKTIF');
   assert.equal(h.row.status,'USED');
   assert.equal(h.members.length,1);
-  assert.equal(h.credits.length,1);
+  assert.equal(h.credits.length,0);
   assert.equal(h.sessions.length,1);
   assert.throws(()=>h.register(),/sudah terdaftar/);
   assert.equal(h.members.length,1);
-  assert.equal(h.credits.length,1);
+  assert.equal(h.credits.length,0);
 });
 test('OTP commit failure after account write cannot mint second account or starter grant',()=>{
   const h=registrationHarness({failConsume:true});
@@ -230,26 +230,26 @@ test('audit-log outage after OTP commitment leaves account registered, but no gr
   assert.equal(h.members.length,1);
   assert.equal(h.credits.length,0);
 });
-test('credit grant outage after registration prevents session but cannot duplicate accounts',()=>{
+test('zero credit registration never invokes credit grant even when grant service fails',()=>{
   const h=registrationHarness({failGrant:true});
-  assert.throws(()=>h.register(),/SIMULATED_CREDIT_GRANT_FAILURE/);
+  assert.equal(h.register().status,'AKTIF');
   assert.equal(h.members.length,1);
   assert.equal(h.row.status,'USED');
   assert.equal(h.audits.length,1);
   assert.equal(h.credits.length,0);
-  assert.equal(h.sessions.length,0);
+  assert.equal(h.sessions.length,1);
   assert.throws(()=>h.register(),/sudah terdaftar/);
   assert.equal(h.members.length,1);
 });
-test('session issuance outage after successful grant never creates duplicate starter grants',()=>{
+test('session issuance outage after zero-credit registration never creates duplicate accounts',()=>{
   const h=registrationHarness({failSession:true});
   assert.throws(()=>h.register(),/SIMULATED_SESSION_ISSUE_FAILURE/);
   assert.equal(h.members.length,1);
   assert.equal(h.row.status,'USED');
-  assert.equal(h.credits.length,1);
+  assert.equal(h.credits.length,0);
   assert.equal(h.sessions.length,0);
   assert.throws(()=>h.register(),/sudah terdaftar/);
-  assert.equal(h.credits.length,1);
+  assert.equal(h.credits.length,0);
 });
 
 test('missing starter-credit policy fails closed before OTP or account mutations',()=>{
@@ -309,4 +309,11 @@ test('PENDING OTP verification rejects corrupt attempt count without status writ
  let writes=0;x.ngdOtpPatch_=()=>writes++;
  assert.throws(()=>x.ngdOtpVerify_({wa:'081234567890',otp:'285947'}),/Batas percobaan/);
  assert.equal(writes,0);
+});
+
+test('nonzero STAGING welcome credit is rejected before registration writes',()=>{
+  const h=registrationHarness();
+  h.x.settings_=()=>({mode_pendaftaran:'TERBUKA',kuota_gelombang:50,kredit_awal:10});
+  assert.throws(()=>h.register(),/Kredit awal STAGING wajib nol/);
+  assert.equal(h.members.length,0);assert.equal(h.credits.length,0);assert.equal(h.row.status,'VERIFIED');
 });

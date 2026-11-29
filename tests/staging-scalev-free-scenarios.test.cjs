@@ -34,10 +34,13 @@ function sandbox(sku,options={}){
     catatan_admin:'',metode:'SCALEV_SYNTHETIC_ONLY'};
   const inviter={_row:3,member_id:'M-AFF',role:'MEMBER',status:'AKTIF',referred_by:''};
   const sponsorStarter={_row:3,order_id:'SPONSOR-STARTER',member_id:'M-AFF',
-    product_id:'P-STARTER-15',status:'FULFILLED'};
+    product_id:'P-STARTER-49K',status:'FULFILLED',harga_dasar:49000,kode_unik:123,
+    total_bayar:49123,paid_at:'2026-11-19T03:00:00Z',verified_by:'TEST-ADMIN'};
   const rows={members:[member,inviter],katalog_produk:[product],orders:[order,sponsorStarter],
     affiliate_commissions:[],credits_ledger:[],audit_logs:[]};
   const ctx=vm.createContext({console:{log:()=>{},warn:()=>{},error:()=>{}},Date,Number,JSON});
+  // Current STAGING policy; verified sponsor ticket below.
+  ctx.PropertiesService={getScriptProperties:()=>({getProperty:k=>k==='NGD_ENVIRONMENT'?'STAGING':null})};
   vm.runInContext(code,ctx,{timeout:10000});
   ctx.settings_=()=>({komisi_persen:25,masa_tahan_hari:14,
     komisi_hanya_order_pertama:false});

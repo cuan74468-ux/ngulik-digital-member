@@ -15,6 +15,8 @@ function setup(){
     {member_id:'ADMIN',role:'ADMIN',status:'AKTIF'}];
   const events=[];let seq=0,updates=0;
   const ctx=vm.createContext({console:{log(){},error(){},warn(){}}});
+  // Explicit legacy-policy regression; STAGING paywall has separate tests.
+  ctx.PropertiesService={getScriptProperties:()=>({getProperty:k=>k==='NGD_ENVIRONMENT'?'PRODUCTION':null})};
   vm.runInContext(code,ctx,{timeout:10000});
   vm.runInContext(services,ctx,{timeout:10000});
   ctx.withLock_=fn=>fn();

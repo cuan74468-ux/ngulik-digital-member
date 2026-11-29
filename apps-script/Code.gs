@@ -10,7 +10,7 @@ const NGD = Object.freeze({
   VERSION: '1.0.3',
   // Manually bumped for each GAS bundle release. Not a source hash: the
   // identifier is also exposed by doGet and cannot self-reference.
-  SOURCE_REVISION: 'ngd-gas-staging-20261126-studio-pilot-r1',
+  SOURCE_REVISION: 'ngd-gas-staging-20261129-paywall-49k-candidate',
   // Spreadsheet ID is read from Script Properties, not committed in source.
   DB_ID: '',
   TZ: 'Asia/Jakarta',
@@ -700,7 +700,7 @@ function ngdError_(code, message) { var e = new Error(message); e.publicCode = c
 function require_(condition, code, message) { if (!condition) throw ngdError_(code,message); }
 function publicMember_(m) {
   var keys=['member_id','role','nama','wa','nama_usaha','kode_referral','status','joined_at','jenis_usaha','kota','deskripsi_usaha','instagram','trial_mulai','trial_berakhir','akses_3in1_sampai','sumber_akses_3in1','url_halaman_bisnis','status_pos','pos_lisensi_kode','status_canva','canva_email','canva_mulai','canva_berakhir'];
-  var o={};keys.forEach(function(k){o[k]=m[k] instanceof Date ? isoWib_(m[k]) : m[k];});o.saldo_kredit=creditBalance_(m.member_id);return o;
+  var o={};keys.forEach(function(k){o[k]=m[k] instanceof Date ? isoWib_(m[k]) : m[k];});o.saldo_kredit=creditBalance_(m.member_id);if(ngdPaywallStaging_()&&m.role==='MEMBER')o.member_access_paid=ngdStarterUnlocked_(m.member_id);return o;
 }
 function member_(token) {
   try {return session_(token);} catch(e) {throw ngdError_('UNAUTHORIZED','Silakan masuk kembali.');}
@@ -783,7 +783,8 @@ function adminPromoteWaitlist_(admin,p) {
     var target=members.filter(function(m){return m.member_id===memberId;})[0];
     // Kredit didahulukan dan idempoten: jika gagal sebelum status berubah,
     // retry tidak menambah grant kedua.
-    var initial=Number(setting_('kredit_awal',10));
+    var initial=Number(setting_('kredit_awal',ngdPaywallStaging_()?0:10));
+    if(ngdPaywallStaging_())require_(initial===0,'MAINTENANCE','Kredit awal STAGING wajib nol.');
     require_(Number.isInteger(initial)&&initial>=0&&initial<=1000,'VALIDATION','Kredit awal tidak valid.');
     if(initial>0)grantInitialCredit_(memberId,initial);
     updateRow_('members',target._row,{status:'AKTIF'});
@@ -938,6 +939,7 @@ function authRegister_(p) {
       String(s.kredit_awal).trim()!=='','MAINTENANCE',
       'Kebijakan kredit awal belum siap.');
     var initial=Number(s.kredit_awal);
+    if(ngdPaywallStaging_())require_(initial===0,'MAINTENANCE','Kredit awal STAGING wajib nol.');
     require_(Number.isInteger(initial)&&initial>=0&&initial<=1000,'VALIDATION',
       'Pengaturan kredit awal tidak valid.');
     var ref=String(p.ref||'').trim().toUpperCase(),referrer=/^[A-Z0-9_-]{3,80}$/.test(ref)?byId_('members','kode_referral',ref):null;
@@ -1108,12 +1110,21 @@ function newOrder_(m,p,requestId) {
     require_(m.role==='MEMBER','FORBIDDEN','Hanya member dapat membeli.');
     var product=byId_('katalog_produk','product_id',String(p.product_id||''));
     require_(product&&product.aktif===true&&!ngdCatalogIsQa_(product),'NOT_FOUND','Produk tidak tersedia.');
+    if(ngdPaywallStaging_()&&!ngdStarterUnlocked_(m.member_id))
+      require_(product.product_id==='P-STARTER-49K','PAYWALL_REQUIRED','Lunasi tiket masuk terlebih dahulu.');
+    var isTicket=ngdPaywallStaging_()&&product.product_id==='P-STARTER-49K';
     var retry=byId_('orders','request_id',requestId);
     if(retry){
       require_(retry.member_id===m.member_id&&retry.product_id===product.product_id,
         'CONFLICT','ID permintaan sudah dipakai untuk pesanan lain.');
       if(String(retry.metode||'')==='QRIS_STATIS')ngdRequireQrOrderAmount_(retry);
+      if(isTicket)require_(ngdStarterAmountValid_(retry),'RECONCILIATION_REQUIRED','Nominal tiket tersimpan tidak valid. Hubungi admin.');
       return orderView_(retry,m);
+    }
+    if(isTicket){
+      require_(!findRows_('orders',function(o){return o.member_id===m.member_id&&o.product_id==='P-STARTER-49K'&&['PAID','FULFILLED'].indexOf(String(o.status))>=0;}).length,
+        'CONFLICT','Tiket masuk sudah tercatat lunas atau memerlukan rekonsiliasi.');
+      ngdRequireStarterTerms_(product,settings_());
     }
     require_(NGD_CHECKOUT_TYPES_.indexOf(product.tipe)>=0,
       'NOT_AVAILABLE','Produk ini belum dapat dipesan melalui checkout saat ini.');
@@ -1126,11 +1137,16 @@ function newOrder_(m,p,requestId) {
       require_(ngdOrderExpiryState_(existing)!=='INVALID',
         'RECONCILIATION_REQUIRED','Tenggat order aktif tidak valid; hubungi admin untuk pemeriksaan.');
       expireOrder_(existing);
-      if(existing.status!=='EXPIRED')return orderView_(existing,m);
+      if(existing.status!=='EXPIRED'){
+        if(isTicket)require_(ngdStarterAmountValid_(existing),'RECONCILIATION_REQUIRED','Nominal tiket tersimpan tidak valid. Hubungi admin.');
+        return orderView_(existing,m);
+      }
     }
     var s=settings_(),min=Number(s.kode_unik_min||100),max=Number(s.kode_unik_max||999),price=ngdPriceRupiah_(product.harga);
     require_(String(s.payment_gateway_mode||'QRIS_STATIS')==='QRIS_STATIS','NOT_AVAILABLE','Metode pembayaran saat ini tidak tersedia.');
     require_(Number.isInteger(price)&&price>0,'VALIDATION','Harga produk belum valid.');
+    if(ngdPaywallStaging_()&&product.product_id==='P-STARTER-49K')
+      require_(price===49000&&min===100&&max===999,'MAINTENANCE','Konfigurasi tiket masuk tidak sesuai kebijakan.');
     require_(Number.isInteger(min)&&Number.isInteger(max)&&min>=100&&max<=999&&min<=max,'VALIDATION','Rentang kode unik tidak valid.');
     require_(Number.isSafeInteger(price+max),'VALIDATION','Nominal pembayaran terlalu besar.');
     var open=readAll_('orders').filter(function(o){return ['PENDING','MENUNGGU_VERIFIKASI'].indexOf(o.status)>=0&&
@@ -1347,6 +1363,13 @@ function transitionOrder_(m,id,type,p) {
       var linkedProduct=byId_('katalog_produk','product_id',o.product_id);
       var linkedMember=byId_('members','member_id',o.member_id);
       require_(linkedProduct&&linkedMember,'CONFLICT','Produk atau member tidak ditemukan.');
+      if(o.product_id==='P-STARTER-49K'&&ngdPaywallStaging_()){
+        require_(linkedMember.role==='MEMBER'&&linkedMember.status==='AKTIF','RECONCILIATION_REQUIRED','Akun pembeli tiket tidak aktif.');
+        require_(ngdStarterAmountValid_(o),'RECONCILIATION_REQUIRED','Nominal tiket tersimpan tidak valid.');
+        require_(!findRows_('orders',function(row){return row.order_id!==id&&row.member_id===o.member_id&&row.product_id==='P-STARTER-49K'&&['PAID','FULFILLED'].indexOf(String(row.status))>=0;}).length,
+          'RECONCILIATION_REQUIRED','Tiket lain sudah tercatat lunas. Rekonsiliasi dana sebelum persetujuan.');
+        ngdRequireStarterTerms_(linkedProduct,settings_());
+      }
       require_(NGD_CHECKOUT_TYPES_.indexOf(linkedProduct.tipe)>=0,
         'CONFLICT','Tipe produk belum mendukung fulfillment.');
       if(linkedProduct.tipe==='PRODUK_DIGITAL')
@@ -1463,6 +1486,9 @@ function ngdCommissionTerms_(settings,product,basePrice) {
   require_(!(fixed>0&&percent>0),'CONFLICT',
     'Komisi nominal tetap dan persentase tidak boleh sama-sama aktif.');
   require_(fixed<=price,'CONFLICT','Komisi tidak boleh melebihi harga dasar.');
+  if(ngdPaywallStaging_()&&product.product_id==='P-STARTER-49K')
+    require_(fixed===10000&&Number(settings.komisi_starter_nominal)===10000&&percent===0,
+      'CONFLICT','Konfigurasi komisi tiket masuk tidak sesuai kebijakan.');
   var amount=fixed||Math.floor(price*percent/100);
   require_(Number.isSafeInteger(amount)&&amount>=0,'CONFLICT',
     'Nominal komisi tidak valid.');
@@ -1477,15 +1503,53 @@ function ngdCommissionTiming_(product) {
   var type=String(product&&product.tipe||'').toUpperCase();
   // Legacy STAGING SKU P-STARTER-15K and current P-STARTER-15 both
   // represent the paid Starter Pack. No other product unlocks referral.
-  return ['P-STARTER-15','P-STARTER-15K'].indexOf(sku)>=0||
+  return ['P-STARTER-15','P-STARTER-15K','P-STARTER-49K'].indexOf(sku)>=0||
     type==='TOPUP_TOKEN'||type==='TOPUP_KREDIT'?'INSTANT_ON_PAID':'HOLD_14_DAYS';
 }
 // Pay-to-unlock is derived from verified orders, not a browser flag or
 // mutable profile badge. Historical refunded or pending Starter orders never unlock.
+// STAGING-only policy. Production configuration and legacy rows are untouched.
+function ngdPaywallStaging_() {
+  return PropertiesService.getScriptProperties().getProperty('NGD_ENVIRONMENT')==='STAGING';
+}
+function ngdStarterAmountValid_(o) {
+  if(!o)return false;
+  var price=Number(o.harga_dasar),code=Number(o.kode_unik),total=Number(o.total_bayar);
+  return price===49000&&Number.isInteger(code)&&code>=100&&code<=999&&total===price+code;
+}
+function ngdRequireStarterTerms_(product,settings) {
+  require_(product&&product.product_id==='P-STARTER-49K'&&product.tipe==='PRODUK_DIGITAL'&&
+    Number(product.kredit_diberikan)===0&&Number(product.durasi_hari)===0&&product.bisa_komisi===true,
+    'MAINTENANCE','Konfigurasi fasilitas tiket masuk tidak sesuai kebijakan.');
+  ngdCommissionTerms_(settings,product,49000);
+}
+function ngdPaidStarterOrder_(o,memberId) {
+  if(!o||String(o.member_id)!==String(memberId)||o.product_id!=='P-STARTER-49K'||
+    ['PAID','FULFILLED'].indexOf(String(o.status))<0||o.refunded_at||
+    !o.paid_at||!isFinite(new Date(o.paid_at).getTime())||!String(o.verified_by||'').trim())return false;
+  return ngdStarterAmountValid_(o);
+}
+function ngdRequireMemberEntitlement_(m,action) {
+  if(!ngdPaywallStaging_()||m.role!=='MEMBER')return;
+  var prepay=['getMe','updateMyProfile','logout','changePin','getOrder','listMyOrders',
+    'createOrder','confirmPayment','cancelOrder'];
+  if(prepay.indexOf(action)>=0)return;
+  require_(ngdStarterUnlocked_(m.member_id),'PAYWALL_REQUIRED',
+    'Tiket masuk harus lunas sebelum membuka fasilitas member.');
+}
+function ngdMemberWrapperLink_(m) {
+  require_(ngdPaywallStaging_()&&m.role==='MEMBER'&&ngdStarterUnlocked_(m.member_id),
+    'PAYWALL_REQUIRED','Tiket masuk harus lunas.');
+  var url=String(PropertiesService.getScriptProperties().getProperty('NGD_MEMBER_WRAPPER_URL')||'').trim();
+  require_(/^https:\/\/share\.gemini\.google\/[A-Za-z0-9_-]+$/.test(url),
+    'MAINTENANCE','Tautan Studio AI belum dikonfigurasi.');
+  return {url:url};
+}
 function ngdStarterUnlocked_(memberId) {
   var id=String(memberId||'').trim();
   if(!id)return false;
   return findRows_('orders',function(o){
+    if(ngdPaywallStaging_())return ngdPaidStarterOrder_(o,id);
     var sku=String(o.product_id||'').toUpperCase();
     return String(o.member_id||'')===id&&
       ['P-STARTER-15','P-STARTER-15K'].indexOf(sku)>=0&&
@@ -2724,7 +2788,9 @@ function apiRouter_(action,token,p,requestId) {
       });
   }
   m=activeMember_(token);
+  ngdRequireMemberEntitlement_(m,action);
   switch(action) {
+    case 'getMemberWrapperLink':return ngdMemberWrapperLink_(m);
     case 'getMe':return publicMember_(m);
     case 'adminLogout':return adminPortalLogout_(token);
     case 'adminChangePin':return adminPortalChangePin_(token,p);
@@ -2759,7 +2825,7 @@ function apiRouter_(action,token,p,requestId) {
     case 'submitOnboarding3in1':return advanceTrial_(m,p);
     case 'markModulSelesai':
       return withLock_(function(){var module=byId_('modul_belajar','modul_id',p.modul_id);require_(module&&module.aktif===true,'NOT_FOUND','Modul tidak tersedia.');if(!findRows_('progress_member',function(r){return r.member_id===m.member_id&&r.modul_id===p.modul_id;}).length)appendRow_('progress_member',{member_id:m.member_id,modul_id:p.modul_id,selesai_at:now_()});return {success:true};});
-    case 'getEtalase':return readAll_('etalase_affiliate_luar').filter(ngdPartnerLinkEligible_).map(function(r){return {item_id:r.item_id,judul:r.judul,kategori:r.kategori,deskripsi_singkat:r.deskripsi_singkat,alasan_rekomendasi:r.alasan_rekomendasi,harga_info:r.harga_info,link_affiliate:r.link_affiliate,gambar_url:r.gambar_url};});
+    case 'getEtalase':return readAll_('etalase_affiliate_luar').filter(function(r){return (!ngdPaywallStaging_()||!/^KUR-/i.test(String(r.item_id)))&&ngdPartnerLinkEligible_(r);}).map(function(r){return {item_id:r.item_id,judul:r.judul,kategori:r.kategori,deskripsi_singkat:r.deskripsi_singkat,alasan_rekomendasi:r.alasan_rekomendasi,harga_info:r.harga_info,link_affiliate:r.link_affiliate,gambar_url:r.gambar_url};});
     case 'trackOutbound':return apiRouter_('trackClick',token,{tipe:'ETALASE_LUAR',
       visitor_id:p.visitor_id,item_id:p.item_id},requestId);
     case 'getAffiliateDashboard':return affiliateDashboard_(m);
@@ -2938,7 +3004,7 @@ function requirePublicTrackingEnabled_() {
     'MAINTENANCE','Pencatatan klik belum diaktifkan.');
 }
 function apiReadActions_() {
-  return ['getStagingWorkspaceInfo','getPublicInfo','getPublicContent','getPublicSettings','getPublicTools','getMe','getBeranda','getModulBelajar','getKatalog',
+  return ['getStagingWorkspaceInfo','getPublicInfo','getPublicContent','getPublicSettings','getPublicTools','getMemberWrapperLink','getMe','getBeranda','getModulBelajar','getKatalog',
     'getOrder','listMyOrders','getTools','getKreditRiwayat','getEtalase',
     'getAffiliateDashboard','getMyNotifications','getMyServiceRequests',
     'adminListServiceRequests','adminGetDashboard','adminGetRuntimeStatus','adminListOrders','adminListMembers',
@@ -3412,7 +3478,8 @@ function ngdStudioGuard_(){
   return {secret:secret,binding:binding,ids:ids,props:props,cache:CacheService.getScriptCache()};
 }
 function ngdStudioAllowed_(conf,m){
-  return !!m&&m.role==='MEMBER'&&m.status==='AKTIF'&&conf.ids.indexOf(String(m.member_id))>=0;
+  return !!m&&m.role==='MEMBER'&&m.status==='AKTIF'&&conf.ids.indexOf(String(m.member_id))>=0&&
+    ngdStarterUnlocked_(m.member_id);
 }
 function ngdStudioToken_(conf,purpose){
   return hex_(Utilities.computeHmacSha256Signature('NGD_STUDIO_V1|'+purpose+'|'+uuid_()+'|'+uuid_()+'|'+Date.now(),conf.secret,Utilities.Charset.UTF_8));

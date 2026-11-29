@@ -33,7 +33,10 @@
   }
   function button(row,css){
     const to=route(row),label=String(row?.cta_label||'').trim();
-    if(!to||!label)return '';
+    if(!label)return '';
+    if(row.kind==='INFO_CARD'&&row.placement==='home'&&row.content_id==='CNT-FREE-REDIRECT'&&row.cta_route==='https://cuan74468-ux.github.io/buku-pintar-vibe-coder/')
+      return '<a class="'+css+'" href="'+escape(row.cta_route)+'" target="_blank" rel="noopener noreferrer">'+escape(label)+'</a>';
+    if(!to)return '';
     return '<button type="button" class="'+css+'" data-route="'+
       escape(to)+'">'+escape(label)+'</button>';
   }
@@ -44,13 +47,14 @@
         '" alt="'+escape(item.title)+'" loading="lazy" decoding="async"></div>':'')+
       '<div class="ngdl-offer-body"><h3>'+escape(item.title||'')+'</h3>'+
       (item.description?'<p>'+escape(item.description)+'</p>':'')+
-      (to&&item.cta_label?button(item,'ngdl-offer-link'):'')+
+      (item.cta_label?button(item,'ngdl-offer-link'):'')+
       '</div></article>';
   }
   // Compatibility correction for the exact published legacy home copy.
   // Keep unrelated or subsequently edited CMS content intact; no data mutation.
   function clarifyEntry(row){
     if(!row)return row;
+    if(String(global.location?.pathname||'').includes('/staging/'))return row;
     if(row.content_id==="CNT-STARTER-ITEM-01"&&row.description==="Saldo awal untuk langsung mencoba pembuatan materi promosi dan visual usaha.")
       return {...row,description:"15 Kredit AI dicatat setelah Starter Pack lunas. Penggunaan kredit Premium menunggu aktivasi; Wrapper sementara tidak memotong kredit."};
     if(row.content_id==="CNT-NEXT-01"&&row.description==="Isi ulang saldo kredit sesuai kebutuhan produksi konten Anda tanpa ikatan langganan bulanan.")
@@ -79,6 +83,7 @@
       '<h1>Ngulik Digital</h1><p>Konten belum tersedia.</p>'+
       '<button type="button" data-route="katalog">Buka Katalog</button>'+
       '<button type="button" data-route="dukungan">Bantuan</button></div>';
+    const freeRedirect=entry(items,'CNT-FREE-REDIRECT','INFO_CARD','home');
     const pills=list(items,'HIGHLIGHT_PILL','home');
     const cases=list(items,'USECASE_CARD','home').map(clarifyEntry);
     const starter=clarifyEntry(entry(items,'CNT-STARTER-MAIN','FEATURE_CARD','home'));
@@ -128,6 +133,7 @@
         (bullets.length?'<ul>'+bullets.map(x=>
           '<li><strong>'+escape(x.title||'')+'</strong>'+(x.description?'<span>'+escape(x.description)+'</span>':'')+'</li>').join('')+
         '</ul>':'')+'</section>':'')+
+      (freeRedirect?'<section class="ngdl-offers">'+card(freeRedirect,'ngdl-offer')+'</section>':'')+
       (honesty?'<section class="ngdl-benefits" aria-label="'+escape(honesty.title||'')+'">'+
         title(honesty)+'<p>'+escape(honesty.description||'')+'</p></section>':'')+
       (services.length?'<section class="ngdl-offers" aria-labelledby="ngd-cms-svc-title">'+

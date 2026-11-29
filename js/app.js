@@ -304,6 +304,15 @@ const paymentEnabled=()=>isWriteEnabled()&&config.paymentsEnabled===true&&
   state.workspaceInfo?.finance_enabled===true;
 const qrisUrl=()=>{try{const u=new URL(String(config.qrisImageUrl||''),location.href);return u.origin===location.origin&&u.protocol==='https:'?u.href:'';}catch{return '';}};
 const logged=()=>Boolean(state.me&&state.token);
+const stagingPaywall_ = ()=>String(location.pathname||'').includes('/staging/');
+const stagingPaywallLocked_ = ()=>stagingPaywall_()&&logged()&&!isAdmin()&&state.me?.member_access_paid!==true;
+const paywallSafeRoutes_=new Set(['checkout','pesanan','akun']);
+function paywallRoute_(route){
+  if(!stagingPaywallLocked_()||paywallSafeRoutes_.has(route)&&route!=='checkout')return route;
+  if(state.lastOrder?.product_id!=='P-STARTER-49K')state.lastOrder=null;
+  state.checkoutProductId='P-STARTER-49K';
+  return 'checkout';
+}
 const title=(heading,eyebrow,detail)=>'<div class="section-head"><div><p class="eyebrow">'+esc(eyebrow)+'</p><h2>'+esc(heading)+'</h2>'+(detail?'<p>'+esc(detail)+'</p>':'')+'</div></div>';
 function toast(message,error=false){
   const root=by('toast-root');const el=document.createElement('div');el.className='toast'+(error?' error':'');el.textContent=message;
@@ -337,7 +346,7 @@ const mobileNavRoute=(route)=>({
 function renderNav(){
   const tagline=String(state.publicSettings?.tagline_brand||'');
   document.querySelectorAll?.('.guest-brand small,.brand-copy small').forEach(el=>{el.textContent=tagline;});
-  const items=isAdmin()?adminNav:logged()?memberNav:guestNav;
+  const items=isAdmin()?adminNav:stagingPaywallLocked_()?['checkout','pesanan','akun']:logged()?memberNav:guestNav;
   const navIcon=(route)=>window.NGD_CONTENT_UI?.media(state.siteContent,'NAV_ICON',route,'nav-custom-icon','')||icon(screens[route][1]);
   const button=(route)=>'<button type="button" class="nav-item" data-route="'+route+'" '+(state.route===route?'aria-current="page"':'')+'>'+navIcon(route)+'<span>'+esc(screens[route][0])+'</span></button>';
   by('desktop-nav').innerHTML=items.map(button).join('');
@@ -345,7 +354,7 @@ function renderNav(){
   // navigation surface, never a fixed bottom bar or a duplicated Menu page.
   const drawer=by('top-nav-drawer');
   if(drawer){
-    const routes=isAdmin()?adminNav:logged()?memberNav:guestNav;
+    const routes=items;
     const names={beranda:logged()&&!isAdmin()?'Beranda Member':'Beranda',
       katalog:'Katalog',ai:'Studio AI',jasa:'Jasa',belajar:'Kelas Saya',portal:'Portal Gratis',
       affiliate:'Ajak Teman',pesanan:'Pesanan',
@@ -386,10 +395,10 @@ function renderNav(){
   // continues using its private workspace and does not expose these routes.
   const publicNav=by('guest-nav');
   if(publicNav){
-    const navRoutes=isAdmin()?[]:logged()?memberDesktopNav:guestNav;
+    const navRoutes=isAdmin()?[]:stagingPaywallLocked_()?['checkout','pesanan','akun']:logged()?memberDesktopNav:guestNav;
     const navNames={beranda:'Beranda',katalog:'Katalog',belajar:'Kelas',
       ai:'Studio AI',pesanan:'Pesanan',affiliate:'Ajak Teman',jasa:'Jasa',
-      dukungan:'Bantuan'};
+      dukungan:'Bantuan',checkout:'Pembayaran',akun:'Akun'};
     publicNav.innerHTML=navRoutes.map(route=>
       '<button type="button" data-route="'+route+'">'+esc(navNames[route])+'</button>'
     ).join('');
@@ -405,17 +414,17 @@ function renderNav(){
     const active=logged()&&!isAdmin();
     memberDock.hidden=!active;
     memberDock.innerHTML=active?
-      memberDockRoutes.map(route=>
+      (stagingPaywallLocked_()?['checkout','pesanan','akun']:memberDockRoutes).map(route=>
         '<button type="button" class="ngdm-dock-button" data-route="'+route+'" '+
         (state.route===route||route==='ai'&&state.route==='ai-tool'?
           'aria-current="page"':'')+'>'+
         icon(screens[route][1])+'<span>'+esc(route==='beranda'?'Dashboard':route==='ai'?'Studio AI':screens[route][0])+'</span></button>'
-      ).join('')+
+      ) .join('')+(stagingPaywallLocked_()?'':
       '<button type="button" id="member-more-toggle" class="ngdm-dock-button" '+
         'aria-controls="top-nav-drawer" aria-expanded="'+
         String(drawer&&!drawer.hidden)+'" '+
         (memberExtraRoutes.includes(state.route)?'aria-current="page"':'')+'>'+
-        icon('grid')+'<span>Lainnya</span></button>':'';
+        icon('grid')+'<span>Lainnya</span></button>'):'';
   }
 }
 const empty=(heading,message,action='',label='Masuk')=>
@@ -455,7 +464,7 @@ function viewMore(){
 const NGD_FREE_EBOOK_URL='https://cuan74468-ux.github.io/buku-pintar-vibe-coder/';
 const NGD_FREE_CLASSROOM_URL='https://classroom.google.com/c/ODk4MzQ4OTEwMjc5?cjc=ozzbygx3';
 function viewMemberFreeResources_(){
-  if(!logged()||isAdmin())return '';
+  if(!logged()||isAdmin()||stagingPaywall_())return '';
   return '<section class="surface ngd-member-learning-links" aria-label="Materi gratis member">'+
     '<p class="eyebrow">KHUSUS MEMBER</p><h2>Materi Gratis untuk Member</h2>'+
     '<p>Buka eBook dan kelas pengantar melalui ruang belajar ini.</p>'+
@@ -694,8 +703,8 @@ const offerCategoryLabel=p=>{
 };
 /* Public marketplace presentation only. Commerce decisions reuse the existing
  * verified catalog, availability and checkout rules; no invented discounts. */
-const offerUiTitle_=p=>String(p?.product_id)==='P-STARTER-15K'&&p.nama==="Starter Pack Rp15.000 — Tiket Masuk Awal & Fasilitas Dasar Member"?"Starter Pack — Rp15.000":String(p?.nama||'Produk');
-const offerUiDescription_=p=>String(p?.product_id)==='P-STARTER-15K'&&p.deskripsi==="Tiket masuk awal ekosistem Ngulik Digital: 15 kredit awal tools AI, akses portal belajar & direktori 39 layanan resmi UMKM, kumpulan template gratis siap pakai, serta hak tautan komisi Ajak Teman Rp5.000 per member."?"Paket satu kali setelah daftar akun gratis. Mendapat 15 Kredit AI setelah pembayaran sah, akses fasilitas Starter Pack yang tersedia, serta hak Ajak Teman bagi member yang memenuhi syarat. Komisi Rp5.000 untuk Starter Pack pelanggan yang diajak dan komisi transaksi berikutnya sesuai produk. Studio Premium belum aktif; Wrapper sementara tidak memotong kredit.":String(p?.deskripsi||'');
+const offerUiTitle_=p=>String(p?.nama||'Produk');
+const offerUiDescription_=p=>String(p?.deskripsi||'');
 const isPublicQaOffer_=p=>
   String(p?.product_id||'')==='P-B36AA0054926'||
   String(p?.sumber_produk||'').toUpperCase()==='QA_STAGING_TEST'||
@@ -1028,6 +1037,7 @@ function viewCatalog(){
     access+storefront+viewPartnerShelf_()+'</div>';
 }
 function viewPortalGratis_(){
+  if(stagingPaywall_())return viewLearn();
   if(!logged()||isAdmin())return needLogin('Portal Belajar Gratis Member');
   if(!window.NGD_LMS_UI?.memberPortal)
     return '<section class="surface"><h2>Portal sedang dimuat</h2><p>Coba muat ulang halaman untuk membuka sumber belajar gratis.</p></section>';
@@ -1153,7 +1163,7 @@ function aiCategoryOverview_(tools){
         icon('arrow')+'</span></button>';
     }).join('')+'</section>';
 }
-const MEMBER_WRAPPER_URL_='https://share.gemini.google/HehJEIsDRqOm';
+// Wrapper URL is returned only by an authenticated entitlement-checked API.
 // Independent, deliberately suspended until a reviewed premium release.
 const PREMIUM_EXECUTION_SUSPENDED_=true;
 function viewMemberWrapper_(){
@@ -1162,7 +1172,7 @@ function viewMemberWrapper_(){
   return '<section class="surface" aria-labelledby="wrapper-title"><p class="eyebrow">RUANG MEMBER / STUDIO AI</p>'+
     '<h1 id="wrapper-title">'+esc(copy.title||'Linggau AI Studio')+'</h1><p>'+esc(copy.description||'Buat foto produk, desain dan konten dengan alat AI pilihan.')+'</p>'+
     '<p>Studio dibuka di Gemini. Gunakan akun Google Anda; akses mengikuti ketersediaan dan kuota Gemini.</p>'+
-    '<a class="btn btn-primary" href="'+MEMBER_WRAPPER_URL_+'" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Buka Studio AI '+icon('arrow')+'</a>'+
+    (state.wrapperUrl&&!stagingPaywallLocked_()?'<a class="btn btn-primary" href="'+esc(state.wrapperUrl)+'" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Buka Studio AI '+icon('arrow')+'</a>':'<p role="status">Tautan Studio AI belum tersedia. Periksa status akses Anda.</p>')+
     '<p class="form-hint">Tidak memotong kredit Ngulik Digital melalui halaman ini. Jangan unggah data pribadi pelanggan.</p></section>';
 }
 // Retained Premium catalogue: authenticated admin inspection only.
@@ -2013,7 +2023,7 @@ const contentWriteEnabled=()=>isAdmin()&&!state.qa&&!!state.token&&isWriteEnable
 const ngdTextContentKinds_=new Set(['HIGHLIGHT_PILL','USECASE_CARD','FEATURE_CARD',
   'FEATURE_BULLET','NOTICE_BOX','SERVICE_CARD','BENEFIT_LIST','BENEFIT_BULLET',
   'SECTION_HEADING','CTA_BUTTON','AUTH_COPY','AUTH_FIELD','CHECKOUT_GUIDE',
-  'CHECKOUT_STEP','WA_TEMPLATE','MEMBER_COPY','MEMBER_CARD','PORTAL_NOTICE','AFFILIATE_INFO','HERO_ACTION','SECTION_HEADER','FEATURE_ITEM','CHECKOUT_COPY','MEMBER_GREETING','DISCLAIMER','PAGE_COPY','FAQ_ITEM']);
+  'CHECKOUT_STEP','WA_TEMPLATE','MEMBER_COPY','MEMBER_CARD','PORTAL_NOTICE','AFFILIATE_INFO','HERO_ACTION','SECTION_HEADER','FEATURE_ITEM','CHECKOUT_COPY','MEMBER_GREETING','DISCLAIMER','PAGE_COPY','FAQ_ITEM','INFO_CARD']);
 function viewAdminContent(){
   const editorial=window.NGD_CONTENT_UI?
     window.NGD_CONTENT_UI.admin({authorized:isAdmin(),items:state.adminContent,
@@ -2662,6 +2672,7 @@ function syncStudioAdminCard_(){
 }
 window.addEventListener('pagehide',()=>{studioGrantCard_?.unmount();studioGrantCard_=null;studioAdminCard_?.unmount();studioAdminCard_=null;});
 function render(){
+  state.route=paywallRoute_(state.route);
   // Scoped mobile visual system: preserve the admin desktop appearance.
   document.body?.classList?.toggle('member-experience',!isAdmin());
   document.body?.setAttribute?.('data-member-route',state.route);
@@ -2787,6 +2798,8 @@ async function configureVisualBridgeStaging_(){
 let lastRouteHash_=location.hash;
 const guestPrivateRoutes_=new Set(['ai','ai-tool','belajar','portal','lms-course','lms-complete','affiliate','pesanan','checkout','akun','layanan']);
 function guestRoute_(route){
+  route=paywallRoute_(route);
+  if(stagingPaywall_()&&route==='portal')route='belajar';
   if(route==='ai-tool'||route==='ai-premium'){
     if(logged()&&!isAdmin())return 'ai';
     if(!logged())return 'admin-login';
@@ -2843,7 +2856,7 @@ async function refreshPublic(){
 // The key is scoped by API endpoint and STAGING/PRODUCTION path, so one
 // environment can never paint the other. Every load revalidates it.
 let publicLoading_=null;
-const publicSnapVersion_=1;
+const publicSnapVersion_=2;
 const publicSnapMaxAgeMs_=24*60*60*1000;
 const publicSnapMaxBytes_=400000;
 function publicSnapKey_(){
@@ -3096,6 +3109,7 @@ async function restoreSession(){
     // An old response must never log in a previous account over a new one.
     if(state.token!==restoringToken)return;
     state.me=profile;
+    if(stagingPaywallLocked_()){go('checkout');return;}
     render();
   }catch(e){
     if(state.token!==restoringToken)return;
@@ -3111,6 +3125,7 @@ async function restoreSession(){
 }
 async function loadRoute(route){
   if(state.qa||!isConnected()||!logged())return;
+  route=paywallRoute_(route);
   const token=state.token;
   const sameSession=()=>state.token===token&&logged();
   // Verify ownership at the moment a response resolves, not just at request start.
@@ -3122,6 +3137,20 @@ async function loadRoute(route){
   };
   const sessionApi=async(...args)=>verifySessionRead(api(...args));
   try{
+    if(stagingPaywallLocked_()&&paywallSafeRoutes_.has(route)){
+      const profile=await sessionApi('getMe',{},token);
+      if(!sameSession())return;
+      state.me=profile;
+      if(profile?.member_access_paid===true&&state.route==='checkout'){go('beranda');return;}
+    }
+    if(route==='ai'&&!isAdmin()){
+      state.wrapperUrl='';
+      const link=await sessionApi('getMemberWrapperLink',{},token);
+      if(!sameSession())return;
+      const url=String(link?.url||'');
+      if(!/^https:\/\/share\.gemini\.google\/[A-Za-z0-9_-]+$/.test(url))throw new ApiError('Tautan Studio AI belum tersedia.');
+      state.wrapperUrl=url;
+    }
     if(route==='checkout'&&!isAdmin()&&String(config.brand||'').includes('STAGING')){
       try{state.workspaceInfo=await sessionApi('getStagingWorkspaceInfo');}
       catch{if(!sameSession())return;state.workspaceInfo=null;}
@@ -3420,13 +3449,14 @@ async function processLogin(form,register){
     const resume=(!isAdmin()&&state.pendingPurchaseId)?state.pendingPurchaseId:'';
     const resumeService=!isAdmin()&&state.pendingServiceRequest===true;
     state.pendingPurchaseId='';state.pendingServiceRequest=false;
-    if(resume){openProductCheckout_(resume);}
+    if(stagingPaywallLocked_()){go('checkout');}
+    else if(resume){openProductCheckout_(resume);}
     else go(isAdmin()?'admin':resumeService?'jasa':'beranda');
   }catch(e){toast(e.message,true);}finally{btn.disabled=false;}
 }
 function clearPrivateCommandCenter_(){
   // Remove all sensitive snapshots; keep only public data and pending login intent.
-  state.home=null;state.orders=[];state.lastOrder=null;state.checkoutProductId='';
+  state.home=null;state.orders=[];state.lastOrder=null;state.checkoutProductId='';state.wrapperUrl='';
   state.checkoutRequestId=null;state.orderDetailLoading=false;
   state.creditHistory=[];state.affiliates=null;state.memberProducts=[];
   state.memberDashboardReads=null;state.notifications={enabled:false,items:[],unread:0};
@@ -4700,7 +4730,7 @@ async function init(){
     state.info=null;
     // Last valid public snapshot (same endpoint and environment only);
     // loadPublic_ revalidates it right after this first paint.
-    if(!applyPublicSnap_())applyPublicSeed_();
+    if(!stagingPaywall_()&&!applyPublicSnap_())applyPublicSeed_();
     render();
     // Public catalog/content and a private session are independent. Do not
     // hold back the member/admin route behind slower public asset requests.

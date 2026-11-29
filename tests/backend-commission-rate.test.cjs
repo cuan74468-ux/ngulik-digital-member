@@ -7,6 +7,8 @@ const vm=require('node:vm');
 const code=fs.readFileSync(path.join(__dirname,'../apps-script/Code.gs'),'utf8');
 function fixture(rate,price=10000,eligible=true){
   const ctx=vm.createContext({console:{log(){},error(){},warn(){}}});
+  // Explicit legacy-policy regression; STAGING paywall has separate tests.
+  ctx.PropertiesService={getScriptProperties:()=>({getProperty:k=>k==='NGD_ENVIRONMENT'?'PRODUCTION':null})};
   vm.runInContext(code,ctx,{timeout:10000});
   const member={_row:2,member_id:'BUYER',role:'MEMBER',status:'AKTIF',referred_by:'SPONSOR',status_pos:'BELUM'},
         sponsor={_row:3,member_id:'SPONSOR',role:'MEMBER',status:'AKTIF'},
@@ -81,7 +83,7 @@ test('non-member and inactive sponsors never produce commission',()=>{
   }
 });
 
-test('STAGING Starter Pack pays exactly Rp5.000, not rounded 33%',()=>{
+test('Legacy Starter Pack pays exactly Rp5.000, not rounded 33%',()=>{
   const h=fixture(25,15000);
   h.product.product_id='P-STARTER-15';
   h.product.komisi_persen=0;

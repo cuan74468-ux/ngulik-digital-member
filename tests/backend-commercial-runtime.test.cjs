@@ -8,6 +8,8 @@ const source=fs.readFileSync(path.join(__dirname,'../apps-script/Code.gs'),'utf8
 const catalog=fs.readFileSync(path.join(__dirname,'../apps-script/Catalog.gs'),'utf8');
 function boot(){
   const ctx=vm.createContext({console:{log(){},error(){}}});
+  // Explicit legacy-policy regression; STAGING paywall has separate tests.
+  ctx.PropertiesService={getScriptProperties:()=>({getProperty:k=>k==='NGD_ENVIRONMENT'?'PRODUCTION':null})};
   vm.runInContext(source,ctx,{timeout:10000});
   vm.runInContext(catalog,ctx,{timeout:10000});
   return ctx;

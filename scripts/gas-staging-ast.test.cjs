@@ -56,22 +56,24 @@ const runner=require('./gas-staging-run.cjs');
 test('owner format equivalence is restricted to Kode.js and preserves actual approved program AST',()=>{
  const c=fixture(),source=repo.get('Code.gs');c.set('Kode.js',source);
  const expected={candidate:c,candidateDigest:p.digest(c)};
- const baseline={digest:p.policy.approval.baselineDigest};
+ const historical={...p.policy,...p.policy.previousRelease,approval:{...p.policy.previousRelease.approval,candidateDigest:expected.candidateDigest}};
+ const baseline={digest:historical.approval.baselineDigest};
+ const attest=(head,live,b,r,active,parse)=>runner.ownerAttestation(head,live,b,r,active,parse,historical);
  const snapshot=files=>({files,digest:p.digest(files)});
  const vary=s=>new Map(c).set('Kode.js',s);
  for(const variant of [source.replace(/\n+$/,''),source+'\n','\uFEFF'+source]){
   const observed=vary(variant);
   a.ok(runner.ownerFormatEquivalent(observed,c,parse));
-  a.equal(runner.ownerAttestation(snapshot(observed),{versionNumber:34},baseline,expected,baseline,parse),'OWNER_EDITOR_VERIFIED');
-  a.equal(runner.ownerAttestation(snapshot(observed),{versionNumber:35},baseline,expected,snapshot(observed),parse),'OWNER_DEPLOY_VERIFIED');
-  a.throws(()=>runner.ownerAttestation(snapshot(observed),{versionNumber:35},baseline,expected,snapshot(c),parse),/LIVE_FINGERPRINT/);
+  a.equal(attest(snapshot(observed),{versionNumber:34},baseline,expected,baseline,parse),'OWNER_EDITOR_VERIFIED');
+  a.equal(attest(snapshot(observed),{versionNumber:35},baseline,expected,snapshot(observed),parse),'OWNER_DEPLOY_VERIFIED');
+  a.throws(()=>attest(snapshot(observed),{versionNumber:35},baseline,expected,snapshot(c),parse),/LIVE_FINGERPRINT/);
  }
  const changed=vary(source+'\n');changed.set('appsscript.json','{}');
  const missing=vary(source+'\n');missing.delete('appsscript.json');
  const extra=vary(source+'\n');extra.set('extra.js','');
  for(const bad of [changed,missing,extra,vary(source+'// different'),vary(' '+source),vary(source+'\r')]){
   a.equal(runner.ownerFormatEquivalent(bad,c,parse),false);
-  a.throws(()=>runner.ownerAttestation(snapshot(bad),{versionNumber:34},baseline,expected,baseline,parse),/EDITOR_FINGERPRINT/);
+  a.throws(()=>attest(snapshot(bad),{versionNumber:34},baseline,expected,baseline,parse),/EDITOR_FINGERPRINT/);
  }
 });
 test('owner format AST comparison permits CRLF but rejects raw literal drift and parse failures',()=>{
@@ -85,3 +87,16 @@ test('owner format AST comparison permits CRLF but rejects raw literal drift and
  const invalid=new Map([['Kode.js','const =;\n']]);
  a.equal(runner.ownerFormatEquivalent(new Map(invalid).set('Kode.js','const =;'),invalid,parse),false);
 });
+
+ test('membership candidate keeps 28 existing files, manifest and private source unchanged',()=>{
+ const baseline=fixture();baseline.set('Kode.js',repo.get('Code.gs')+'\n// old editor fixture');
+ const r=p.buildMembershipRelease(repo,baseline,parse);
+ a.equal(r.candidate.size,28);a.deepEqual(r.removed,[]);a.deepEqual(r.changed,['Kode.js']);
+ a.equal(r.candidate.get('Kode.js'),repo.get('Code.gs'));
+ for(const name of [...p.policy.preserve,'appsscript.json'])a.equal(r.candidate.get(name),baseline.get(name));
+ a.throws(()=>p.authorize(r,34,p.policy),/PENDING/);
+ const bad=fs.readFileSync(path.join(p.root,'handoff/VisualStudioBundle.gs'),'utf8').replace('function ngdVisualServerAuth_(){','function ngdVisualServerAuth_(){ /* unexpected */');
+ a.throws(()=>p.buildMembershipRelease(repo,baseline,parse,p.policy,bad),/MEMBERSHIP_BUNDLE_DRIFT/);
+ const extra=new Map(baseline).set('Unmapped.js','function extra(){}');
+ a.throws(()=>p.buildMembershipRelease(repo,extra,parse),/INVENTORY_DRIFT/);
+ });

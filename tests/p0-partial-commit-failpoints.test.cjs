@@ -19,6 +19,8 @@ function fixture(initial='MENUNGGU_VERIFIKASI'){
     credits_ledger:[],affiliate_commissions:[],audit_logs:[]};
   const events=[],fail={at:null,used:false};
   const ctx=vm.createContext({console:{error(){},log(){},warn(){}},Date,Number,String});
+  // Explicit legacy-policy regression; STAGING paywall has separate tests.
+  ctx.PropertiesService={getScriptProperties:()=>({getProperty:k=>k==='NGD_ENVIRONMENT'?'PRODUCTION':null})};
   vm.runInContext(source,ctx,{filename:'Code.gs'});
   let locked=false,serial=0;
   ctx.withLock_=fn=>{

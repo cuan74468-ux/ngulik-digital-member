@@ -13,6 +13,8 @@ const sample=(type='PRODUK_DIGITAL')=>({
 function fixture(){
   const rows=[];const audit=[];let writes=0;
   const ctx=vm.createContext({console:{log(){},warn(){},error(){}}});
+  // Explicit legacy-policy regression; STAGING paywall has separate tests.
+  ctx.PropertiesService={getScriptProperties:()=>({getProperty:k=>k==='NGD_ENVIRONMENT'?'PRODUCTION':null})};
   vm.runInContext(backend,ctx,{timeout:10000});
   vm.runInContext(catalog,ctx,{timeout:10000});
   ctx.sha256_=v=>crypto.createHash('sha256').update(String(v)).digest('hex');

@@ -274,13 +274,15 @@ function ownerFormatEvidence(actual,candidate){
  const detail=s=>({bom:s.charCodeAt(0)===0xfeff,crlf:(s.match(/\r\n/g)||[]).length,terminal_newlines:(s.replace(/\r\n/g,'\n').match(/\n+$/)||[''])[0].length});
  return {diagnostic:'OWNER_FORMAT_EVIDENCE',observed:detail(actual.get('Kode.js')),approved:detail(candidate.get('Kode.js'))};
 }
-function ownerAttestation(head,live,baseline,r,active,parse){
- check(baseline.digest===p.policy.approval.baselineDigest,'OWNER_BASELINE_DRIFT');
+function ownerAttestation(head,live,baseline,r,active,parse,policy=p.policy){
+ check(policy.releaseProfile?.mode==='studio-license-only-v34'&&policy.approval.status==='APPROVED'&&/^[a-f0-9]{64}$/.test(policy.approval.baselineDigest||'')&&/^[a-f0-9]{64}$/.test(policy.approval.candidateDigest||''),'OWNER_RELEASE_PROFILE_INVALID');
+ check(baseline.digest===policy.approval.baselineDigest,'OWNER_BASELINE_DRIFT');
+ check(r.candidateDigest===policy.approval.candidateDigest,'OWNER_CANDIDATE_DRIFT');
  const exact=head.digest===r.candidateDigest;
  const equivalent=!exact&&head.files instanceof Map&&r.candidate instanceof Map&&p.digest(head.files)===head.digest&&p.digest(r.candidate)===r.candidateDigest&&ownerFormatEquivalent(head.files,r.candidate,parse);
  check(exact||equivalent,'OWNER_EDITOR_FINGERPRINT_MISMATCH');
- check(Number.isSafeInteger(live.versionNumber)&&live.versionNumber>=p.policy.initialVersion,'OWNER_VERSION_INVALID');
- const deployed=live.versionNumber!==p.policy.initialVersion;
+ check(Number.isSafeInteger(live.versionNumber)&&live.versionNumber>=policy.initialVersion,'OWNER_VERSION_INVALID');
+ const deployed=live.versionNumber!==policy.initialVersion;
  check(active.digest===(deployed?head.digest:baseline.digest),'OWNER_LIVE_FINGERPRINT_MISMATCH');
  return deployed?'OWNER_DEPLOY_VERIFIED':'OWNER_EDITOR_VERIFIED';
 }
@@ -291,7 +293,7 @@ async function run(mode){
   check(p.policy.approval.status==='APPROVED','GEMINI_RECONCILIATION_PENDING');
   await ciGate();
   await auditGate();
- }else if(p.policy.approval.status==='APPROVED'){
+ }else if(p.policy.approval.status==='APPROVED'||p.policy.releaseProfile?.mode==='membership-49k-legacy-inventory'){
   await ciGate();
  }
  const id=process.env.GAS_STAGING_SCRIPT_ID;
@@ -321,9 +323,15 @@ async function run(mode){
    console.log(status+': '+live.versionNumber+'; 28 files; candidateDigest='+r.candidateDigest+'; observedDigest='+head.digest+'; representation='+representation);
    console.log('NGD_STAGING_OWNER_ATTESTATION_NO_REMOTE_WRITE');return;
   }
-  if(p.policy.releaseProfile)check(live.versionNumber===p.policy.initialVersion,'LICENSE_BASELINE_VERSION_DRIFT');
+  const membership=p.policy.releaseProfile?.mode==='membership-49k-legacy-inventory';
+  if(p.policy.releaseProfile&&!membership)check(live.versionNumber===p.policy.initialVersion,'LICENSE_BASELINE_VERSION_DRIFT');
+  if(membership){
+   check(head.digest===backup.digest,'EDITOR_DIFFERS_FROM_IMMUTABLE_BACKUP');
+   check(Number.isSafeInteger(live.versionNumber)&&live.versionNumber>0,'MEMBERSHIP_BASELINE_VERSION_INVALID');
+  }
   const r=p.buildRelease(p.readDir(path.join(p.root,'apps-script')),head.files,parse);
   const beforeFlags=await health(ep.url,backup.files);
+  if(membership)check(JSON.parse(beforeFlags)[0]===false,'STAGING_MUTATIONS_MUST_REMAIN_OFF');
   console.log(JSON.stringify({version:live.versionNumber,editorFiles:head.files.size,editorEqualsLive:head.digest===backup.digest,candidateFiles:r.candidate.size,changed:r.changed,removed:r.removed,globalCount:r.after.size,releaseProfile:r.releaseProfile||'full-modular',baselineDigest:r.baselineDigest,candidateDigest:r.candidateDigest,releaseGate:p.policy.approval.status}));
   if(mode==='deploy'||p.policy.approval.status==='APPROVED'){
    p.authorize(r,live.versionNumber);
@@ -339,6 +347,11 @@ async function run(mode){
   contentPayload(apiHead,id,r.candidate,head.digest,r.candidateDigest);
   console.log('GAS_CONTENT_DIRECT_READ_AND_PAYLOAD_PASS');
   if(mode==='audit'){
+   if(membership){
+    check(g.clone().digest===head.digest&&g.deployment(head.dir).versionNumber===live.versionNumber,'MEMBERSHIP_AUDIT_DRIFT');
+    check(await health(ep.url,backup.files)===beforeFlags,'STAGING_FLAGS_CHANGED_DURING_AUDIT');
+    console.log('MEMBERSHIP_STAGING_READ_ONLY_AUDIT_PASS: rollback version '+live.versionNumber+'; new owner approval required before deploy');
+   }
    if(p.policy.approval.status==='APPROVED')console.log('NGD_STAGING_APPROVED_PACKAGE_AUDIT_PASS');
    console.log('NGD_STAGING_AUDIT_COMPLETE_NO_REMOTE_WRITE');return;
   }
