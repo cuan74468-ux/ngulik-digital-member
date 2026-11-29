@@ -199,3 +199,19 @@ test('membership release has separate owner-approved exact fingerprints and reje
  a.throws(()=>p.authorize({...current,candidateDigest:'f'.repeat(64)},35,q),/MISMATCH/);
  a.throws(()=>p.authorize({baselineDigest:q.previousRelease.approval.baselineDigest,candidateDigest:q.previousRelease.approval.candidateDigest,after},34,q),/MISMATCH/);
 });
+
+ test('membership post-deployment attestation requires exact approved HEAD, active version and rollback',()=>{
+ const files=new Map(Array.from({length:28},(_,i)=>['file'+i+'.js','// fixture '+i]));
+ const old=new Map(files).set('file0.js','// prior');
+ const snap=files=>({files,digest:p.digest(files)});
+ const baseline=snap(old),current=snap(files),r={baselineDigest:baseline.digest,candidateDigest:current.digest,after:new Map([['report','file1.js']])};
+ const policy={releaseProfile:{mode:'membership-49k-legacy-inventory'},approval:{status:'APPROVED',reviewReference:'fixture',baselineVersion:35,baselineDigest:r.baselineDigest,candidateDigest:r.candidateDigest,triggerHandlers:['report'],triggerAuditComplete:true,sideEffectsReviewed:true}};
+ const attest=(h=current,v=36,b=baseline,l=current)=>runner.membershipAttestation(h,{versionNumber:v},b,r,l,policy);
+ a.equal(attest(),36);a.equal(attest(current,37),37);
+ a.throws(()=>attest(current,35),/VERSION_NOT_ADVANCED/);
+ a.throws(()=>attest(baseline),/EDITOR_FINGERPRINT/);
+ a.throws(()=>attest(current,36,baseline,baseline),/ACTIVE_FINGERPRINT/);
+ a.throws(()=>attest(current,36,current),/BASELINE_DRIFT/);
+ a.throws(()=>attest({...current,files:old}),/EDITOR_FINGERPRINT/);
+ a.throws(()=>attest(current,36,{...baseline,files}),/ROLLBACK_FINGERPRINT/);
+ });

@@ -5,7 +5,7 @@ on:
       mode:
         description: Audit is read-only; deployment requires reviewed fingerprints
         type: choice
-        options: [audit, deploy, verify-owner]
+        options: [audit, deploy, verify-owner, verify-membership]
         default: audit
         required: true
       audit_run_id:

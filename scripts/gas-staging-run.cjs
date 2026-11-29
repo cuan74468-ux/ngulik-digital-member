@@ -286,8 +286,19 @@ function ownerAttestation(head,live,baseline,r,active,parse,policy=p.policy){
  check(active.digest===(deployed?head.digest:baseline.digest),'OWNER_LIVE_FINGERPRINT_MISMATCH');
  return deployed?'OWNER_DEPLOY_VERIFIED':'OWNER_EDITOR_VERIFIED';
 }
+function membershipAttestation(head,live,baseline,r,active,policy=p.policy){
+ check(policy.releaseProfile?.mode==='membership-49k-legacy-inventory','MEMBERSHIP_RELEASE_PROFILE_INVALID');
+ p.authorize(r,policy.approval.baselineVersion,policy);
+ check(baseline.digest===r.baselineDigest,'MEMBERSHIP_BASELINE_DRIFT');
+ check(Number.isSafeInteger(live.versionNumber)&&live.versionNumber>policy.approval.baselineVersion,'MEMBERSHIP_VERSION_NOT_ADVANCED');
+ check(head.files?.size===28&&active.files?.size===28&&baseline.files?.size===28,'MEMBERSHIP_ATTESTATION_INVENTORY');
+ check(p.digest(head.files)===head.digest&&head.digest===r.candidateDigest,'MEMBERSHIP_EDITOR_FINGERPRINT_MISMATCH');
+ check(p.digest(active.files)===active.digest&&active.digest===r.candidateDigest,'MEMBERSHIP_ACTIVE_FINGERPRINT_MISMATCH');
+ check(p.digest(baseline.files)===baseline.digest,'MEMBERSHIP_ROLLBACK_FINGERPRINT_MISMATCH');
+ return live.versionNumber;
+}
 async function run(mode){
- check(['audit','deploy','verify-owner'].includes(mode),'MODE_INVALID');
+ check(['audit','deploy','verify-owner','verify-membership'].includes(mode),'MODE_INVALID');
  check(process.env.GITHUB_REPOSITORY===REPO&&process.env.GITHUB_REF==='refs/heads/main'&&process.env.GITHUB_EVENT_NAME==='workflow_dispatch'&&localHead()===process.env.GITHUB_SHA,'UNTRUSTED_CHECKOUT');
  if(mode==='deploy'){
   check(p.policy.approval.status==='APPROVED','GEMINI_RECONCILIATION_PENDING');
@@ -303,7 +314,23 @@ async function run(mode){
  fs.chmodSync(work,0o700);
  try{
   let credentials;
-  const g=session(work,id,ep.id,(files,before,after)=>updateContent(credentials,id,files,before,after)),head=g.clone(),live=g.deployment(head.dir),backup=g.clone(live.versionNumber);
+  const g=session(work,id,ep.id,mode==='deploy'?(files,before,after)=>updateContent(credentials,id,files,before,after):undefined),head=g.clone(),live=g.deployment(head.dir),backup=g.clone(live.versionNumber);
+  if(mode==='verify-membership'){
+   check(p.policy.releaseProfile?.mode==='membership-49k-legacy-inventory'&&p.policy.approval.status==='APPROVED','MEMBERSHIP_RELEASE_PROFILE_INVALID');
+   const baseline=g.clone(p.policy.approval.baselineVersion);
+   const r=p.buildRelease(p.readDir(path.join(p.root,'apps-script')),baseline.files,parse);
+   const version=membershipAttestation(head,live,baseline,r,backup);
+   const flags=await health(ep.url,backup.files);
+   check(JSON.parse(flags)[0]===false,'STAGING_MUTATIONS_MUST_REMAIN_OFF');
+   credentials=await inspectCredential(id);
+   const apiHead=contentMap(await requestContent(credentials,id),id);
+   check(p.digest(apiHead)===r.candidateDigest,'MEMBERSHIP_DIRECT_READ_MISMATCH');
+   check(g.clone().digest===head.digest&&g.deployment(head.dir).versionNumber===version,'MEMBERSHIP_ATTESTATION_DRIFT');
+   check(g.clone(version).digest===r.candidateDigest&&g.clone(p.policy.approval.baselineVersion).digest===r.baselineDigest,'MEMBERSHIP_VERSION_SNAPSHOT_DRIFT');
+   check(await health(ep.url,backup.files)===flags,'STAGING_FLAGS_CHANGED_DURING_ATTESTATION');
+   console.log('NGD_STAGING_MEMBERSHIP_ATTESTED: '+version+'; 28 files; rollback='+p.policy.approval.baselineVersion+'; fingerprint=EXACT');
+   console.log('NGD_STAGING_MEMBERSHIP_ATTESTATION_NO_REMOTE_WRITE');return;
+  }
   if(mode==='verify-owner'){
    check(p.policy.releaseProfile?.mode==='studio-license-only-v34','OWNER_RELEASE_PROFILE_INVALID');
    const baseline=g.clone(p.policy.initialVersion);
@@ -393,5 +420,5 @@ async function run(mode){
   }
  }finally{fs.rmSync(work,{recursive:true,force:true});}
 }
-module.exports={ciGate,auditGate,required,session,recover,verifyStudioDisabled,classifyClaspFailure,verifyTrackedInventory,contentMap,contentPayload,apiFailure,requestContent,updateContent,ownerAttestation,ownerEditorDiagnostic,ownerFormatEquivalent,ownerFormatEvidence};
+module.exports={ciGate,auditGate,required,session,recover,verifyStudioDisabled,classifyClaspFailure,verifyTrackedInventory,contentMap,contentPayload,apiFailure,requestContent,updateContent,ownerAttestation,ownerEditorDiagnostic,ownerFormatEquivalent,ownerFormatEvidence,membershipAttestation};
 if(require.main===module)run(process.argv[2]||'audit').catch(e=>{console.error('STOP: '+e.message);process.exitCode=1;});
