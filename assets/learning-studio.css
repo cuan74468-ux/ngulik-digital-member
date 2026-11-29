@@ -573,7 +573,7 @@ body.ngd-public-app:not(#ngd) .lms-item{border-bottom-color:var(--studio-line)}
 
 /* STAGING operations uses the same calm surface treatment. */
 body.ngd-ops-app .sidebar{background:#fff;border-right:1px solid var(--studio-line)}
-body.ngd-ops-app .brand-icon{background:var(--studio-forest);color:#fff}
+body.ngd-ops-app .brand-icon{background:transparent;color:#fff}
 body.ngd-ops-app .nav-link.active,
 body.ngd-ops-app .nav-link[aria-current=page]{
  color:var(--studio-forest-dark);background:var(--studio-sage);
