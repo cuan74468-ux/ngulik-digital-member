@@ -274,13 +274,15 @@ function ownerFormatEvidence(actual,candidate){
  const detail=s=>({bom:s.charCodeAt(0)===0xfeff,crlf:(s.match(/\r\n/g)||[]).length,terminal_newlines:(s.replace(/\r\n/g,'\n').match(/\n+$/)||[''])[0].length});
  return {diagnostic:'OWNER_FORMAT_EVIDENCE',observed:detail(actual.get('Kode.js')),approved:detail(candidate.get('Kode.js'))};
 }
-function ownerAttestation(head,live,baseline,r,active,parse){
- check(baseline.digest===p.policy.approval.baselineDigest,'OWNER_BASELINE_DRIFT');
+function ownerAttestation(head,live,baseline,r,active,parse,policy=p.policy){
+ check(policy.releaseProfile?.mode==='studio-license-only-v34'&&policy.approval.status==='APPROVED'&&/^[a-f0-9]{64}$/.test(policy.approval.baselineDigest||'')&&/^[a-f0-9]{64}$/.test(policy.approval.candidateDigest||''),'OWNER_RELEASE_PROFILE_INVALID');
+ check(baseline.digest===policy.approval.baselineDigest,'OWNER_BASELINE_DRIFT');
+ check(r.candidateDigest===policy.approval.candidateDigest,'OWNER_CANDIDATE_DRIFT');
  const exact=head.digest===r.candidateDigest;
  const equivalent=!exact&&head.files instanceof Map&&r.candidate instanceof Map&&p.digest(head.files)===head.digest&&p.digest(r.candidate)===r.candidateDigest&&ownerFormatEquivalent(head.files,r.candidate,parse);
  check(exact||equivalent,'OWNER_EDITOR_FINGERPRINT_MISMATCH');
- check(Number.isSafeInteger(live.versionNumber)&&live.versionNumber>=p.policy.initialVersion,'OWNER_VERSION_INVALID');
- const deployed=live.versionNumber!==p.policy.initialVersion;
+ check(Number.isSafeInteger(live.versionNumber)&&live.versionNumber>=policy.initialVersion,'OWNER_VERSION_INVALID');
+ const deployed=live.versionNumber!==policy.initialVersion;
  check(active.digest===(deployed?head.digest:baseline.digest),'OWNER_LIVE_FINGERPRINT_MISMATCH');
  return deployed?'OWNER_DEPLOY_VERIFIED':'OWNER_EDITOR_VERIFIED';
 }

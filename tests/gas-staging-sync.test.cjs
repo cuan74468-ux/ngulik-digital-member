@@ -149,12 +149,16 @@ test('structured API failure never exposes arbitrary error fields',()=>{
 
 
 test('owner attestation accepts only approved editor and exact baseline or candidate deployed version',()=>{
- const baseline={digest:p.policy.approval.baselineDigest},candidate={digest:p.policy.approval.candidateDigest},r={candidateDigest:candidate.digest};
- a.equal(runner.ownerAttestation(candidate,{versionNumber:34},baseline,r,baseline),'OWNER_EDITOR_VERIFIED');
- a.equal(runner.ownerAttestation(candidate,{versionNumber:35},baseline,r,candidate),'OWNER_DEPLOY_VERIFIED');
- a.throws(()=>runner.ownerAttestation(baseline,{versionNumber:34},baseline,r,baseline),/EDITOR_FINGERPRINT/);
- a.throws(()=>runner.ownerAttestation(candidate,{versionNumber:35},baseline,r,baseline),/LIVE_FINGERPRINT/);
- a.throws(()=>runner.ownerAttestation(candidate,{versionNumber:34},{digest:'other'},r,baseline),/BASELINE_DRIFT/);
+ const historical={...p.policy,...p.policy.previousRelease};
+ const attest=(head,live,baseline,r,active)=>runner.ownerAttestation(head,live,baseline,r,active,undefined,historical);
+ const baseline={digest:historical.approval.baselineDigest},candidate={digest:historical.approval.candidateDigest},r={candidateDigest:candidate.digest};
+ a.equal(attest(candidate,{versionNumber:34},baseline,r,baseline),'OWNER_EDITOR_VERIFIED');
+ a.equal(attest(candidate,{versionNumber:35},baseline,r,candidate),'OWNER_DEPLOY_VERIFIED');
+ a.throws(()=>attest(baseline,{versionNumber:34},baseline,r,baseline),/EDITOR_FINGERPRINT/);
+ a.throws(()=>attest(candidate,{versionNumber:35},baseline,r,baseline),/LIVE_FINGERPRINT/);
+ a.throws(()=>attest(candidate,{versionNumber:34},{digest:'other'},r,baseline),/BASELINE_DRIFT/);
+ a.throws(()=>runner.ownerAttestation(candidate,{versionNumber:34},baseline,r,baseline),/OWNER_RELEASE_PROFILE_INVALID/);
+ a.throws(()=>attest(candidate,{versionNumber:34},baseline,{candidateDigest:'f'.repeat(64)},baseline),/OWNER_CANDIDATE_DRIFT/);
 });
 
 test('owner diagnostic reports bounded categories without exposing private names or source, and does not waive exact digest',()=>{
@@ -165,7 +169,8 @@ test('owner diagnostic reports bounded categories without exposing private names
  a.equal(d(b).code,'EXACT_BASELINE');
  const format=new Map(c);format.set('Kode.js','\uFEFFnew\r\n');a.equal(d(format).code,'FORMAT_ONLY_CANDIDATE');
  a.notEqual(p.digest(format),p.digest(c));
- a.throws(()=>runner.ownerAttestation({digest:p.digest(format)},{versionNumber:34},{digest:p.policy.approval.baselineDigest},{candidateDigest:p.digest(c)},{digest:p.policy.approval.baselineDigest}),/EDITOR_FINGERPRINT/);
+ const historical={...p.policy,...p.policy.previousRelease,approval:{...p.policy.previousRelease.approval,candidateDigest:p.digest(c)}};
+ a.throws(()=>runner.ownerAttestation({digest:p.digest(format)},{versionNumber:34},{digest:historical.approval.baselineDigest},{candidateDigest:p.digest(c)},{digest:historical.approval.baselineDigest},undefined,historical),/EDITOR_FINGERPRINT/);
  const changed=new Map(c);changed.set('Kode.js','unexpected');changed.set('private.js','secret');changed.set('extra.js','secret');a.deepEqual(d(changed),{diagnostic:'OWNER_EDITOR_DIFF',code:'CONTENT_DIFFERS',missing_other:0,extra_other:1,changed_other:1});
  changed.delete('private.js');changed.delete('Kode.js');a.deepEqual(d(changed),{diagnostic:'OWNER_EDITOR_DIFF',code:'MISSING',missing_other:1,extra_other:1,changed_other:0});
 });

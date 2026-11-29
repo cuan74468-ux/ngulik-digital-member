@@ -56,22 +56,24 @@ const runner=require('./gas-staging-run.cjs');
 test('owner format equivalence is restricted to Kode.js and preserves actual approved program AST',()=>{
  const c=fixture(),source=repo.get('Code.gs');c.set('Kode.js',source);
  const expected={candidate:c,candidateDigest:p.digest(c)};
- const baseline={digest:p.policy.approval.baselineDigest};
+ const historical={...p.policy,...p.policy.previousRelease,approval:{...p.policy.previousRelease.approval,candidateDigest:expected.candidateDigest}};
+ const baseline={digest:historical.approval.baselineDigest};
+ const attest=(head,live,b,r,active,parse)=>runner.ownerAttestation(head,live,b,r,active,parse,historical);
  const snapshot=files=>({files,digest:p.digest(files)});
  const vary=s=>new Map(c).set('Kode.js',s);
  for(const variant of [source.replace(/\n+$/,''),source+'\n','\uFEFF'+source]){
   const observed=vary(variant);
   a.ok(runner.ownerFormatEquivalent(observed,c,parse));
-  a.equal(runner.ownerAttestation(snapshot(observed),{versionNumber:34},baseline,expected,baseline,parse),'OWNER_EDITOR_VERIFIED');
-  a.equal(runner.ownerAttestation(snapshot(observed),{versionNumber:35},baseline,expected,snapshot(observed),parse),'OWNER_DEPLOY_VERIFIED');
-  a.throws(()=>runner.ownerAttestation(snapshot(observed),{versionNumber:35},baseline,expected,snapshot(c),parse),/LIVE_FINGERPRINT/);
+  a.equal(attest(snapshot(observed),{versionNumber:34},baseline,expected,baseline,parse),'OWNER_EDITOR_VERIFIED');
+  a.equal(attest(snapshot(observed),{versionNumber:35},baseline,expected,snapshot(observed),parse),'OWNER_DEPLOY_VERIFIED');
+  a.throws(()=>attest(snapshot(observed),{versionNumber:35},baseline,expected,snapshot(c),parse),/LIVE_FINGERPRINT/);
  }
  const changed=vary(source+'\n');changed.set('appsscript.json','{}');
  const missing=vary(source+'\n');missing.delete('appsscript.json');
  const extra=vary(source+'\n');extra.set('extra.js','');
  for(const bad of [changed,missing,extra,vary(source+'// different'),vary(' '+source),vary(source+'\r')]){
   a.equal(runner.ownerFormatEquivalent(bad,c,parse),false);
-  a.throws(()=>runner.ownerAttestation(snapshot(bad),{versionNumber:34},baseline,expected,baseline,parse),/EDITOR_FINGERPRINT/);
+  a.throws(()=>attest(snapshot(bad),{versionNumber:34},baseline,expected,baseline,parse),/EDITOR_FINGERPRINT/);
  }
 });
 test('owner format AST comparison permits CRLF but rejects raw literal drift and parse failures',()=>{
