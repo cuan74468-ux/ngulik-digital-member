@@ -63,17 +63,13 @@ test('backend public CMS projection intentionally excludes status while filterin
  assert.doesNotMatch(home,/row\?\.status==='PUBLISHED'/);
 });
 
-test('new CMS hero preserves a real CMS image slot and uses the shared indigo theme',()=>{
+test('new CMS hero preserves a real CMS image slot and uses the quiet editorial theme',()=>{
  const html=read('js/public-cms-home.js');
  const css=read('assets/ngulik-design-system.css');
  assert.match(html,/class="ngd-cms-hero-art"/);
  assert.match(html,/const heroImage=photo\(hero\.image_path\)/);
- const index=css.indexOf('/* PUBLIC — editorial hero */');
- const end=css.indexOf('html body.ngd-public-app[data-app-role="guest"]:not(#ngd) #screen .ngdl-btn{',index);
- const rule=css.slice(index,end);
- assert.ok(index>=0&&end>index);
- assert.match(rule,/background:var\(--ngds-violet\)!important/);
- assert.match(rule,/color:#fff!important/);
- assert.match(rule,/rgba\(32,16,102/);
+ assert.match(css,/\.ngdl-hero\{[^}]*background:#f0eee9!important/s);
+ assert.match(css,/\.ngdl-hero h1\{[^}]*color:#242620!important/s);
+ assert.match(css,/\.ngdl-hero::after\{\s*content:none!important;display:none!important;background:none!important/s);
  assert.match(read('assets/landing-guest-v1.css'),/\.ngd-cms-hero-art\{/);
 });
