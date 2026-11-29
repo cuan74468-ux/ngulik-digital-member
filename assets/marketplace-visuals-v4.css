@@ -5,11 +5,11 @@ body.ngd-public-app .market-page .market-hero-fallback{
   min-height:clamp(250px,30vw,370px);
   display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);
   gap:10px;overflow:hidden;isolation:isolate;position:relative;
-  background:#f2f3ed;border:1px solid #e3e8e0;border-radius:22px;
+  background:#fff4df;border:1px solid #dedfd8;border-radius:22px;
 }
 body.ngd-public-app .market-page .market-hero-fallback::before{
   content:"";position:absolute;inset:auto -10% -55% 36%;
-  background:radial-gradient(ellipse at center,#d6e6df 0%,transparent 65%);pointer-events:none;
+  background:radial-gradient(ellipse at center,#fff0b8 0%,transparent 65%);pointer-events:none;
 }
 body.ngd-public-app .market-page .market-hero-content{z-index:3}
 body.ngd-public-app .market-page .market-hero-content h2{
@@ -18,7 +18,7 @@ body.ngd-public-app .market-page .market-hero-content h2{
 }
 body.ngd-public-app .market-page .market-hero-content p{max-width:36ch}
 body.ngd-public-app .market-page .market-hero-link{
-  min-height:44px;border-radius:11px;background:#195b55;color:white;
+  min-height:44px;border-radius:11px;background:#b42318;color:white;
   box-shadow:none;font-weight:700;
 }
 body.ngd-public-app .market-page .ngd-market-hero-products{
@@ -31,7 +31,7 @@ body.ngd-public-app .market-page .ngd-market-hero-products{
 body.ngd-public-app .market-page .ngd-market-hero-products img{
   display:block;position:absolute;width:64%;height:auto;
   aspect-ratio:3/2;object-fit:cover;border-radius:14px;
-  box-shadow:0 18px 30px rgba(30,57,51,.16);background:#e4eae6;
+  box-shadow:0 18px 30px rgba(30,57,51,.16);background:#fff4df;
   border:4px solid rgba(255,255,255,.65);
 }
 body.ngd-public-app .market-page .ngd-market-hero-products img:nth-child(1){
@@ -44,7 +44,7 @@ body.ngd-public-app .market-page .ngd-market-hero-products img:nth-child(3){
   width:58%;z-index:1;transform:translate(37%,33%) rotate(12deg)
 }
 body.ngd-public-app .market-product-media{
-  overflow:hidden;isolation:isolate;background:#eff2ef;position:relative;
+  overflow:hidden;isolation:isolate;background:#fff4df;position:relative;
 }
 body.ngd-public-app .market-product-media > img.ngd-product-cover{
   display:block;width:100%;height:100%;min-width:100%;
