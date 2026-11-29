@@ -103,9 +103,28 @@ function build(repoFiles,remote,parse,p=policy){
 // One-time license-only release profile. Keep existing v34 bundle and every
 // other editor file byte-for-byte; do not promote unrelated module changes.
 // Full modular build remains available as a separate reviewed plan.
+function buildMembershipRelease(repoFiles,remote,parse,p=policy,bundle=fs.readFileSync(path.join(root,'handoff/VisualStudioBundle.gs'),'utf8')){
+ const full=build(repoFiles,remote,parse,p);
+ if(remote.size!==28||!remote.has(p.legacyBundle))fail('MEMBERSHIP_LEGACY_INVENTORY');
+ // Retain the existing editor inventory. Reconcile all canonical managed
+ // sources (including CMS dependencies) while preserving private files and manifest.
+ const sections=[...bundle.matchAll(/^\/\/ ==================== (Visual\w+\.gs) : BEGIN ====================\n([\s\S]*?)^\/\/ ==================== \1 : END ======================/gm)];
+ same(sorted(sections.map(x=>x[1])),sorted(p.visual),'MEMBERSHIP_BUNDLE_INVENTORY');
+ for(const x of sections)if(x[2].trimEnd()!==repoFiles.get(x[1]).trimEnd())fail('MEMBERSHIP_BUNDLE_DRIFT: '+x[1]);
+ const candidate=new Map(remote);
+ for(const [from,to] of Object.entries(p.managed))if(!p.visual.includes(from))candidate.set(to,repoFiles.get(from));
+ candidate.set(p.legacyBundle,bundle);
+ same(names(candidate),names(remote),'MEMBERSHIP_INVENTORY_DRIFT');
+ const before=full.before,after=globals(candidate,parse);
+ for(const [name,file] of before)if(after.get(name)!==file)fail('MEMBERSHIP_GLOBAL_DRIFT: '+name);
+ for(const name of p.preserve)if(candidate.get(name)!==remote.get(name))fail('MEMBERSHIP_PRIVATE_DRIFT');
+ if(candidate.get('appsscript.json')!==remote.get('appsscript.json'))fail('MEMBERSHIP_MANIFEST_DRIFT');
+ return {candidate,before,after,baselineDigest:digest(remote),candidateDigest:digest(candidate),changed:names(candidate).filter(n=>candidate.get(n)!==remote.get(n)),removed:[],releaseProfile:'membership-49k-legacy-inventory'};
+}
 function buildRelease(repoFiles,remote,parse,p=policy){
  const profile=p.releaseProfile;
  if(!profile)return build(repoFiles,remote,parse,p);
+ if(profile.mode==='membership-49k-legacy-inventory')return buildMembershipRelease(repoFiles,remote,parse,p);
  if(profile.mode!=='studio-license-only-v34'||p.initialVersion!==34||!/^[a-f0-9]{64}$/.test(profile.baselineDigest||''))fail('RELEASE_PROFILE_INVALID');
  if(digest(remote)!==profile.baselineDigest)fail('LICENSE_BASELINE_DRIFT');
  if(remote.size!==28||!remote.has(p.legacyBundle)||p.managed['Code.gs']!=='Kode.js')fail('LICENSE_BASELINE_INVENTORY');
@@ -146,7 +165,7 @@ function authorize(r,version,p=policy){
  if(!Array.isArray(a.triggerHandlers)||new Set(a.triggerHandlers).size!==a.triggerHandlers.length||a.triggerHandlers.some(n=>typeof n!=='string'||!r.after.has(n)))fail('UNMAPPED_TRIGGER');
 }
 function writePackage(dir,files){fs.mkdirSync(dir,{mode:0o700});for(const [n,s] of files){if(path.basename(n)!==n||!/^(?:[A-Za-z0-9_.$-]+\.js|appsscript\.json)$/.test(n))fail('UNSAFE_PACKAGE_NAME');fs.writeFileSync(path.join(dir,n),s,{mode:0o600,flag:'wx'});}}
-module.exports={root,policy,readDir,digest,globals,build,buildRelease,authorize,writePackage,endpoint,names};
+module.exports={root,policy,readDir,digest,globals,build,buildRelease,buildMembershipRelease,authorize,writePackage,endpoint,names};
 if(require.main===module){
  try{
   const [remote,versionDir,out]=process.argv.slice(2);

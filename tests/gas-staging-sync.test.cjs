@@ -182,3 +182,11 @@ test('verify-owner binds direct read, re-read and deployed version to observed r
  a.match(source,/g\.clone\(live\.versionNumber\)\.digest===backup\.digest/);
  a.match(source,/active\.digest===\(deployed\?head\.digest:baseline\.digest\)/);
 });
+
+test('membership release has a separate pending approval and cannot reuse historical Studio fingerprints',()=>{
+ const q=p.policy;
+ a.equal(q.releaseProfile.mode,'membership-49k-legacy-inventory');
+ a.equal(q.approval.status,'PENDING');a.equal(q.approval.baselineVersion,null);
+ a.equal(q.previousRelease.releaseProfile.mode,'studio-license-only-v34');
+ a.throws(()=>p.authorize({baselineDigest:q.previousRelease.approval.baselineDigest,candidateDigest:q.previousRelease.approval.candidateDigest,after:new Map()},34),/PENDING/);
+});

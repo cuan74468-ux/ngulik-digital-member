@@ -85,3 +85,16 @@ test('owner format AST comparison permits CRLF but rejects raw literal drift and
  const invalid=new Map([['Kode.js','const =;\n']]);
  a.equal(runner.ownerFormatEquivalent(new Map(invalid).set('Kode.js','const =;'),invalid,parse),false);
 });
+
+ test('membership candidate keeps 28 existing files, manifest and private source unchanged',()=>{
+ const baseline=fixture();baseline.set('Kode.js',repo.get('Code.gs')+'\n// old editor fixture');
+ const r=p.buildMembershipRelease(repo,baseline,parse);
+ a.equal(r.candidate.size,28);a.deepEqual(r.removed,[]);a.deepEqual(r.changed,['Kode.js']);
+ a.equal(r.candidate.get('Kode.js'),repo.get('Code.gs'));
+ for(const name of [...p.policy.preserve,'appsscript.json'])a.equal(r.candidate.get(name),baseline.get(name));
+ a.throws(()=>p.authorize(r,34,p.policy),/PENDING/);
+ const bad=fs.readFileSync(path.join(p.root,'handoff/VisualStudioBundle.gs'),'utf8').replace('function ngdVisualServerAuth_(){','function ngdVisualServerAuth_(){ /* unexpected */');
+ a.throws(()=>p.buildMembershipRelease(repo,baseline,parse,p.policy,bad),/MEMBERSHIP_BUNDLE_DRIFT/);
+ const extra=new Map(baseline).set('Unmapped.js','function extra(){}');
+ a.throws(()=>p.buildMembershipRelease(repo,extra,parse),/INVENTORY_DRIFT/);
+ });
