@@ -57,7 +57,7 @@
       ' btn-sm" data-cms-table="'+key+'" aria-pressed="'+String(key===table)+'">'+h(meta.label)+'</button>'
      ).join('')+'</div>'+
    (ctx.error?'<p class="form-hint" role="status">'+h(ctx.error)+'</p>':'')+
-   (ctx.enabled!==true?'<p class="form-hint">Mode aman: perubahan data belum diizinkan.</p>':'')+
+   (ctx.enabled!==true?'<p class="form-hint">Mode aman: perubahan data belum diaktifkan.</p>':'')+
    '<div class="catalog-admin-layout">'+
     '<div><h3>'+h(schema.label)+'</h3><p>'+rows.length+' konten ditemukan</p>'+
      '<div class="catalog-admin-list">'+
