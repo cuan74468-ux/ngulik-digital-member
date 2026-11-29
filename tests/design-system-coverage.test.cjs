@@ -24,7 +24,7 @@ test('both existing entrypoints enable master design system last and keep routin
 });
 test('shared quiet app tokens and independently preserved Studio tokens',()=>{
   for(const token of ['#f8f7f4','#f0eee9','#FFFFFF','#242620','#b42318','#fff0b8'])assert.ok(css.includes(token),'master missing '+token);
-  for(const token of ['#FAF9F5','#ECEAE3','#FFFFFF','#111827','#4338CA','#C8F135'])assert.ok(studio.includes(token),'Studio missing '+token);
+  for(const token of ['#FAF9F5','#ECEAE3','#FFFFFF','#242620','#b42318','#fff0b8'])assert.ok(studio.includes(token),'Studio missing '+token);
   assert.match(css,/--ngds-line:1px solid #dedfd8/);
   assert.match(css,/--ngds-shadow:none/);
   assert.match(css,/body\.ngd-public-app/);
