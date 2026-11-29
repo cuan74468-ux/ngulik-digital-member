@@ -1124,3 +1124,96 @@ html body.ngd-public-app[data-app-role]:not(#ngd) #screen .learning-portal-hero 
  html body.ngd-public-app[data-app-role]:not(#ngd) #screen .ngd-catalog-campaign-actions{gap:10px;align-items:flex-start;flex-direction:column}
  html body.ngd-public-app[data-app-role="guest"]:not(#ngd) #screen .ngdb-hero-copy{width:100%}
 }
+
+/* Public editorial release: quiet paper surfaces, one navigation, clear type.
+   Scope: guest UI only; never override authenticated or payment controls. */
+html body.ngd-public-app[data-app-role="guest"]:not(#ngd){
+ --ngds-bg:#f8f7f4;--ngds-board:#f0eee9;--ngds-paper:#fff;
+ --ngds-ink:#242620;--ngds-muted:#555951;--ngds-violet:#345345;
+ --ngds-lime:#e6eee8;--ngds-tint:#f1f0eb;--ngds-line:1px solid #dedfd8;
+ --ngds-shadow:none;
+}
+html body.ngd-public-app[data-app-role="guest"]:not(#ngd) .workarea>.topbar{
+ background:#fff!important;color:#242620!important;border-bottom:1px solid #dedfd8!important;box-shadow:none!important;
+}
+html body.ngd-public-app[data-app-role="guest"]:not(#ngd) .workarea>.topbar .guest-brand :is(strong,small){
+ color:#242620!important;-webkit-text-fill-color:#242620!important;
+}
+html body.ngd-public-app[data-app-role="guest"]:not(#ngd) .workarea>.topbar .guest-brand-icon{
+ background:#fff!important;border:0!important;box-shadow:none!important;
+}
+html body.ngd-public-app[data-app-role="guest"]:not(#ngd) .workarea>.topbar #guest-nav{
+ background:transparent!important;border:0!important;box-shadow:none!important;gap:6px!important;
+}
+html body.ngd-public-app[data-app-role="guest"]:not(#ngd) .workarea>.topbar #guest-nav button:not([aria-current="page"]){
+ color:#555951!important;-webkit-text-fill-color:#555951!important;box-shadow:none!important;background:transparent!important;
+}
+html body.ngd-public-app[data-app-role="guest"]:not(#ngd) .workarea>.topbar #guest-nav button[aria-current="page"]{
+ color:#345345!important;-webkit-text-fill-color:#345345!important;background:#e6eee8!important;border-color:transparent!important;box-shadow:none!important;
+}
+html body.ngd-public-app[data-app-role="guest"]:not(#ngd) .workarea>.topbar :is(#top-nav-trigger,.guest-login,.ngd-header-register,#account-button){
+ background:#fff!important;color:#242620!important;-webkit-text-fill-color:#242620!important;
+ border:1px solid #dedfd8!important;box-shadow:none!important;
+}
+html body.ngd-public-app[data-app-role="guest"]:not(#ngd) .workarea>.topbar .ngd-header-register{
+ background:#345345!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#345345!important;
+}
+html body.ngd-public-app[data-app-role="guest"]:not(#ngd) .workarea>.topbar #guest-header-search{
+ border:0!important;box-shadow:none!important;background:transparent!important;
+}
+html body.ngd-public-app[data-app-role="guest"]:not(#ngd) .workarea>.topbar .ngd-header-search{
+ background:#f8f7f4!important;border:1px solid #dedfd8!important;box-shadow:none!important;
+}
+@media(min-width:1060px){
+ html body.ngd-public-app[data-app-role="guest"]:not(#ngd) .workarea>.topbar #top-nav-trigger{display:none!important}
+}
+html body.ngd-public-app[data-app-role="guest"]:not(#ngd) #screen .ngdl-hero{
+ background:#f0eee9!important;border:1px solid #dedfd8!important;box-shadow:none!important;
+ color:#242620!important;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)!important;
+ min-height:0!important;gap:clamp(20px,4vw,48px)!important;padding:clamp(24px,4vw,48px)!important;
+ align-items:center!important;
+}
+html body.ngd-public-app[data-app-role="guest"]:not(#ngd) #screen .ngdl-hero:not(:has(.ngd-cms-hero-art:not([hidden]))){grid-template-columns:minmax(0,1fr)!important}
+html body.ngd-public-app[data-app-role="guest"]:not(#ngd) #screen .ngdl-hero::before,
+html body.ngd-public-app[data-app-role="guest"]:not(#ngd) #screen .ngdl-hero::after{
+ content:none!important;display:none!important;background:none!important;
+}
+html body.ngd-public-app[data-app-role="guest"]:not(#ngd) #screen .ngdl-hero h1{
+ color:#242620!important;-webkit-text-fill-color:#242620!important;
+ font-size:clamp(1.9rem,3.9vw,3rem)!important;line-height:1.15!important;font-weight:750!important;
+}
+html body.ngd-public-app[data-app-role="guest"]:not(#ngd) #screen .ngdl-hero-lead{
+ color:#555951!important;-webkit-text-fill-color:#555951!important;
+}
+html body.ngd-public-app[data-app-role="guest"]:not(#ngd) #screen .ngdl-eyebrow{
+ color:#345345!important;-webkit-text-fill-color:#345345!important;letter-spacing:.07em;
+}
+html body.ngd-public-app[data-app-role="guest"]:not(#ngd) #screen .ngdl-hero .ngd-cms-hero-art:not([hidden]){
+ position:relative!important;inset:auto!important;width:100%!important;height:auto!important;
+ aspect-ratio:4/3;object-fit:cover!important;border-radius:10px!important;box-shadow:none!important;
+}
+html body.ngd-public-app[data-app-role="guest"]:not(#ngd) #screen .ngdl-hero .ngd-cms-hero-art[hidden]{display:none!important}
+html body.ngd-public-app[data-app-role="guest"]:not(#ngd) #screen .ngdl-btn{
+ box-shadow:none!important;border:1px solid #dedfd8!important;transform:none!important;
+}
+html body.ngd-public-app[data-app-role="guest"]:not(#ngd) #screen .ngdl-btn-gold{
+ background:#345345!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#345345!important;
+}
+html body.ngd-public-app[data-app-role="guest"]:not(#ngd) #screen .ngdl-btn-ghost{
+ background:#fff!important;color:#242620!important;-webkit-text-fill-color:#242620!important;
+}
+html body.ngd-public-app[data-app-role="guest"]:not(#ngd) #screen :is(.ngdl-offer,.ngdl-story,.ngdl-benefits,.ngdl-trust span,.ngdl-end){
+ background:#fff!important;border:1px solid #dedfd8!important;box-shadow:none!important;color:#242620!important;
+}
+html body.ngd-public-app[data-app-role="guest"]:not(#ngd) #screen .ngdl-benefits :is(h2,h3,li,p,strong){
+ color:#242620!important;-webkit-text-fill-color:#242620!important;
+}
+html body.ngd-public-app[data-app-role="guest"]:not(#ngd) #screen .ngdl-story .ngd-window-titlebar{
+ background:#f0eee9!important;border-bottom:1px solid #dedfd8!important;
+}
+@media(max-width:760px){
+ html body.ngd-public-app[data-app-role="guest"]:not(#ngd) #screen .ngdl-hero{
+  grid-template-columns:minmax(0,1fr)!important;padding:24px 20px!important;gap:22px!important;
+ }
+ html body.ngd-public-app[data-app-role="guest"]:not(#ngd) #screen .ngdl-hero .ngd-cms-hero-art:not([hidden]){aspect-ratio:16/10}
+}
