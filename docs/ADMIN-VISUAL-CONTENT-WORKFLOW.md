@@ -1,0 +1,5 @@
+# Pengelolaan konten visual — STAGING
+
+[Sumber tunggal: site_content](https://docs.google.com/spreadsheets/d/1ByEd2hSyvSGTy_FjuRfCLoKrrZ3T1RpmUNSC1EMQuTE/edit#gid=730802454). Admin panel melakukan tambah, baca, ubah dan arsip melalui API dengan pemeriksaan hak akses dan revisi. Foto/video berupa alamat media.
+
+Owner, Rakai dan ChatGPT: baca data terbaru, siapkan usulan narasi/aset, hindari penulisan bersamaan pada baris yang sama. Gunakan admin panel untuk menyimpan draf dan menerbitkan. Edit Sheet langsung melewati validasi server, lock dan audit; jangan mengubah baris terbit, status, revision, request_id, created_by atau menghapus baris. Penyuntingan massal memerlukan backup dan pemeriksaan konflik sebelum publikasi. Foto/video portofolio: PORTFOLIO_IMAGE/PORTFOLIO_VIDEO, lokasi jasa. Gambar produk: PRODUCT_IMAGE dengan ID produk. Banner: HERO dengan home/catalog/member_home. Arsip tidak menghapus file fisik. Video dari repository portofolio: https://cuan74468-ux.github.io/assets/bakso-len/Bakso-Len-Promo-Web.mp4. Periksa pemutaran sebelum terbit.

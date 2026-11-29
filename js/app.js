@@ -2514,12 +2514,12 @@ function updateContentPreview_(){
 function filterContentList_(){
   if(!isAdmin()||state.route!=='konten')return;
   const q=String(by('cms-search')?.value||'').trim().toLocaleLowerCase('id-ID');
-  const place=String(by('cms-place')?.value||''),status=String(by('cms-status')?.value||'');
+  const place=String(by('cms-place')?.value||''),status=String(by('cms-status')?.value||''),media=String(by('cms-media')?.value||'');
   const rows=[...document.querySelectorAll('[data-cms-filter-row]')];
   let visible=0;
   rows.forEach(row=>{
     const match=(!q||String(row.dataset.cmsSearch||'').toLocaleLowerCase('id-ID').includes(q))&&
-      (!place||row.dataset.cmsPlacement===place)&&(!status||row.dataset.cmsStatus===status);
+      (!place||row.dataset.cmsPlacement===place)&&(!status||row.dataset.cmsStatus===status)&&(!media||row.dataset.cmsMedia===media);
     row.hidden=!match;if(match)visible++;
   });
   const count=by('cms-filter-count');if(count)count.textContent=visible+' dari '+rows.length+' konten';
@@ -2532,7 +2532,7 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{
   if(e.target?.id==='content-kind')updateContentPreview_();
-  if(['cms-place','cms-status'].includes(e.target?.id))filterContentList_();
+  if(['cms-place','cms-status','cms-media'].includes(e.target?.id))filterContentList_();
 });
 async function submitContentForm_(form){
   if(!isAdmin()||!contentWriteEnabled())return toast('Edit konten belum tersedia.',true);
@@ -2556,7 +2556,7 @@ async function submitContentForm_(form){
   if(!ngdTextContentKinds_.has(payload.kind)&&
       !['HERO','PROMO','ANNOUNCEMENT'].includes(payload.kind)||payload.image_path){
     if(!(payload.kind==='PORTFOLIO_VIDEO'?window.NGD_CONTENT_UI?.videoPath(payload.image_path):window.NGD_CONTENT_UI?.mediaPath(payload.image_path)))
-      return toast('Gunakan URL HTTPS gambar atau path assets/ (PNG, JPG, WebP, AVIF).',true);
+      return toast(payload.kind==='PORTFOLIO_VIDEO'?'Gunakan alamat MP4 atau WebM milik studio.':'Gunakan alamat gambar HTTPS atau file assets/ (PNG, JPG, WebP, AVIF).',true);
   }
   const btn=form.querySelector('[type=submit]');
   if(btn?.disabled)return;
@@ -2580,6 +2580,7 @@ async function changeContentStatus_(id,nextStatus){
   if(!isAdmin()||!contentWriteEnabled())return;
   const old=state.adminContent.find(x=>x.content_id===id);
   if(!old)return toast('Konten tidak ditemukan.',true);
+  if(nextStatus==='ARCHIVED'&&!confirm('Hapus konten ini dari tayangan? Data tetap tersimpan di arsip dan dapat dipulihkan.'))return;
   if(nextStatus==='PUBLISHED'){
     if(!['HERO','PRODUCT_IMAGE','FEATURE_ICON','PAGE_COVER','NAV_ICON','BRAND_LOGO',
       'PROMO','ANNOUNCEMENT','PORTFOLIO_IMAGE','PORTFOLIO_VIDEO'].includes(old.kind)&&!ngdTextContentKinds_.has(old.kind))
@@ -4340,7 +4341,7 @@ document.addEventListener('click',async(e)=>{
     state.marketplaceSearch='';state.catalogFilter='semua';state.marketplaceSort='default';
     render();return;
   }
-  const target=e.target.closest('[data-cms-table],[data-cms-edit],[data-cms-new],[data-product-detail],[data-market-product],[data-checkout-product],[data-checkout-create],[data-public-step],[data-partner-scroll],[data-partner-out],[data-ai-category],[data-ai-open],[data-ai-select],[data-hero-step],[data-hero-index],[data-hero-pause],[data-content-new],[data-content-create],[data-content-asset],[data-content-edit],[data-content-status],[data-service-id],[data-service-go],[data-catalog-edit],[data-catalog-image],[data-catalog-active],[data-route],[data-buy],[data-catalog-filter],[data-catalog-go],[data-action],[data-copy],[data-ticket-id],[data-member-id],[data-publish-release],[data-impact-action],[data-lms-action],[data-lms-filter],[data-portal-filter],[data-lms-lesson-open],[data-lms-next],[data-payment-admin],[data-payment-open],[data-order-detail]');
+  const target=e.target.closest('[data-cms-table],[data-cms-edit],[data-cms-new],[data-product-detail],[data-market-product],[data-checkout-product],[data-checkout-create],[data-public-step],[data-partner-scroll],[data-partner-out],[data-ai-category],[data-ai-open],[data-ai-select],[data-hero-step],[data-hero-index],[data-hero-pause],[data-content-new],[data-content-create],[data-content-asset],[data-content-video],[data-content-edit],[data-content-status],[data-service-id],[data-service-go],[data-catalog-edit],[data-catalog-image],[data-catalog-active],[data-route],[data-buy],[data-catalog-filter],[data-catalog-go],[data-action],[data-copy],[data-ticket-id],[data-member-id],[data-publish-release],[data-impact-action],[data-lms-action],[data-lms-filter],[data-portal-filter],[data-lms-lesson-open],[data-lms-next],[data-payment-admin],[data-payment-open],[data-order-detail]');
   if(!target)return;
   if(target.dataset.action==='retry-public-content'){
     if(state.qa)return;
@@ -4462,15 +4463,22 @@ document.addEventListener('click',async(e)=>{
   }else if(target.hasAttribute('data-content-create')){
     if(!isAdmin())return;
     const place=String(target.dataset.contentCreate||'');
-    if(!['home','catalog','member_home'].includes(place))return;
+    if(!['home','catalog','member_home','portfolio-photo','portfolio-video'].includes(place))return;
     state.contentEditId='';state.contentPresetProductId=place;state.contentRequestId=null;render();
     document.getElementById('content-editor-form')?.scrollIntoView?.({block:'nearest'});
+  }else if(target.hasAttribute('data-content-video')){
+    if(!isAdmin()||!contentWriteEnabled())return;
+    const asset=String(target.dataset.contentVideo||''),form=by('content-editor-form');
+    if(form?.querySelector('[name="kind"]')?.value!=='PORTFOLIO_VIDEO')return toast('Pilih Tambah video atau jenis Portofolio video dahulu.',true);
+    if(asset!==window.NGD_CONTENT_UI?.verifiedVideo||!window.NGD_CONTENT_UI?.videoPath(asset))return;
+    const field=by('content-image');if(field){field.value=asset;updateContentPreview_();}
   }else if(target.hasAttribute('data-content-asset')){
     if(!isAdmin())return;
     const asset=String(target.dataset.contentAsset||'');
     if(!contentWriteEnabled()||!window.NGD_CONTENT_UI?.mediaPath(asset)||
       !(window.NGD_CONTENT_UI?.verifiedAsset(asset)||state.adminContent.some(r=>r.status!=='ARCHIVED'&&r.kind!=='PORTFOLIO_VIDEO'&&r.image_path===asset)))return;
     const field=document.getElementById('content-image');
+    if(field?.form?.querySelector('[name="kind"]')?.value==='PORTFOLIO_VIDEO')return toast('Gunakan bank video untuk konten video.',true);
     if(field){field.value=asset;updateContentPreview_();}
   }else if(target.hasAttribute('data-content-edit')){
     if(!isAdmin())return;
