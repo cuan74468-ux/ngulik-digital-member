@@ -1,7 +1,4 @@
-/* NGULIK DESIGN SYSTEM 2026.11 — master presentation contract.
-* Derived from P1 Ngulik Studio; loaded last in both entrypoints.
-* No role/account/API/payment logic is modified. Studio remains self-contained.
-*/
+/* Shared NGD presentation contract; no role, API or payment changes. */
 :root {
 --ngds-bg:#f8f7f4;--ngds-board:#f0eee9;--ngds-paper:#FFFFFF;
 --ngds-ink:#242620;--ngds-muted:#555951;--ngds-violet:#b42318;
@@ -1067,15 +1064,15 @@ html body.ngd-public-app[data-app-role="guest"]:not(#ngd) #screen .ngdb-hero-cop
 html body.ngd-public-app[data-app-role="guest"]:not(#ngd) #screen .ngdb-hero-copy .ngdb-overline{color:var(--ngds-lime)!important;-webkit-text-fill-color:var(--ngds-lime)!important}
 /* Intro-only images for existing text-only editorial routes. Do not style transactional cards or admin tables as banners. */
 html body.ngd-public-app[data-app-role]:not(#ngd) #screen :is(.partner-public-intro,.ngdb-help-intro,.learning-portal-hero,.learning-intro,.ngd-member-page-intro,.ai-catalog-intro){
---ngds-cover:url("media/ngd-v8-ai-pack.webp");background-color:#732b18!important;
+--ngds-cover:url("media/ngd-warm-ai-pack.svg");background-color:#732b18!important;
 background-image:linear-gradient(90deg,rgba(0,0,0,.97),rgba(0,0,0,.87) 65%,rgba(0,0,0,.48)),var(--ngds-cover)!important;
 background-size:cover!important;background-position:center!important;
 padding:clamp(22px,3vw,34px)!important;
 }
-html body.ngd-public-app[data-app-role]:not(#ngd) #screen .partner-public-intro{--ngds-cover:url("media/ngd-v6-bundle.webp")}
-html body.ngd-public-app[data-app-role]:not(#ngd) #screen .ngdb-help-intro{--ngds-cover:url("media/ngd-v6-integrasi.webp")}
-html body.ngd-public-app[data-app-role]:not(#ngd) #screen :is(.learning-portal-hero,.learning-intro){--ngds-cover:url("media/ngd-v8-class.webp")}
-html body.ngd-public-app[data-app-role]:not(#ngd) #screen .ngd-member-page-intro{--ngds-cover:url("media/ngd-catalog-v9-wide.webp")}
+html body.ngd-public-app[data-app-role]:not(#ngd) #screen .partner-public-intro{--ngds-cover:url("media/ngd-warm-bundle.svg")}
+html body.ngd-public-app[data-app-role]:not(#ngd) #screen .ngdb-help-intro{--ngds-cover:url("media/ngd-warm-integrasi.svg")}
+html body.ngd-public-app[data-app-role]:not(#ngd) #screen :is(.learning-portal-hero,.learning-intro){--ngds-cover:url("media/ngd-warm-class.svg")}
+html body.ngd-public-app[data-app-role]:not(#ngd) #screen .ngd-member-page-intro{--ngds-cover:url("media/ngd-warm-catalog-wide.svg")}
 html body.ngd-public-app[data-app-role]:not(#ngd) #screen :is(.partner-public-intro,.ngdb-help-intro,.learning-portal-hero,.ngd-member-page-intro,.ai-catalog-intro) :is(h1,h2,p):not(button *,a *),
 html body.ngd-public-app[data-app-role]:not(#ngd) #screen .learning-intro-copy :is(h1,h2,p){color:#fff!important;-webkit-text-fill-color:#fff!important}
 html body.ngd-public-app[data-app-role]:not(#ngd) #screen :is(.partner-public-intro,.ngdb-help-intro,.learning-portal-hero,.ngd-member-page-intro,.ai-catalog-intro,.learning-intro-copy) :is(.eyebrow,.ngdb-overline,.learning-overline){

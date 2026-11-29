@@ -16,8 +16,8 @@ test('icon is transparent PNG with real alpha and resolutions for favicon and he
 test('both real pages use larger accessible Ngulik Digital wordmark consistently',()=>{
   for(const file of ['index.html','staging/member.html']){
     const html=read(file);
-    assert.match(html,/ngd-icon-v10-64\.png\?v=20261121-v10-1/);
-    assert.match(html,/ngd-icon-v10-192\.png\?v=20261121-v10-1/);
+    assert.match(html,/ngd-icon-v10-64\.png\?v=20261129-warm-assets1/);
+    assert.match(html,/ngd-icon-v10-192\.png\?v=20261129-warm-assets1/);
     assert.match(html,/brand-experience-v10\.css\?v=20261121-quiet-home-v14-1/);
     assert.match(html,/Plus\+Jakarta\+Sans/);
     assert.match(html,/data-route="ai">Studio AI<\/button>/);
