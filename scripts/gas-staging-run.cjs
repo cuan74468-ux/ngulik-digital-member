@@ -350,7 +350,7 @@ async function run(mode){
    if(membership){
     check(g.clone().digest===head.digest&&g.deployment(head.dir).versionNumber===live.versionNumber,'MEMBERSHIP_AUDIT_DRIFT');
     check(await health(ep.url,backup.files)===beforeFlags,'STAGING_FLAGS_CHANGED_DURING_AUDIT');
-    console.log('MEMBERSHIP_STAGING_READ_ONLY_AUDIT_PASS: rollback version '+live.versionNumber+'; new owner approval required before deploy');
+    console.log('MEMBERSHIP_STAGING_READ_ONLY_AUDIT_PASS: rollback version '+live.versionNumber+'; release approval '+p.policy.approval.status);
    }
    if(p.policy.approval.status==='APPROVED')console.log('NGD_STAGING_APPROVED_PACKAGE_AUDIT_PASS');
    console.log('NGD_STAGING_AUDIT_COMPLETE_NO_REMOTE_WRITE');return;

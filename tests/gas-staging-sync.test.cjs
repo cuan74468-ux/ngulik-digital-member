@@ -86,8 +86,7 @@ test('protected final audit gate binds exact SHA, successful audit mode and fres
  await a.rejects(runner.auditGate(env,api(run,{...job,steps:[{name:'STAGING audit (protected)',status:'completed',conclusion:'failure'}]}),now),/MODE_UNVERIFIED/);
 });
 test('actual approved license policy binds owner-reviewed minimal fingerprint, not full migration',()=>{
- const q=p.policy;
- if(q.approval.status==='PENDING')return;
+ const q={...p.policy,...p.policy.previousRelease};
  a.equal(q.releaseProfile.mode,'studio-license-only-v34');
  a.equal(q.approval.baselineDigest,q.releaseProfile.baselineDigest);
  a.equal(q.approval.baselineVersion,34);
@@ -188,10 +187,15 @@ test('verify-owner binds direct read, re-read and deployed version to observed r
  a.match(source,/active\.digest===\(deployed\?head\.digest:baseline\.digest\)/);
 });
 
-test('membership release has a separate pending approval and cannot reuse historical Studio fingerprints',()=>{
+test('membership release has separate owner-approved exact fingerprints and rejects historical Studio package',()=>{
  const q=p.policy;
  a.equal(q.releaseProfile.mode,'membership-49k-legacy-inventory');
- a.equal(q.approval.status,'PENDING');a.equal(q.approval.baselineVersion,null);
+ a.equal(q.approval.status,'APPROVED');a.equal(q.approval.baselineVersion,35);
  a.equal(q.previousRelease.releaseProfile.mode,'studio-license-only-v34');
- a.throws(()=>p.authorize({baselineDigest:q.previousRelease.approval.baselineDigest,candidateDigest:q.previousRelease.approval.candidateDigest,after:new Map()},34),/PENDING/);
+ const after=new Map([['ngdDailyExecutiveReportTask','DailyExecutiveReport.js']]);
+ const current={baselineDigest:q.approval.baselineDigest,candidateDigest:q.approval.candidateDigest,after};
+ a.doesNotThrow(()=>p.authorize(current,35,q));
+ a.throws(()=>p.authorize(current,34,q),/MISMATCH/);
+ a.throws(()=>p.authorize({...current,candidateDigest:'f'.repeat(64)},35,q),/MISMATCH/);
+ a.throws(()=>p.authorize({baselineDigest:q.previousRelease.approval.baselineDigest,candidateDigest:q.previousRelease.approval.candidateDigest,after},34,q),/MISMATCH/);
 });

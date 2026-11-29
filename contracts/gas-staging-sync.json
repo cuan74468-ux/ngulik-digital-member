@@ -62,14 +62,16 @@
     "VisualSetupSekali.js"
   ],
   "approval": {
-    "status": "PENDING",
-    "reviewReference": "New membership package requires actual editor/live fingerprint and separate owner approval.",
-    "baselineDigest": null,
-    "candidateDigest": null,
-    "baselineVersion": null,
-    "triggerHandlers": [],
-    "triggerAuditComplete": false,
-    "sideEffectsReviewed": false
+    "status": "APPROVED",
+    "reviewReference": "Owner approved existing GAS STAGING membership deployment on 2026-11-29 following audit #46262021455 attempt 2 (job 141347814732). Owner supplied trigger inventory showing one time-driven ngdDailyExecutiveReportTask on HEAD. Candidate and rollback fingerprints bound to v35, mutating and financial flags OFF; final protected audit on exact main required.",
+    "baselineDigest": "a32ac953583a0b9f7a36c6ba045716a7000ab41759b23bcd21f2a1031f1824b0",
+    "candidateDigest": "fe12c4a94b24c4d43c9cc9788e247f0b825da757744875fdc3f1dc7e6abf2322",
+    "baselineVersion": 35,
+    "triggerHandlers": [
+      "ngdDailyExecutiveReportTask"
+    ],
+    "triggerAuditComplete": true,
+    "sideEffectsReviewed": true
   },
   "releaseProfile": {
     "mode": "membership-49k-legacy-inventory",
