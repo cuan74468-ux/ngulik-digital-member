@@ -231,9 +231,10 @@ async function visit(url,label){
     }
   }
   if(['member-ai','member-studio-blocked','guest-premium','admin-premium'].includes(label)){
-    const access=await request('Runtime.evaluate',{expression:`(()=>({link:document.querySelector('#screen a[href="https://share.gemini.google/HehJEIsDRqOm"]')?.getAttribute('rel')||'',premium:!!document.querySelector('#screen [data-ai-open="ngulik-visual"]'),studio:!!document.querySelector('#ngd-studio-root')}))()`,returnByValue:true});
+    const access=await request('Runtime.evaluate',{expression:`(()=>({link:document.querySelector('#screen a[href^="https://share.gemini.google/"]')?.getAttribute('href')||'',premium:!!document.querySelector('#screen [data-ai-open="ngulik-visual"]'),studio:!!document.querySelector('#ngd-studio-root')}))()`,returnByValue:true});
     const v=access.result.value;
-    assert.equal(v.link.includes('noopener'),label==='member-ai'||label==='member-studio-blocked');
+    // Local offline preview has no verified entitlement response or configured server URL.
+     assert.equal(v.link,'',label+' must not expose a real wrapper URL in offline preview');
     assert.equal(v.premium,label==='admin-premium');
     assert.equal(v.studio,false);
   }
