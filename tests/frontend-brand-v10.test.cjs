@@ -59,7 +59,7 @@ test('V12 keeps role-specific menus, page missions and protected admin workspace
   assert.match(app,/memberMode:logged\(\)&&!isAdmin\(\)/);
   assert.match(app,/showCampaign:!logged\(\)&&!isAdmin\(\)/);
   assert.match(app,/RUANG MEMBER \/ BELANJA/);
-  assert.match(app,/PUSAT OPERASIONAL \/ ADMIN/);
+  assert.match(app,/NGULIK DIGITAL \/ PENGELOLA/);
   assert.match(app,/RUANG MEMBER \/ PESANAN/);
   assert.match(app,/register&&!registrationOtpEnabled\(\)/);
   assert.match(styling,/data-app-role=guest/);
