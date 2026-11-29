@@ -132,8 +132,7 @@ body.ngd-public-app[data-app-role=member]:not(#ngd) .ngd-member-home .ngd-member
   align-items:center;position:relative;isolation:isolate;min-height:350px;
   width:100%;max-width:none!important;margin:0!important;gap:0;
   padding:0!important;border:0;border-radius:21px;overflow:hidden;
-  background:radial-gradient(ellipse 50% 85% at 88% 40%,#3065eb88,transparent 77%),
-    linear-gradient(111deg,#242620,#b42318 49%,#b42318);
+  background:#171717;
   box-shadow:0 12px 32px rgba(54,29,129,.10);
 }
 body.ngd-public-app[data-app-role=member]:not(#ngd) .ngd-member-hero-copy{
