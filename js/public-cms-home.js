@@ -34,7 +34,7 @@
   function button(row,css){
     const to=route(row),label=String(row?.cta_label||'').trim();
     if(!label)return '';
-    if(row.content_id==='CNT-FREE-REDIRECT'&&row.cta_route==='https://cuan74468-ux.github.io/buku-pintar-vibe-coder/')
+    if(row.kind==='INFO_CARD'&&row.placement==='home'&&row.content_id==='CNT-FREE-REDIRECT'&&row.cta_route==='https://cuan74468-ux.github.io/buku-pintar-vibe-coder/')
       return '<a class="'+css+'" href="'+escape(row.cta_route)+'" target="_blank" rel="noopener noreferrer">'+escape(label)+'</a>';
     if(!to)return '';
     return '<button type="button" class="'+css+'" data-route="'+
@@ -83,15 +83,14 @@
       '<h1>Ngulik Digital</h1><p>Konten belum tersedia.</p>'+
       '<button type="button" data-route="katalog">Buka Katalog</button>'+
       '<button type="button" data-route="dukungan">Bantuan</button></div>';
-    const staging=String(global.location?.pathname||'').includes('/staging/');
     const freeRedirect=entry(items,'CNT-FREE-REDIRECT','INFO_CARD','home');
     const pills=list(items,'HIGHLIGHT_PILL','home');
     const cases=list(items,'USECASE_CARD','home').map(clarifyEntry);
     const starter=clarifyEntry(entry(items,'CNT-STARTER-MAIN','FEATURE_CARD','home'));
-    const bullets=list(items,'FEATURE_BULLET','home').filter(x=>!staging||!['CNT-STARTER-ITEM-01','CNT-STARTER-ITEM-02','CNT-STARTER-ITEM-04'].includes(x.content_id)).map(clarifyEntry);
+    const bullets=list(items,'FEATURE_BULLET','home').map(clarifyEntry);
     const honesty=entry(items,'CNT-HONESTY-BOX','NOTICE_BOX','home');
     const services=list(items,'SERVICE_CARD','home').map(clarifyEntry);
-    const benefit=staging?null:entry(items,'CNT-MEMBER-BENEFIT','BENEFIT_LIST','home');
+    const benefit=entry(items,'CNT-MEMBER-BENEFIT','BENEFIT_LIST','home');
     const benefits=list(items,'BENEFIT_BULLET','home');
     // Doc06 STAGING also permits four items packed into the section's
     // description separated by " | ". Derive each item from stored text only.

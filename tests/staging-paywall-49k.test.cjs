@@ -77,3 +77,19 @@ test('separate Visual API uses current member entitlement before runtime access'
   rows[0].status='REFUNDED';assert.throws(()=>auth.requireMember('synthetic'),{publicCode:'PAYWALL_REQUIRED'});
   m.role='ADMIN';assert.equal(auth.requireMember('synthetic'),m);
 });
+
+test('STAGING CMS projects approved Dapur card and renders all corrected ticket benefits',()=>{
+ const window={location:{pathname:'/staging/member.html'}};
+ vm.runInNewContext(fs.readFileSync(path.join(root,'js/public-cms-home.js'),'utf8'),{window});
+ vm.runInNewContext(fs.readFileSync(path.join(root,'js/cms-surfaces.js'),'utf8'),{window});
+ const row=(content_id,kind,title,description,extra={})=>({content_id,kind,placement:'home',title,description,status:'PUBLISHED',sort_order:1,cta_label:'',cta_route:'',...extra});
+ const rows=[row('CNT-HERO-MAIN','HERO','Ngulik','Daftar tanpa biaya'),row('CNT-STARTER-MAIN','FEATURE_CARD','Tiket Rp49.000','Lunasi tiket'),row('CNT-STARTER-ITEM-01','FEATURE_ITEM','Akses Member Sekali Bayar','Kredit awal nol'),row('CNT-STARTER-ITEM-02','FEATURE_ITEM','40+ Alat Bantu AI','Kuota Gemini'),row('CNT-STARTER-ITEM-04','FEATURE_ITEM','Program Komisi Satu Tingkat','Rp10.000'),row('CNT-MEMBER-BENEFIT','BENEFIT_LIST','Fasilitas Member','1. Tiket lunas | 2. Kuota Gemini'),row('CNT-FREE-REDIRECT','INFO_CARD','Pustaka gratis','Materi bebas akses',{cta_label:'Buka Dapur Vibe Coder',cta_route:'https://cuan74468-ux.github.io/buku-pintar-vibe-coder/'}),row('CNT-UNSAFE','INFO_CARD','Tautan palsu','Tidak boleh tampil',{cta_route:'https://example.invalid/'})];
+ const c={NGD:{TZ:'Asia/Jakarta'},now_:()=>new Date(),Utilities:{formatDate:()=>'2026-11-29'},readAll_:()=>rows};
+ vm.runInNewContext(fs.readFileSync(path.join(root,'apps-script/Content.gs'),'utf8'),c);
+ const projected=c.contentPublicList_();assert.equal(projected.length,7);
+ const html=window.NGD_PUBLIC_CMS.home(projected,{});
+ for(const value of ['Kredit awal nol','40+ Alat Bantu AI','Rp10.000','Fasilitas Member','Buka Dapur Vibe Coder'])assert.ok(html.includes(value),value);
+ assert.doesNotMatch(html,/Tautan palsu|Rp5\\.000|Rp15\\.000/);
+ const current=row('CNT-AJAK-TEMAN-INFO','NOTICE_BOX','Program Komisi','Komisi Rp10.000',{placement:'member_affiliate'});
+ assert.match(window.NGD_CMS_SURFACES.affiliateInfo([current]),/Rp10\\.000/);
+});

@@ -19,6 +19,7 @@
  // Exact legacy text compatibility; subsequent CMS edits remain authoritative.
  function commissionCopy(r){
   if(!r)return r;
+  if(String(global.location?.pathname||'').includes('/staging/'))return r;
   if(r.content_id==="CNT-MEMBER-CARD-01"&&r.description==="Sisa saldo: {{saldo_kredit}} kredit. Buat caption promosi, deskripsi produk, dan materi visual.")
    return {...r,description:"Buka Wrapper AI melalui Gemini. Tidak memotong Kredit AI Ngulik Digital; Premium belum aktif.",title:r.title==="Studio AI & Foto Produk"?"Studio AI — Linggau AI Wrapper":r.title};
   if(r.content_id==='CNT-MEMBER-CARD-04'&&r.description==="Bagikan tautan rujukan Anda dan pantau perolehan komisi Rp5.000 per member aktif.")
@@ -61,7 +62,8 @@
    // Operational navigation comes from the row's editable cta_route when set.
    // An unknown route never reaches data-route (XSS or arbitrary navigation).
    const requested=String(d?.cta_route||'').trim().replace(/^#/,'').toLowerCase();
-   const destination=allowedRoutes.has(requested)?requested:routes[i-1];
+   const rawDestination=allowedRoutes.has(requested)?requested:routes[i-1];
+   const destination=String(global.location?.pathname||'').includes('/staging/')&&rawDestination==='portal'?'belajar':rawDestination;
    return '<button type="button" class="ngdm-shortcut" data-route="'+h(destination)+'">'+
      '<span class="ngdm-shortcut-icon" aria-hidden="true">'+['✦','◫','▤','↗'][i-1]+'</span>'+
      '<strong>'+h(d?.title||neutral)+'</strong><small>'+h(info)+'</small></button>';
