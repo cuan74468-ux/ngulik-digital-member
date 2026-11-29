@@ -1,9 +1,9 @@
 /* NGULIK DIGITAL / MEMBER EXPERIENCE V2
-   Reuses the public brand's violet, indigo and gold; fintech is a layout reference only.
+   Reuses the warm public palette; fintech is a layout reference only.
    This stylesheet owns member dashboard + phone dock, not production finance or API data.
    No invented balance or rewards; account values still come from API. */
-html body.ngd-public-app[data-app-role="member"]:not(#ngd){--ngdm-ink:#242620;--ngdm-muted:#555951;--ngdm-line:#fff4df;--ngdm-primary:var(--ngd-brand-primary,#b42318);--ngdm-gold:var(--ngd-brand-highlight,#ffe34d);--ngdm-deep:var(--ngd-brand-deep,#242620);background:#fbfaff!important;color:#242620!important}
-html body.ngd-public-app[data-app-role="member"]:not(#ngd) .workarea{background:#fbfaff!important}
+html body.ngd-public-app[data-app-role="member"]:not(#ngd){--ngdm-ink:#242620;--ngdm-muted:#555951;--ngdm-line:#dedfd8;--ngdm-primary:var(--ngd-brand-primary,#b42318);--ngdm-gold:var(--ngd-brand-highlight,#fff0b8);--ngdm-deep:var(--ngd-brand-deep,#242620);background:#f8f7f4!important;color:#242620!important}
+html body.ngd-public-app[data-app-role="member"]:not(#ngd) .workarea{background:#f8f7f4!important}
 html body.ngd-public-app[data-app-role="member"]:not(#ngd) #screen .ngdm-dashboard{box-sizing:border-box;min-width:0}
 html body.ngd-public-app[data-app-role="member"]:not(#ngd) #screen .ngdm-dashboard *{box-sizing:border-box;min-width:0}
 html body.ngd-public-app[data-app-role="member"]:not(#ngd) #screen .ngdm-dashboard{display:grid;gap:23px;align-content:start;max-width:1100px;width:100%;margin:0 auto;padding:4px 0 38px;color:#242620!important;font-family:Inter,system-ui,sans-serif}
@@ -93,7 +93,7 @@ html body.ngd-public-app[data-app-role="member"]:not(#ngd) #screen .ngdm-activit
 html body.ngd-public-app[data-app-role="member"]:not(#ngd) #screen .ngdm-activity-copy strong{font:750 12px/1.3 Inter,sans-serif;color:#242620!important;-webkit-text-fill-color:#242620!important;overflow-wrap:anywhere}
 html body.ngd-public-app[data-app-role="member"]:not(#ngd) #screen .ngdm-activity-copy small{font-size:11px;color:#555951;overflow-wrap:anywhere}
 html body.ngd-public-app[data-app-role="member"]:not(#ngd) #screen .ngdm-activity-row time{font-size:10px;color:#555951;max-width:85px;text-align:right}
-html body.ngd-public-app[data-app-role="member"]:not(#ngd) #screen .ngdm-no-activity{display:flex;align-items:center;justify-content:center;gap:10px;min-height:110px;padding:14px;background:#fbfaff;border-radius:12px;color:#555951}
+html body.ngd-public-app[data-app-role="member"]:not(#ngd) #screen .ngdm-no-activity{display:flex;align-items:center;justify-content:center;gap:10px;min-height:110px;padding:14px;background:#f8f7f4;border-radius:12px;color:#555951}
 html body.ngd-public-app[data-app-role="member"]:not(#ngd) #screen .ngdm-no-activity svg{width:19px;height:19px;flex:none}
 html body.ngd-public-app[data-app-role="member"]:not(#ngd) #screen .ngdm-no-activity p{font-size:12px}
 html body.ngd-public-app[data-app-role="member"]:not(#ngd) #screen .ngdm-owned-list button{display:flex;align-items:center;gap:10px;min-height:45px;padding:11px 3px;width:100%;border:0;border-bottom:1px solid #ebe6f3;background:none!important;text-align:left;color:#242620!important;cursor:pointer}
@@ -157,7 +157,7 @@ html body.ngd-public-app[data-app-role="member"]:not(#ngd) #member-mobile-nav .n
 html body.ngd-public-app[data-app-role="member"]:not(#ngd) #member-mobile-nav .ngdm-dock-button[aria-current='page']{color:#b42318!important;-webkit-text-fill-color:#b42318!important;background:#e7f5ed!important}
 html body.ngd-public-app[data-app-role="member"]:not(#ngd) #top-nav-drawer:not([hidden]){position:fixed!important;z-index:124!important;top:auto!important;bottom:calc(76px + env(safe-area-inset-bottom,0px))!important;left:9px!important;right:9px!important;width:auto!important;max-width:520px!important;margin:0 auto!important;max-height:min(72dvh,510px)!important;overflow-y:auto!important;padding:15px!important;border:1px solid #dedfd8!important;border-radius:18px!important;background:#fff!important;box-shadow:0 18px 46px rgba(15,47,44,.15)!important}
 html body.ngd-public-app[data-app-role="member"]:not(#ngd) #top-nav-drawer nav{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
-html body.ngd-public-app[data-app-role="member"]:not(#ngd) #top-nav-drawer nav button{min-height:46px!important;padding:10px 11px!important;border-radius:10px!important;background:#fbfaff!important;border:1px solid #eee7f7!important;color:#242620!important}
+html body.ngd-public-app[data-app-role="member"]:not(#ngd) #top-nav-drawer nav button{min-height:46px!important;padding:10px 11px!important;border-radius:10px!important;background:#f8f7f4!important;border:1px solid #eee7f7!important;color:#242620!important}
 html body.ngd-public-app[data-app-role="member"]:not(#ngd) #top-nav-drawer nav [data-route="beranda"]{display:none!important}
 html body.ngd-public-app[data-app-role="member"]:not(#ngd) #top-nav-drawer nav [data-route="katalog"]{display:none!important}
 html body.ngd-public-app[data-app-role="member"]:not(#ngd) #top-nav-drawer nav [data-route="ai"]{display:none!important}
