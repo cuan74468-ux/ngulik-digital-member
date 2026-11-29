@@ -187,7 +187,7 @@ async function visit(url,label){
   }
   const shared=await request('Runtime.evaluate',{expression:`(()=>{const b=getComputedStyle(document.body),p=document.querySelector('#screen .admin-operations-intro,#screen .ngdm-wallet,#screen .ngdb-hero,#screen .ngdl-hero');return {role:document.body.dataset.appRole,canvas:b.backgroundColor,ink:b.getPropertyValue('--ngds-ink').trim(),radius:b.getPropertyValue('--ngds-radius').trim(),panel:p?{radius:getComputedStyle(p).borderRadius,border:getComputedStyle(p).borderTopWidth}:null};})()`,returnByValue:true});
   const theme=shared.result.value;console.log('NGD_SHARED_ROLE_THEME '+label+' '+JSON.stringify(theme));
-  assert.equal(theme.canvas,'rgb(248, 247, 244)');assert.equal(theme.ink,'#242620');assert.equal(theme.radius,'12px');
+  assert.equal(theme.canvas,theme.role==='admin'?'rgb(216, 209, 199)':'rgb(248, 247, 244)');assert.equal(theme.ink,'#242620');assert.equal(theme.radius,'12px');
   if(theme.panel){assert.equal(theme.panel.radius,'12px');assert.ok(['1px','2px'].includes(theme.panel.border),'panel must retain a visible border');}
   if(label==='guest-home'||label==='member-home'){
     const brand=await request('Runtime.evaluate',{expression:`(()=>{
@@ -504,7 +504,7 @@ async function visit(url,label){
           assert.ok(v.sidebarVisible&&v.sidebarLeft<v.screenLeft,'desktop admin uses a sidebar next to content: '+JSON.stringify(v));
           assert.equal(v.navLayout,'flex','admin icon and label must align');
           assert.equal(v.navActive,'rgb(180, 35, 24)','admin current module uses brand red');
-          assert.equal(v.intro,'rgb(255, 240, 184)','admin intro uses warm highlight');
+          assert.equal(v.intro,'rgb(223, 199, 138)','admin intro uses muted warm highlight');
         }
         console.log('NGD_ROLE_SURFACE_THEME '+label+' '+JSON.stringify(v));
       }

@@ -17,7 +17,8 @@
 --ngds-photo-overlay-mobile:linear-gradient(180deg,rgba(0,0,0,.20),rgba(0,0,0,.91) 35%,rgba(0,0,0,.97));
 --ngds-photo-overlay-top:linear-gradient(180deg,rgba(0,0,0,.98),rgba(0,0,0,.94) 48%,rgba(0,0,0,.20));
 }
-/* All base and component rules are under this opt-in body class. */
+html body.ngd-public-app[data-app-role=admin]:not(#ngd){--ngds-bg:#d8d1c7;--ngds-board:#d0c7ba;--ngds-paper:#e8e2d8;--ngds-line:1px solid #bfb5a7;--ngds-tint:#ddd5c8;--ngds-header:#ded6ca;--ngds-lime:#dfc78a}
+/* Scoped base. */
 body.ngd-public-app {
 --bg:var(--ngds-bg);--paper:var(--ngds-paper);
 --ink:var(--ngds-ink);--text:var(--ngds-ink);
@@ -131,8 +132,7 @@ border-radius:var(--ngds-radius);
 body.ngd-public-app #screen :is(.ai-category-tab.is-current,.ai-product-action):not(.ngd-studio *){
 background:var(--ngds-lime);color:var(--ngds-ink);
 }
-/* High-specificity component migration: override legacy member presentation
-* without changing its wallet data, chart, ordering or navigation semantics. */
+
 html body.ngd-public-app[data-app-role="member"]:not(#ngd) #screen .ngdm-dashboard{
 color:var(--ngds-ink)!important;font-family:var(--ngds-heading)!important;
 }
@@ -171,8 +171,7 @@ border-radius:var(--ngds-radius);
 body.ngd-public-app #screen :is(.ai-catalog-intro,.ai-category-card,.ai-product-card){
 border-radius:var(--ngds-radius);
 }
-/* Payment state and status semantics are not recolored to imply success.
-* Controls disabled by the existing security gates stay disabled. */
+
 body.ngd-public-app #screen :is(button,input,select,textarea):disabled{cursor:not-allowed}
 /* Unified modal and toast surfaces across public/member/admin. */
 body.ngd-public-app :is(#modal-root .modal,#modal-root [role="dialog"],#toast-root .toast):not(.ngd-studio *){
@@ -180,8 +179,7 @@ border:var(--ngds-line);border-radius:var(--ngds-radius);
 background:var(--ngds-paper);box-shadow:var(--ngds-shadow);
 }
 body.ngd-public-app .footer{background:var(--ngds-bg);color:var(--ngds-muted)}
-/* Studio has authoritative tokens and component styles in ai-studio.css;
-* leave those unchanged, including canvas and overlay controls. */
+
 @media(max-width:600px){
 body.ngd-public-app #screen{max-width:100%;min-width:0}
 body.ngd-public-app #screen :is(.market-product-card,.ai-product-card,.ngdm-metric,.surface,.ngd-role-gate):not(.ngd-studio *){max-width:100%;min-width:0}
@@ -242,8 +240,7 @@ background:var(--ngds-paper)!important;border-top:var(--ngds-line)!important;
 body.ngd-public-app .ngdm-bottom-nav [aria-current="page"]{
 background:var(--ngds-lime)!important;color:var(--ngds-ink)!important;
 }
-/* Quiet dot grid is restricted to framed editorial sections.
-Bold flat colors replace the legacy multicolored gradient decorations. */
+
 body.ngd-public-app #screen :is(.ngdl-hero,.ngdl-end,.ngd-home-quiet-hero,.ngd-shop-hero,.ngd-shop-hero-content,.ngd-purpose-hero,.ngd-public-services-hero,.ngd-member-hero):not(.ngd-studio *){
 border:var(--ngds-line)!important;
 border-radius:12px!important;box-shadow:var(--ngds-shadow)!important;
@@ -537,7 +534,7 @@ border:var(--ngds-line)!important;
 border-radius:12px!important;box-shadow:var(--ngds-shadow)!important;
 background:var(--ngds-paper)!important;
 }
-html body.ngd-public-app[data-app-role="admin"]:not(#ngd) #screen :is(.admin-operations-intro,.admin-start-item:first-child){background:#fff0b8!important}
+html body.ngd-public-app[data-app-role="admin"]:not(#ngd) #screen :is(.admin-operations-intro,.admin-start-item:first-child){background:var(--ngds-lime)!important}
 html body.ngd-public-app[data-app-role="admin"]:not(#ngd) #screen :is(.admin-operations-intro,.admin-start-item:first-child) :is(h1,h2,h3,p){color:var(--ngds-ink)!important}
 html body.ngd-public-app[data-app-role="admin"]:not(#ngd) #screen :is(.admin-operations-intro,.admin-module-card,.admin-stat) :is(h1,h2,h3){
 font-family:var(--ngds-heading)!important;
@@ -555,8 +552,7 @@ body.ngd-public-app #screen :is(.market-header,.ngdb-hero,.ngdb-help-intro,.ai-c
 body.ngd-public-app #screen :is(.ngdl-section-top,.ngdb-heading,.ngdm-section-head,.market-results-header,.admin-module-card) h2{font-size:var(--ngds-h2);line-height:1.25}
 body.ngd-public-app #screen :is(.ngdl-offer,.market-product-card,.ai-product-card,.admin-module-card) h3{font-size:var(--ngds-h3);line-height:1.35;overflow-wrap:break-word}
 body.ngd-public-app[data-app-role="admin"] #screen :is(.admin-operations-intro,.admin-module-card,.admin-card){padding:var(--ngds-pad);min-width:0}
-/* Security and payment state presentations retain their original severity semantics.
-No fake green 'paid', no hiding readonly notices or gates. */
+
 @media(max-width:760px){
 html body.ngd-public-app[data-app-role="member"]:not(#ngd) #screen .ngdm-wallet-grid{
 grid-template-columns:1fr!important;gap:18px!important;
@@ -838,7 +834,7 @@ html body.ngd-public-app:not(#ngd) .topbar #guest-nav button{transition:none!imp
 /* Specificity bridge: pre-existing role styles use :not(#ngd) with !important.
 Chrome confirmed the generic topbar selector lost to those old rules. */
 html body.ngd-public-app[data-app-role]:not(#ngd) .workarea > .topbar{
-background:#fff!important;background-color:#fff!important;
+background:var(--ngds-header)!important;background-color:var(--ngds-header)!important;
 color:#242620!important;
 border-bottom:1px solid #dedfd8!important;
 box-shadow:none!important;
@@ -994,6 +990,7 @@ html body.ngd-public-app[data-app-role]:not(#ngd) #screen .table :is(th,td){padd
 html body.ngd-public-app[data-app-role]:not(#ngd) #screen .table th{background:var(--ngds-board);color:var(--ngds-ink)}
 body[data-app-role=admin]:not(#ngd) .admin-commandbar{display:none}
 [data-app-role=admin] .admin-menu-group{display:grid;gap:3px;margin:0 0 12px}
+.admin-metric-group{margin:18px 0}.admin-metric-group h3{margin:0 0 10px}.admin-metric-group .stat-value{font-size:clamp(1.2rem,2.3vw,1.65rem);overflow-wrap:anywhere}.admin-metric-group .stat-label{margin:0 0 8px;line-height:1.4}
 [data-app-role=admin] .admin-menu-group p{margin:8px 8px 4px;color:#555951;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
 [data-app-role=admin] .admin-menu-heading{display:block;margin:8px 8px 18px;font-size:16px;color:#242620}
 [data-app-role=admin] .admin-command{display:flex;align-items:center;gap:9px;width:100%;min-height:44px;text-align:left;border:0;border-radius:8px;background:transparent;color:#242620;padding:8px 10px;font:650 13px/1.3 var(--ngds-heading)}
@@ -1007,7 +1004,10 @@ body[data-app-role=admin]:not(#ngd) .admin-commandbar{display:none}
 html body.ngd-public-app[data-app-role=admin]:not(#ngd) .workarea .main-content{display:grid;grid-template-columns:216px minmax(0,1fr);gap:20px;align-items:start}
 [data-app-role=admin] #notice-slot{grid-column:1;grid-row:1;position:sticky;top:84px;min-width:0}
 [data-app-role=admin] #screen{grid-column:2;grid-row:1}
-body[data-app-role=admin]:not(#ngd) .admin-commandbar{display:block;background:#fff;border:1px solid #dedfd8;border-radius:12px;padding:12px;max-height:calc(100dvh - 100px);overflow:auto;overscroll-behavior:contain}
+[data-app-role=admin] .admin-commandbar :is(.admin-menu-heading,.admin-command){color:#f0e8da}
+[data-app-role=admin] .admin-commandbar .admin-menu-group p{color:#cfbda9}
+[data-app-role=admin] .admin-commandbar .admin-command:hover:not([aria-current]){background:#51463d;color:#fff}
+body[data-app-role=admin]:not(#ngd) .admin-commandbar{display:block;background:#352e29;border:1px solid #51463d;border-radius:12px;padding:12px;max-height:calc(100dvh - 100px);overflow:auto;overscroll-behavior:contain}
 html body.ngd-public-app[data-app-role=admin]:not(#ngd) :is(#top-nav-trigger,#top-nav-drawer){display:none!important}
 }
 html body.ngd-public-app[data-app-role=member][data-member-route=ai]:not(#ngd) #screen>section.surface{

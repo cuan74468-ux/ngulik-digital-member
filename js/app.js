@@ -315,6 +315,7 @@ const adminMenuGroups_=[
  ['Operasional',['pesanan','layanan','member','dukungan']],
  ['Pengelolaan',['rilis','antrean','pengaturan','akun']]
 ];
+const adminRouteLabels_={"admin":"Ringkasan usaha","konten":"Konten & media","produk":"Kelola produk","lms":"Kelola kelas","ai-premium":"Kelola Studio AI","pesanan":"Pesanan produk","layanan":"Pesanan jasa","member":"Kelola anggota","dukungan":"Bantuan pelanggan","rilis":"Pembaruan produk","antrean":"Daftar tunggu","pengaturan":"Pengaturan","akun":"Akun saya"};
 function adminMenuMarkup_(){
   if(!isAdmin())return '';
   const current=adminContextRoute(state.route);
@@ -322,7 +323,7 @@ function adminMenuMarkup_(){
     routes.map(route=>'<button type="button" class="admin-command" data-route="'+route+
       '" '+(current===route?'aria-current="page"':'')+'>'+
       (window.NGD_CONTENT_UI?.media(state.siteContent,'NAV_ICON',route,'nav-custom-icon','')||icon(screens[route][1]))+
-      '<span>'+esc(screens[route][0])+'</span></button>').join('')+'</div>').join('');
+      '<span>'+esc(adminRouteLabels_[route]||screens[route][0])+'</span></button>').join('')+'</div>').join('');
 }
 function notice(){
   return isAdmin()?'<nav class="admin-commandbar" aria-label="Navigasi seluruh modul admin"><strong class="admin-menu-heading">Ruang pengelola</strong>'+adminMenuMarkup_()+'</nav>':'';
@@ -373,7 +374,7 @@ function renderNav(){
     moreButton.setAttribute?.('data-overflow-active',String(logged()&&!isAdmin()&&
       memberDesktopExtraRoutes.includes(state.route)));
   }
-  by('page-label').textContent=screens[state.route]?.[0]||'Beranda';
+  by('page-label').textContent=(isAdmin()?adminRouteLabels_[adminContextRoute(state.route)]:null)||screens[state.route]?.[0]||'Beranda';
   by('account-avatar').textContent=logged()?
     String(state.me.nama||'M').split(' ').map(v=>v[0]).join('').slice(0,2).toUpperCase():'ND';
   by('mode-indicator').textContent=isAdmin()?'PENGELOLA':logged()?'RUANG MEMBER':'NGULIK DIGITAL';
@@ -1779,7 +1780,7 @@ function viewAdminRuntime(){
   const names=[
     ['mutations','Perubahan data'],['registration','Pendaftaran'],
     ['finance','Keuangan'],['catalog','Katalog'],['content','Konten visual'],['services','Pemesanan jasa'],
-    ['support','Bantuan'],['lms','Studio LMS'],['notifications','Notifikasi']
+    ['support','Bantuan'],['lms','Kelas belajar'],['notifications','Notifikasi']
   ];
   return '<section class="admin-runtime section-gap" aria-label="Kondisi sistem backend">'+
     '<div class="section-head"><div><p class="eyebrow">STATUS LAYANAN</p>'+
@@ -1799,18 +1800,36 @@ function viewAdminRuntime(){
       esc(state.adminRuntimeError||'Pemeriksaan backend belum dimuat. Data status belum dapat dinyatakan siap.')+
       '</p></div>')+'</section>';
 }
+const adminMetricGroups_=[["Penjualan",[["omzet","Omzet tercatat",true],["order_menunggu_verifikasi","Pesanan menunggu cek pembayaran"]]],["Keanggotaan",[["member_aktif","Anggota aktif"],["sisa_kuota","Sisa kuota pendaftaran"],["waiting_list","Calon anggota menunggu"],["total_kredit_beredar","Total kredit beredar"]]],["Komisi",[["komisi_pending","Komisi menunggu persetujuan",true],["komisi_approved","Komisi disetujui",true],["komisi_paid","Komisi sudah dibayar",true]]],["Aktivitas anggota",[["retensi_d14_retained","Anggota aktif kembali · hari ke-14"],["retensi_d14_eligible","Anggota yang dihitung · hari ke-14"],["retensi_d30_retained","Anggota aktif kembali · hari ke-30"],["retensi_d30_eligible","Anggota yang dihitung · hari ke-30"]]]];
+function adminMetricsMarkup_(details){
+  if(!Array.isArray(details)||!details.length)return empty('Ringkasan belum tersedia','Periksa koneksi lalu coba lagi.');
+  const seen=new Set();
+  const card=(r,label,currency)=>{
+    const raw=r.nilai,amount=moneyValue(raw);
+    const value=amount===null?'—':currency?rupiah(amount):new Intl.NumberFormat('id-ID').format(amount);
+    return '<div class="stat admin-stat"><div class="stat-label">'+esc(label)+'</div><div class="stat-value">'+esc(value)+'</div></div>';
+  };
+  const sections=adminMetricGroups_.map(([group,keys])=>{
+    const cards=keys.flatMap(([key,label,currency])=>details.filter(r=>r.metrik===key).map(r=>{seen.add(r);return card(r,label,currency);}));
+    return cards.length?'<section class="admin-metric-group"><h3>'+esc(group)+'</h3><div class="grid-3">'+cards.join('')+'</div></section>':'';
+  });
+  const other=details.filter(r=>!seen.has(r));
+  if(other.length)sections.push('<section class="admin-metric-group"><h3>Indikator tambahan</h3><div class="grid-3">'+other.map(r=>card(r,String(r.metrik||'Indikator').replace(/_/g,' '),false)).join('')+'</div></section>');
+  return sections.join('');
+}
 function viewAdmin(){
   if(!isAdmin())return needLogin('ruang kerja');
   const details=state.adminSummary?.ringkasan||[];
   return '<div class="ngds-admin-overview"><section class="admin-operations-intro"><p class="eyebrow">NGULIK DIGITAL / PENGELOLA</p><h1>Ruang pengelola</h1><p>Periksa pesanan, bantu member, dan rapikan produk serta konten. Pilih pekerjaan yang ingin Anda selesaikan hari ini.</p>'+
     (config.brand?.includes('STAGING')?'<span class="chip">DATA STAGING — bukan website produksi</span>':'<span class="chip">Data sesuai layanan terhubung</span>')+'</section>'+
+    '<section class="section-gap">'+title('Ringkasan usaha','RINGKASAN','Angka dari database yang terhubung. Pada STAGING, angka ini adalah data pengujian.')+adminMetricsMarkup_(details)+'</section>'+
     '<section class="admin-start-actions" aria-label="Mulai mengelola bisnis">'+
     '<div><p class="eyebrow">PINTASAN UTAMA</p><h2>Pintasan pengelolaan</h2></div>'+
     '<div class="admin-start-grid">'+[
       ['konten','Pasang banner','Atur gambar, judul dan tombol promosi.'],
       ['produk','Tambah produk','Masukkan nama, harga dan katalog.'],
-      ['lms','Buat kelas LMS','Susun kurikulum dan pelajaran.'],
-      ['layanan','Kelola jasa','Tinjau brief dan penawaran pelanggan.']
+      ['lms','Buat kelas','Susun materi dan pelajaran.'],
+      ['layanan','Kelola jasa','Periksa kebutuhan dan penawaran pelanggan.']
     ].map(([route,heading,detail])=>'<button type="button" class="admin-start-item" data-route="'+route+'">'+
       '<strong>'+heading+' '+icon('arrow')+'</strong><small>'+detail+'</small></button>').join('')+
     '</div></section>'+
@@ -1823,9 +1842,7 @@ function viewAdmin(){
       ['grid','Rilis produk','Kelola versi dan informasi pembaruan.','rilis'],
       ['shield','Pengaturan','Tinjau konfigurasi layanan yang berlaku.','pengaturan']
     ].map(x=>'<article class="surface admin-module-card"><div class="surface-icon">'+icon(x[0])+'</div><h3>'+x[1]+'</h3><p class="card-desc">'+x[2]+'</p><button class="btn btn-ghost btn-sm" data-route="'+x[3]+'">Buka '+icon('arrow')+'</button></article>').join('')+'</div>'+
-    '<section class="section-gap">'+title('Ringkasan','RINGKASAN','Angka diperbarui dari data usaha.')+
-    (details.length?'<div class="grid-3">'+details.slice(0,12).map(x=>'<div class="stat"><div class="stat-value">'+esc(x.nilai)+'</div><div class="stat-label">'+esc(x.metrik)+'</div></div>').join('')+'</div>':
-    empty('Ringkasan belum tersedia','Periksa koneksi lalu coba lagi.'))+'</section></div>';
+    '</div>';
 }
 // Read-only configuration viewer: never enables mutations and never reveals
 // operator emails, private WhatsApp numbers or Script Properties.
