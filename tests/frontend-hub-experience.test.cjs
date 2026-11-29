@@ -115,6 +115,7 @@ test('untrusted guest catalogue labels remain HTML-escaped after filtering',()=>
 });
 test('digital and service checkout paths reach server order validation',()=>{
   const ctx=vm.createContext({console:{log(){},warn(){},error(){}}});
+  ctx.PropertiesService={getScriptProperties:()=>({getProperty:k=>k==='NGD_ENVIRONMENT'?'PRODUCTION':null})};
   vm.runInContext(backend,ctx,{timeout:10000});
   let writes=0,checks=0;
   ctx.withLock_=fn=>fn();

@@ -346,7 +346,7 @@ const mobileNavRoute=(route)=>({
 function renderNav(){
   const tagline=String(state.publicSettings?.tagline_brand||'');
   document.querySelectorAll?.('.guest-brand small,.brand-copy small').forEach(el=>{el.textContent=tagline;});
-  const items=isAdmin()?adminNav:stagingPaywallLocked_()?['checkout','pesanan','akun']:logged()?memberNav.filter(r=>!stagingPaywall_()||r!=='portal'):guestNav;
+  const items=isAdmin()?adminNav:stagingPaywallLocked_()?['checkout','pesanan','akun']:logged()?memberNav:guestNav;
   const navIcon=(route)=>window.NGD_CONTENT_UI?.media(state.siteContent,'NAV_ICON',route,'nav-custom-icon','')||icon(screens[route][1]);
   const button=(route)=>'<button type="button" class="nav-item" data-route="'+route+'" '+(state.route===route?'aria-current="page"':'')+'>'+navIcon(route)+'<span>'+esc(screens[route][0])+'</span></button>';
   by('desktop-nav').innerHTML=items.map(button).join('');
@@ -395,10 +395,10 @@ function renderNav(){
   // continues using its private workspace and does not expose these routes.
   const publicNav=by('guest-nav');
   if(publicNav){
-    const navRoutes=isAdmin()?[]:stagingPaywallLocked_()?['checkout','pesanan','akun']:logged()?memberDesktopNav.filter(r=>!stagingPaywall_()||r!=='portal'):guestNav;
+    const navRoutes=isAdmin()?[]:stagingPaywallLocked_()?['checkout','pesanan','akun']:logged()?memberDesktopNav:guestNav;
     const navNames={beranda:'Beranda',katalog:'Katalog',belajar:'Kelas',
       ai:'Studio AI',pesanan:'Pesanan',affiliate:'Ajak Teman',jasa:'Jasa',
-      dukungan:'Bantuan'};
+      dukungan:'Bantuan',checkout:'Pembayaran',akun:'Akun'};
     publicNav.innerHTML=navRoutes.map(route=>
       '<button type="button" data-route="'+route+'">'+esc(navNames[route])+'</button>'
     ).join('');
@@ -414,17 +414,17 @@ function renderNav(){
     const active=logged()&&!isAdmin();
     memberDock.hidden=!active;
     memberDock.innerHTML=active?
-      memberDockRoutes.map(route=>
+      (stagingPaywallLocked_()?['checkout','pesanan','akun']:memberDockRoutes).map(route=>
         '<button type="button" class="ngdm-dock-button" data-route="'+route+'" '+
         (state.route===route||route==='ai'&&state.route==='ai-tool'?
           'aria-current="page"':'')+'>'+
         icon(screens[route][1])+'<span>'+esc(route==='beranda'?'Dashboard':route==='ai'?'Studio AI':screens[route][0])+'</span></button>'
-      ).join('')+
+      ) .join('')+(stagingPaywallLocked_()?'':
       '<button type="button" id="member-more-toggle" class="ngdm-dock-button" '+
         'aria-controls="top-nav-drawer" aria-expanded="'+
         String(drawer&&!drawer.hidden)+'" '+
         (memberExtraRoutes.includes(state.route)?'aria-current="page"':'')+'>'+
-        icon('grid')+'<span>Lainnya</span></button>':'';
+        icon('grid')+'<span>Lainnya</span></button>'):'';
   }
 }
 const empty=(heading,message,action='',label='Masuk')=>

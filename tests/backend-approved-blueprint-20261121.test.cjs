@@ -74,6 +74,8 @@ test('referral unlock is server-derived only after verified paid Starter; refund
   x.setOrders([{member_id:'M-SPONSOR',product_id:'P-STARTER-15',status:'REFUNDED'}]);
   assert.equal(x.ctx.ngdStarterUnlocked_('M-SPONSOR'),false);
   x.setOrders([{member_id:'M-SPONSOR',product_id:'P-STARTER-15',status:'FULFILLED'}]);
+  assert.equal(x.ctx.ngdStarterUnlocked_('M-SPONSOR'),false); // Historical SKU no longer unlocks STAGING.
+  x.setOrders([{member_id:'M-SPONSOR',product_id:'P-STARTER-49K',status:'FULFILLED',harga_dasar:49000,kode_unik:123,total_bayar:49123,paid_at:'2026-11-29T00:00:00Z',verified_by:'TEST-ADMIN'}]);
   assert.equal(x.ctx.ngdStarterUnlocked_('M-SPONSOR'),true);
   assert.equal(x.ctx.ngdStarterUnlocked_('OTHER'),false);
 });

@@ -7,7 +7,7 @@ const vm=require('node:vm');
 const app=fs.readFileSync(path.join(__dirname,'..','js/app.js'),'utf8');
 function harness(){
   let pending=[],mode='deferred',rendered=0,toasts=[];
-  const state={token:'TOKEN-A',me:{role:'MEMBER',status:'AKTIF'},qa:false,
+  const state={token:'TOKEN-A',me:{role:'MEMBER',status:'AKTIF',member_access_paid:true},qa:false,
     route:'beranda',home:null,orders:[],affiliates:null,memberProducts:[],
     creditHistory:[],lmsEnrollments:[],memberDashboardReads:null};
   const ctx={state,location:{pathname:'/staging/member.html'},config:{brand:'STAGING'},
@@ -28,7 +28,7 @@ function harness(){
   const a=app.indexOf('async function loadRoute(route){');
   const b=app.indexOf('async function handleRegistrationOtp_',a);
   assert.ok(a>0&&b>a);
-  vm.runInContext(app.slice(a,b),ctx);
+  vm.runInContext(app.slice(app.indexOf('const stagingPaywall_ ='),app.indexOf('const title=',app.indexOf('const stagingPaywall_ =')))+'\n'+app.slice(a,b),ctx);
   return {ctx,state,pending,toasts,renderCount:()=>rendered,immediate:()=>{mode='immediate';}};
 }
 test('late API batch from logged-out member cannot overwrite a new account',async()=>{
@@ -37,7 +37,7 @@ test('late API batch from logged-out member cannot overwrite a new account',asyn
   assert.equal(h.pending.length,6);
   assert.ok(h.pending.every(p=>p.token==='TOKEN-A'));
   h.state.token='TOKEN-B';
-  h.state.me={member_id:'B',role:'MEMBER',status:'AKTIF'};
+  h.state.me={member_id:'B',role:'MEMBER',status:'AKTIF',member_access_paid:true};
   h.state.home={saldo_kredit:42};
   h.state.orders=[{order_id:'B-ORDER'}];
   h.pending.forEach(p=>p.resolve(p.action==='getBeranda'?{saldo_kredit:999}:
