@@ -387,18 +387,21 @@ async function visit(url,label){
     console.log('MOBILE_360_ALL_ROUTES_OK');
     for(const width of [360,820]){
       await request('Emulation.setDeviceMetricsOverride',{width,height:800,deviceScaleFactor:1,mobile:width===360,screenWidth:width,screenHeight:800});
-      await request('Page.navigate',{url:host+'?preview=admin#konten'});await pause(1500);
+      await request('Page.navigate',{url:host+'?preview=admin&qaViewport='+width+'#konten'});await pause(1500);
       const panel=await request('Runtime.evaluate',{expression:`(()=>{
         const nav=document.querySelector('.admin-commandbar'),trigger=document.getElementById('top-nav-trigger'),drawer=document.getElementById('top-nav-drawer');
         const before=nav&&getComputedStyle(nav).display;
+        if(!drawer.hidden)trigger.click();
+        const initiallyClosed=drawer.hidden;
+        const triggerVisible=getComputedStyle(trigger).display!=='none';
         trigger.click();
         const routes=[...drawer.querySelectorAll('.admin-command')].map(x=>x.dataset.route);
         const q=document.getElementById('cms-search');q.value='impossible-qa-no-match-1903';q.dispatchEvent(new Event('input',{bubbles:true}));
         const hidden=[...document.querySelectorAll('[data-cms-filter-row]')].every(x=>x.hidden);
-        return {width:innerWidth,overflow:document.documentElement.scrollWidth,before,open:!drawer.hidden,routes,hidden};
+        return {width:innerWidth,overflow:document.documentElement.scrollWidth,before,initiallyClosed,triggerVisible,open:!drawer.hidden&&getComputedStyle(drawer).display!=='none',routes,hidden};
       })()`,returnByValue:true});
       assert.ok(!panel.exceptionDetails);const p=panel.result.value;
-      assert.equal(p.before,'none');assert.ok(p.open);assert.equal(new Set(p.routes).size,13);
+      assert.equal(p.before,'none');assert.ok(p.initiallyClosed&&p.triggerVisible&&p.open,JSON.stringify(p));assert.equal(new Set(p.routes).size,13);
       assert.ok(p.overflow<=width);assert.ok(p.hidden);
       console.log('NGD_ADMIN_RESPONSIVE_CMS '+JSON.stringify(p));
     }
