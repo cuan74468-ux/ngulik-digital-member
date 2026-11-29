@@ -8,8 +8,8 @@
  const specs={
   ai_tools:{label:'Studio AI',id:'tool_id',fields:[
    ['nama','Nama','text'],['deskripsi','Deskripsi','textarea'],
-   ['placeholder_input','Petunjuk input','text'],
-   ['prompt_template','Template instruksi internal','textarea'],
+   ['placeholder_input','Petunjuk pengisian','text'],
+   ['prompt_template','Instruksi untuk AI (internal)','textarea'],
    ['kredit_biaya','Biaya kredit','number'],['urut','Urutan','number'],
    ['aktif','Aktif','boolean']]},
   modul_belajar:{label:'Portal Belajar',id:'modul_id',fields:[
@@ -19,8 +19,8 @@
    ['judul','Judul','text'],['kategori','Kategori','text'],
    ['deskripsi_singkat','Ringkasan','textarea'],
    ['alasan_rekomendasi','Alasan rekomendasi','textarea'],
-   ['harga_info','Informasi harga','text'],['link_affiliate','Link partner HTTPS','url'],
-   ['gambar_url','Gambar HTTPS','url'],['urut','Urutan','number'],
+   ['harga_info','Informasi harga','text'],['link_affiliate','Tautan mitra (HTTPS)','url'],
+   ['gambar_url','Alamat gambar (HTTPS)','url'],['urut','Urutan','number'],
    ['aktif','Aktif','boolean'],['catatan_admin','Catatan admin','textarea']]}
  };
  function isVisual(item){
@@ -49,17 +49,17 @@
   const locked=ctx.enabled!==true||loading;
   const visual=table==='ai_tools'&&isVisual({...draft,[schema.id]:chosen?.[schema.id]||ctx.selectedId||''});
   return '<section class="ngd-legacy-cms surface" aria-label="Editor konten pendukung">'+
-   '<div class="content-editor-heading"><div><p class="eyebrow">ADMIN / DATABASE KONTEN</p>'+
+   '<div class="content-editor-heading"><div><p class="eyebrow">ADMIN / KONTEN PENDUKUNG</p>'+
    '<h2>Kelola Studio, Materi, dan Rekomendasi</h2></div></div>'+
-   '<div class="actions" role="group" aria-label="Pilih tabel konten">'+
+   '<div class="actions" role="group" aria-label="Pilih jenis konten">'+
      Object.entries(specs).map(([key,meta])=>
       '<button type="button" class="btn btn-'+(key===table?'primary':'secondary')+
       ' btn-sm" data-cms-table="'+key+'" aria-pressed="'+String(key===table)+'">'+h(meta.label)+'</button>'
      ).join('')+'</div>'+
    (ctx.error?'<p class="form-hint" role="status">'+h(ctx.error)+'</p>':'')+
-   (ctx.enabled!==true?'<p class="form-hint">Mode aman: perubahan data belum diaktifkan pada backend.</p>':'')+
+   (ctx.enabled!==true?'<p class="form-hint">Mode aman: perubahan data belum diizinkan.</p>':'')+
    '<div class="catalog-admin-layout">'+
-    '<div><h3>'+h(schema.label)+'</h3><p>'+rows.length+' baris ditemukan</p>'+
+    '<div><h3>'+h(schema.label)+'</h3><p>'+rows.length+' konten ditemukan</p>'+
      '<div class="catalog-admin-list">'+
      (loading?'<p role="status">Sedang memuat informasi...</p>':
       rows.length?rows.map(r=>
@@ -73,10 +73,10 @@
      '<div class="catalog-admin-editor"><div class="content-editor-heading"><h3>'+
         (chosen?'Edit konten':'Konten baru')+'</h3>'+
         '<button type="button" class="btn btn-secondary btn-sm" data-cms-new>Buat baru</button></div>'+
-      (visual?'<p class="form-hint"><strong>MODE SIMULASI</strong> — fitur visual/gambar belum memiliki provider AI yang aktif. Jangan promosikan sebagai generator otomatis.</p>':'')+
+      (visual?'<p class="form-hint"><strong>MODE SIMULASI</strong> — layanan AI untuk menghasilkan gambar belum aktif. Jangan promosikan sebagai generator otomatis.</p>':'')+
       '<form id="admin-legacy-cms-form" data-cms-form-table="'+table+
        '" data-cms-form-id="'+h(chosen?.[schema.id]||'')+'">'+
-       '<div class="field"><label for="ngd-legacy-id">'+h(schema.id)+'</label>'+
+       '<div class="field"><label for="ngd-legacy-id">'+'Kode identitas (tetap setelah dibuat)'+'</label>'+
        '<input class="input" id="ngd-legacy-id" name="id" value="'+h(chosen?.[schema.id]||'')+
         '" pattern="[A-Za-z0-9_-]{3,80}" maxlength="80" required '+(chosen?'readonly ':'')+
         (locked?'disabled':'')+'></div>'+
