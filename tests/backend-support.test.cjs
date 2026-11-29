@@ -8,6 +8,8 @@ const backend=fs.readFileSync(path.join(__dirname,'../apps-script/Code.gs'),'utf
 const support=fs.readFileSync(path.join(__dirname,'../apps-script/Support.gs'),'utf8');
 function harness(){
   const ctx=vm.createContext({console:{log(){},error(){},warn(){}}});
+  // Explicit legacy-policy regression; STAGING paywall has separate tests.
+  ctx.PropertiesService={getScriptProperties:()=>({getProperty:k=>k==='NGD_ENVIRONMENT'?'PRODUCTION':null})};
   vm.runInContext(backend,ctx,{timeout:12000});
   vm.runInContext(support,ctx,{timeout:12000});
   // The fixture uses 2026-11-14 for new tickets. Freeze the VM wall clock

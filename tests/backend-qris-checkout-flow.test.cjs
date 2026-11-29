@@ -14,6 +14,8 @@ function setup(){
     aktif:true,harga:'Rp10.000',kredit_diberikan:10,bisa_komisi:true,komisi_persen:10};
   const orders=[],notices=[],audits=[],paid=[];
   const ctx=vm.createContext({console:{error(){},log(){}},Date,Number,JSON});
+  // Explicit legacy-policy regression; STAGING paywall has separate tests.
+  ctx.PropertiesService={getScriptProperties:()=>({getProperty:k=>k==='NGD_ENVIRONMENT'?'PRODUCTION':null})};
   vm.runInContext(code,ctx,{timeout:10000});
   const cfg={payment_gateway_mode:'QRIS_STATIS',kode_unik_min:100,kode_unik_max:999,
     order_expiry_menit:60,followup_member_otomatis:true,notif_admin_wa_aktif:true,

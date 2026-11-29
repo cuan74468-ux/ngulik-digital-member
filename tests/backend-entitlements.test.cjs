@@ -7,6 +7,8 @@ const vm=require('node:vm');
 const src=fs.readFileSync(path.join(__dirname,'../apps-script/Code.gs'),'utf8');
 function fixture(type='LISENSI_SEKALI'){
   const ctx=vm.createContext({console:{log(){},warn(){},error(){}}});
+  // Explicit legacy-policy regression; STAGING paywall has separate tests.
+  ctx.PropertiesService={getScriptProperties:()=>({getProperty:k=>k==='NGD_ENVIRONMENT'?'PRODUCTION':null})};
   vm.runInContext(src,ctx,{timeout:10000});
   const product={product_id:'P-1',nama:'Contoh produk',tipe:type,aktif:true,
     durasi_hari:30,kredit_diberikan:0,bisa_komisi:false};

@@ -14,6 +14,8 @@ function fixture(){
   const rows=[],audits=[];let writes=0;
   const ctx=vm.createContext({console:{log(){},error(){},warn(){}},
     Utilities:{formatDate(){return '2026-11-14';}}});
+  // Explicit legacy-policy regression; STAGING paywall has separate tests.
+  ctx.PropertiesService={getScriptProperties:()=>({getProperty:k=>k==='NGD_ENVIRONMENT'?'PRODUCTION':null})};
   vm.runInContext(code,ctx,{timeout:10000});
   vm.runInContext(content,ctx,{timeout:10000});
   ctx.sha256_=v=>crypto.createHash('sha256').update(String(v)).digest('hex');

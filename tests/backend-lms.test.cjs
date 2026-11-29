@@ -5,6 +5,8 @@ const core=fs.readFileSync(path.join(__dirname,'../apps-script/Code.gs'),'utf8')
 const lms=fs.readFileSync(path.join(__dirname,'../apps-script/LMS.gs'),'utf8');
 function fixture(){
   const ctx=vm.createContext({console:{log(){},error(){},warn(){}}});
+  // Explicit legacy-policy regression; STAGING paywall has separate tests.
+  ctx.PropertiesService={getScriptProperties:()=>({getProperty:k=>k==='NGD_ENVIRONMENT'?'PRODUCTION':null})};
   vm.runInContext(core,ctx,{timeout:10000});
   vm.runInContext(lms,ctx,{timeout:10000});
   const members=[

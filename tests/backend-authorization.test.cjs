@@ -7,6 +7,8 @@ const vm=require('node:vm');
 const src=fs.readFileSync(path.join(__dirname,'../apps-script/Code.gs'),'utf8');
 function fixture(){
   const ctx=vm.createContext({console:{log(){},error(){},warn(){}}});
+  // Explicit legacy-policy regression; STAGING paywall has separate tests.
+  ctx.PropertiesService={getScriptProperties:()=>({getProperty:k=>k==='NGD_ENVIRONMENT'?'PRODUCTION':null})};
   vm.runInContext(src,ctx,{timeout:10000});
   const members=[
     {member_id:'ADMIN',role:'ADMIN',status:'AKTIF',nama:'Administrator',wa:'6281100000000',
