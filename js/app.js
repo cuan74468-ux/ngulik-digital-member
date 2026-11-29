@@ -491,7 +491,9 @@ function viewHomeServices_(){
     }).join('')+'</div>'+
   '</section>';
 }
-const safeBadge=(s)=>'<span class="chip '+(['AKTIF','FULFILLED','PAID','APPROVED'].includes(String(s))?'green':'orange')+'">'+esc(s||'-')+'</span>';
+const adminStatusLabels_=Object.freeze({"AKTIF":"Aktif","NONAKTIF":"Nonaktif","WAITING_LIST":"Daftar tunggu","SUSPENDED":"Ditangguhkan","PENDING":"Menunggu","MENUNGGU_VERIFIKASI":"Menunggu cek pembayaran","EXPIRED":"Kedaluwarsa","PAID":"Pembayaran tercatat","FULFILLED":"Pesanan selesai","APPROVED":"Disetujui","REJECTED":"Ditolak","REFUNDED":"Dana dikembalikan","CANCELLED":"Dibatalkan","DRAFT":"Draf","PUBLISHED":"Terbit","ARCHIVED":"Diarsipkan","OPEN":"Terbuka","IN_PROGRESS":"Sedang ditangani","WAITING_MEMBER":"Menunggu jawaban anggota","RESOLVED":"Selesai","CLOSED":"Ditutup"});
+const adminStatusLabel_=s=>Object.hasOwn(adminStatusLabels_,String(s))?adminStatusLabels_[String(s)]:String(s||'-');
+const safeBadge=(s)=>'<span class="chip '+(['AKTIF','FULFILLED','PAID','APPROVED'].includes(String(s))?'green':'orange')+'">'+esc(isAdmin()?adminStatusLabel_(s):s||'-')+'</span>';
 // Actual wallet history only. Never draw a fabricated "growth" trend.
 function memberTokenTrend_(history,balance){
   const records=(Array.isArray(history)?history:[]).filter(x=>
@@ -1851,30 +1853,30 @@ function viewAdminSettings(){
   const settings=state.adminSettings;
   const groups=[
     ['Identitas dan keanggotaan',[
-      ['nama_brand','Nama brand'],['mode_pendaftaran','Mode pendaftaran'],
-      ['gelombang_aktif','Gelombang aktif'],['kuota_gelombang','Kuota member'],
-      ['trial_hari','Durasi trial (hari)'],['link_classroom','Link Classroom']]],
+      ['nama_brand','Nama merek'],['mode_pendaftaran','Mode pendaftaran'],
+      ['gelombang_aktif','Gelombang aktif'],['kuota_gelombang','Kuota anggota'],
+      ['trial_hari','Masa uji coba (hari)'],['link_classroom','Tautan kelas Google Classroom']]],
     ['Program dan komisi',[
-      ['kredit_awal','Kredit awal'],['kredit_peringatan_persen','Ambang peringatan kredit (%)'],
+      ['kredit_awal','Kredit awal'],['kredit_peringatan_persen','Peringatan sisa kredit (%)'],
       ['komisi_persen','Komisi (%)'],
-      ['masa_tahan_hari','Masa tahan komisi (hari)'],
-      ['min_payout','Minimum pencairan (Rp)']]],
+      ['masa_tahan_hari','Masa tunggu komisi (hari)'],
+      ['min_payout','Pencairan minimum (Rp)']]],
     ['Informasi publik',[
       ['teks_disclosure_affiliate','Keterangan komisi'],
       ['nama_brand','Nama platform'],
       ['tagline_brand','Kalimat pengantar'],
       ['wa_admin','Nomor WA admin'],
-      ['footer_identitas','Identitas footer'],
+      ['footer_identitas','Identitas bagian bawah website'],
       ['footer_aksesibilitas','Bantuan & aksesibilitas']]],
     ['Pembayaran dan komisi — hanya baca',[
       ['payment_gateway_mode','Mode pembayaran'],
       ['qris_atas_nama','Nama penerima QRIS'],
-      ['qris_nmid','ID merchant QRIS'],
+      ['qris_nmid','Nomor identitas merchant QRIS'],
       ['kode_unik_min','Kode unik minimum'],
       ['kode_unik_max','Kode unik maksimum'],
       ['order_expiry_menit','Batas pembayaran (menit)'],
-      ['komisi_starter_nominal','Komisi Starter'],
-      ['min_payout_komisi','Minimum pencairan']]]
+      ['komisi_starter_nominal','Komisi Starter Pack'],
+      ['min_payout_komisi','Pencairan minimum']]]
   ];
   const cell=(key,label)=>{
     const value=settings?.[key];
@@ -1885,9 +1887,9 @@ function viewAdminSettings(){
   };
   // Editorial-only settings form, withheld while STAGING master writes are OFF.
   const editorialFields=[
-    ['nama_brand','Nama brand',100],
+    ['nama_brand','Nama merek',100],
     ['tagline_brand','Judul kecil beranda',150],
-    ['footer_identitas','Identitas footer',250],
+    ['footer_identitas','Identitas bagian bawah website',250],
     ['footer_aksesibilitas','Keterangan bantuan & aksesibilitas',500]
   ];
   const canEditEditorial=isWriteEnabled()&&config.contentEnabled===true&&
@@ -1903,7 +1905,7 @@ function viewAdminSettings(){
       esc(settings[key]??'')+'</textarea></div>').join('')+
     '<button type="submit" class="btn btn-primary" '+(canEditEditorial?'':'disabled')+
       '>Simpan teks publik</button>'+
-    (canEditEditorial?'':'<p class="form-hint">Perubahan belum diaktifkan oleh backend STAGING.</p>')+
+    (canEditEditorial?'':'<p class="form-hint">Perubahan belum diizinkan di lingkungan pengujian.</p>')+
     '</form></section>':'';
   const body=settings?
     groups.map(([heading,fields])=>
@@ -1911,7 +1913,7 @@ function viewAdminSettings(){
       '<div class="grid-3">'+fields.map(([key,label])=>cell(key,label)).join('')+'</div></section>').join(''):
     empty('Pengaturan Belum Tersedia',state.adminSettingsError||
       'Sesi atau koneksi ke backend belum selesai dimuat.');
-  const status='Pengaturan global ditampilkan untuk referensi. Untuk input banner, katalog, dan kelas, gunakan modul Admin terkait. Status izin backend ditampilkan terpisah di bawah.';
+  const status='Pengaturan umum dapat dilihat di sini. Untuk mengubah banner, produk atau kelas, buka menu terkait. Status izin perubahan tersedia di bagian Kondisi Layanan.';
   return '<section class="section-head"><div><p class="eyebrow">ADMIN / PENGATURAN</p>'+
     '<h2>Pengaturan Ngulik Digital</h2><p>Lihat pengaturan layanan yang sedang digunakan.</p></div></section>'+
     '<div class="banner"><div><h3>Pengaturan Layanan</h3><p>'+esc(status)+'</p></div></div>'+
@@ -1935,8 +1937,8 @@ function viewAdminCatalog(){
   const selected=items.find(p=>p.product_id===state.catalogEditId)||null;
   const types=[
     ['LANGGANAN_30H','Langganan 30 hari'],['LISENSI_SEKALI','Lisensi sekali bayar'],
-    ['SEAT_30H','Seat 30 hari'],['TOPUP_TOKEN','Isi Token'],['TOPUP_KREDIT','Top-up kredit'],
-    ['JASA_SEKALI','Jasa (manual)'],['PRODUK_DIGITAL','Produk digital']
+    ['SEAT_30H','Akses akun 30 hari'],['TOPUP_TOKEN','Isi ulang token'],['TOPUP_KREDIT','Isi ulang kredit'],
+    ['JASA_SEKALI','Jasa dengan penanganan admin'],['PRODUK_DIGITAL','Produk digital']
   ];
   const draft=selected||{
     nama:'',deskripsi:'',tipe:'PRODUK_DIGITAL',harga:'',
@@ -1963,7 +1965,7 @@ function viewAdminCatalog(){
       '<div class="catalog-admin-row-info"><h3>'+esc(p.nama)+'</h3>'+
       '<p>'+esc(offerCategoryLabel(p))+' · '+rupiah(p.harga)+' · '+
       (p.aktif?'Tampil di publik':'Disembunyikan')+
-      (supportedSaleTypes.has(p.tipe)?'':' · Checkout belum didukung')+'</p></div>'+
+      (supportedSaleTypes.has(p.tipe)?'':' · Pembelian belum tersedia')+'</p></div>'+
       '<div class="catalog-admin-controls"><button class="btn btn-secondary btn-sm" type="button" '+
       'data-catalog-edit="'+esc(p.product_id)+'">Edit</button>'+
       '<button class="btn btn-secondary btn-sm" type="button" data-catalog-image="'+esc(p.product_id)+'">Foto produk</button>'+
@@ -1975,7 +1977,7 @@ function viewAdminCatalog(){
     '</section>';
   const form='<section class="catalog-admin-editor" aria-label="Editor katalog">'+
     '<div class="catalog-admin-editor-head"><div><p class="card-kicker">EDIT PRODUK</p><h2>'+
-    (selected?'Edit penawaran':'Tambah penawaran')+'</h2>'+
+    (selected?'Ubah produk':'Tambah produk')+'</h2>'+
     '<p class="card-desc">Produk baru disimpan tanpa ditayangkan.</p></div>'+
     (selected?'<button type="button" class="btn btn-secondary btn-sm" data-action="catalog-new">Buat baru</button>':'')+'</div>'+
     '<form id="admin-catalog-form" class="catalog-admin-form" data-product-id="'+esc(selected?.product_id||'')+'">'+
@@ -1986,10 +1988,10 @@ function viewAdminCatalog(){
     types.map(x=>'<option value="'+x[0]+'" '+(draft.tipe===x[0]?'selected':'')+'>'+x[1]+'</option>').join('')+
     '</select></div>'+
     input('urut','Urutan tampilan','number',0)+
-    input('kredit_diberikan','Kredit diberikan','number',0)+
-    input('durasi_hari','Durasi hari (0 atau 30)','number',0)+
+    input('kredit_diberikan','Jumlah kredit yang diterima','number',0)+
+    input('durasi_hari','Masa akses (0 atau 30 hari)','number',0)+
     '<div class="field"><label for="cat-komisi">Komisi (%) — kosongkan untuk standar</label>'+
-    '<input class="input" id="cat-komisi" name="komisi_persen" type="number" min="0" max="50" step="1" placeholder="Default" value="'+
+    '<input class="input" id="cat-komisi" name="komisi_persen" type="number" min="0" max="50" step="1" placeholder="Standar" value="'+
     esc(draft.komisi_persen??'')+'"></div>'+
     '<div class="field"><label for="cat-sumber">Asal produk</label>'+
     '<input class="input" id="cat-sumber" name="sumber_produk" maxlength="60" required '+
@@ -1998,10 +2000,10 @@ function viewAdminCatalog(){
     '<textarea class="input" id="cat-deskripsi" name="deskripsi" maxlength="350" minlength="10" rows="4" required>'+
     esc(draft.deskripsi)+'</textarea></div>'+
     '<div class="catalog-checks">'+bool('perlu_approval_admin','Memerlukan persetujuan admin')+
-    bool('bisa_komisi','Memenuhi syarat komisi')+'</div>'+
+    bool('bisa_komisi','Produk dapat menghasilkan komisi')+'</div>'+
     '<div class="catalog-admin-form-actions">'+
     '<button class="btn btn-primary" type="submit" '+(!canWrite?'disabled title="Pengelolaan katalog belum diaktifkan"':'')+'>'+
-    (selected?'Simpan perubahan':'Buat produk (nonaktif)')+' '+icon('arrow')+'</button>'+
+    (selected?'Simpan perubahan':'Simpan produk tanpa ditayangkan')+' '+icon('arrow')+'</button>'+
     (!canWrite?'<span class="form-hint">Penyuntingan produk belum dapat dilakukan saat ini.</span>':'')+
     '</div></form></section>';
   return intro+'<div class="catalog-admin-layout"><div>'+entries+'</div>'+form+'</div>';
@@ -2224,22 +2226,22 @@ function viewMembers(waiting=false){
   if(!isAdmin())return needLogin('data member admin');
   if(waiting){
     const rows=state.waitlist||[];
-    return title('Daftar Tunggu','ADMIN MEMBER','Pendaftar yang belum mendapat akses.')+
+    return title('Daftar Tunggu','PENDAFTARAN','Pendaftar yang belum mendapat akses.')+
       (rows.length?'<div class="table-wrap"><table class="table"><thead><tr><th>Posisi</th><th>Nama & usaha</th><th>Tanggal</th></tr></thead><tbody>'+
       rows.map((m,i)=>'<tr><td>'+esc(m.posisi||i+1)+'</td><td>'+esc(m.nama)+'<span class="sub">'+esc(m.nama_usaha)+'</span></td><td>'+friendlyDate(m.joined_at)+'</td></tr>').join('')+
       '</tbody></table></div>':empty('Antrean kosong','Belum ada pendaftar menunggu.'));
   }
   const results=state.memberSearch,rows=results?.items||[];
-  return title('Cari Pelanggan','MEMBER 360°','Cari berdasarkan nama, WhatsApp, atau produk.')+
+  return title('Cari anggota','DATA ANGGOTA','Cari berdasarkan nama, WhatsApp, atau produk.')+
     '<form id="member-search-form" class="surface"><div class="support-search-grid member-search-grid">'+
     '<div class="field"><label for="member-search-text">Kata kunci</label><input id="member-search-text" class="input" name="query" maxlength="100" placeholder="Nama, WA, atau ID"></div>'+
     '<div class="field"><label for="member-search-product">Produk</label><select id="member-search-product" class="input" name="product_id"><option value="">Semua produk</option>'+
       state.catalog.map(p=>'<option value="'+esc(p.product_id)+'">'+esc(p.nama)+'</option>').join('')+'</select></div>'+
-    '<div class="field"><label for="member-search-status">Status akun</label><select id="member-search-status" class="input" name="status"><option value="">Semua</option><option value="AKTIF">Aktif</option><option value="WAITING_LIST">Waiting list</option><option value="SUSPENDED">Ditangguhkan</option></select></div>'+
+    '<div class="field"><label for="member-search-status">Status akun</label><select id="member-search-status" class="input" name="status"><option value="">Semua</option><option value="AKTIF">Aktif</option><option value="WAITING_LIST">Daftar tunggu</option><option value="SUSPENDED">Ditangguhkan</option></select></div>'+
     '<div class="field"><label for="member-access-status">Status layanan</label><select id="member-access-status" class="input" name="akses_status"><option value="">Semua status akses</option>'+
     '<option value="AKTIF">Aktif</option><option value="BERAKHIR">Berakhir</option><option value="MENUNGGU_AKTIVASI">Menunggu aktivasi</option><option value="MENUNGGU_PEMENUHAN">Menunggu pemenuhan</option><option value="PERLU_REKONSILIASI">Perlu rekonsiliasi</option><option value="KREDIT_TERCATAT">Kredit tercatat</option><option value="TERVERIFIKASI">Terverifikasi</option></select></div>'+
     '<button class="btn btn-primary" type="submit">Cari member '+icon('arrow')+'</button></div></form>'+
-    '<div class="section-gap">'+title('Hasil pencarian','PROFIL MEMBER',
+    '<div class="section-gap">'+title('Hasil pencarian','PROFIL ANGGOTA',
       results?'Menampilkan hingga 50 hasil dari '+results.total+' kecocokan.':'Masukkan kata kunci minimal dua karakter atau gunakan filter.')+
     (rows.length?'<div class="stack">'+rows.map(m=>'<article class="surface support-member-row">'+
       '<div><h3>'+esc(m.nama)+'</h3><p class="card-desc">'+esc(m.nama_usaha||'-')+' · '+esc(m.member_id)+' · WA •••'+esc(m.wa_akhir)+'</p>'+
@@ -2422,15 +2424,15 @@ function viewReleases(){
       '<div class="field"><label for="release-version">Versi baru</label><input class="input" name="versi" id="release-version" placeholder="1.2.1" pattern="v?[0-9]+\\.[0-9]+(\\.[0-9]+)?" required></div></div>'+
       '<div class="field"><label for="release-title">Judul rilis</label><input id="release-title" class="input" name="judul" required minlength="8" maxlength="120"></div>'+
       '<div class="field"><label for="release-summary">Rincian perubahan</label><textarea id="release-summary" class="input" name="ringkasan" required minlength="20" maxlength="1500" rows="4"></textarea></div>'+
-      '<div class="field"><label for="release-type">Jenis pembaruan</label><select id="release-type" class="input" name="tipe_rilis"><option>PATCH</option><option>MINOR</option><option>MAJOR</option><option>NOTICE</option></select></div>'+
+      '<div class="field"><label for="release-type">Jenis pembaruan</label><select id="release-type" class="input" name="tipe_rilis"><option value="PATCH">Perbaikan kecil</option><option value="MINOR">Penambahan fitur</option><option value="MAJOR">Perubahan besar</option><option value="NOTICE">Pengumuman</option></select></div>'+
       '<button class="btn btn-primary" type="submit" '+(!supportWriteEnabled()?'disabled':'')+'>Simpan draft rilis</button></form>'+
       '<div class="divider"></div><p class="card-kicker">PENGGUNA TERDAMPAK</p>'+
       '<p class="card-desc">Periksa pelanggan terdampak sebelum menerbitkan perubahan.</p>'+
       '<button type="button" class="btn btn-secondary" data-impact-action="check" '+(!isConnected()?'disabled title="Fitur ini belum tersedia"':'')+'>Cek pelanggan terdampak</button>'+
       '<div id="release-impact-slot" style="margin-top:16px" aria-live="polite"></div>'+
       '<p class="form-hint">Draf baru terlihat setelah diterbitkan. Aplikasi terpasang tidak otomatis diperbarui.</p></section>':'')+
-    '<div class="section-gap">'+title('Daftar versi','CHANGELOG','')+
-    (data.length?'<div class="stack">'+data.map(item=>'<article class="surface support-release"><div class="support-ticket-head"><span class="chip">'+esc(item.tipe_rilis)+'</span>'+safeBadge(item.status)+'</div>'+
+    '<div class="section-gap">'+title('Daftar versi','RIWAYAT PERUBAHAN','')+
+    (data.length?'<div class="stack">'+data.map(item=>'<article class="surface support-release"><div class="support-ticket-head"><span class="chip">'+esc(isAdmin()?({PATCH:'Perbaikan kecil',MINOR:'Penambahan fitur',MAJOR:'Perubahan besar',NOTICE:'Pengumuman'})[item.tipe_rilis]||item.tipe_rilis:item.tipe_rilis)+'</span>'+safeBadge(item.status)+'</div>'+
       '<h3>'+esc(item.judul)+' <span class="muted">'+esc(item.versi)+'</span></h3>'+
       '<p class="card-desc">'+esc(item.ringkasan)+'</p><p class="tiny muted">'+esc(item.product_id)+' · '+friendlyDate(item.published_at||item.created_at)+'</p>'+
       (isAdmin()&&item.status==='DRAFT'?'<button class="btn btn-secondary btn-sm" data-publish-release="'+esc(item.release_id)+'" '+(!supportWriteEnabled()?'disabled':'')+'>Publikasikan rilis</button>':'')+

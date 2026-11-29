@@ -23,7 +23,7 @@ test('CMS published banner is scoped to catalog and can be configured by admin',
   assert.match(app,/catalogBanner\(state\.siteContent\)/);
   assert.match(cms,/function catalogBanner\(contents\)/);
   assert.match(cms,/published\(contents,'HERO',target\)/);
-  assert.match(cms,/\['HERO','catalog','Banner promosi marketplace publik'\]/);
+  assert.match(cms,/\['HERO','catalog','Banner promosi katalog publik'\]/);
   assert.match(cms,/mediaPath\(x\.image_path\)/);
 });
 test('public marketplace search, category, sorting and reset are actually wired',()=>{

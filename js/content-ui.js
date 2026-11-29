@@ -177,7 +177,7 @@
         (item.description?'<p>'+h(item.description)+'</p>':'')+'</div>':'')+
       '</section>';
   }
-  const names={HERO:'Banner hero',FEATURE_ICON:'Ikon fitur',PRODUCT_IMAGE:'Gambar produk',
+  const names={HERO:'Banner utama',FEATURE_ICON:'Ikon fitur',PRODUCT_IMAGE:'Gambar produk',
     PAGE_COVER:'Sampul halaman',NAV_ICON:'Ikon navigasi',BRAND_LOGO:'Logo',
     PROMO:'Promosi',ANNOUNCEMENT:'Pengumuman',
     HIGHLIGHT_PILL:'Poin keunggulan',USECASE_CARD:'Kartu kegunaan',
@@ -188,11 +188,11 @@
     AUTH_COPY:'Teks masuk / daftar',AUTH_FIELD:'Label formulir',
     CHECKOUT_GUIDE:'Panduan pembayaran',CHECKOUT_STEP:'Langkah QRIS',
     WA_TEMPLATE:'Pesan WhatsApp',MEMBER_COPY:'Sapaan member',MEMBER_CARD:'Menu member',
-    PORTAL_NOTICE:'Disclaimer portal',AFFILIATE_INFO:'Informasi ajak teman',
-     HERO_ACTION:'Tombol beranda',SECTION_HEADER:'Judul seksi',FEATURE_ITEM:'Rincian paket',
-     CHECKOUT_COPY:'Instruksi QRIS',MEMBER_GREETING:'Sapaan member',DISCLAIMER:'Disclaimer resmi',PAGE_COPY:'Narasi halaman',FAQ_ITEM:'Pertanyaan & jawaban',PORTFOLIO_IMAGE:'Portofolio foto',PORTFOLIO_VIDEO:'Portofolio video'};
+    PORTAL_NOTICE:'Catatan portal',AFFILIATE_INFO:'Informasi ajak teman',
+     HERO_ACTION:'Tombol beranda',SECTION_HEADER:'Judul bagian',FEATURE_ITEM:'Rincian paket',
+     CHECKOUT_COPY:'Instruksi QRIS',MEMBER_GREETING:'Sapaan member',DISCLAIMER:'Ketentuan resmi',PAGE_COPY:'Narasi halaman',FAQ_ITEM:'Pertanyaan & jawaban',PORTFOLIO_IMAGE:'Portofolio foto',PORTFOLIO_VIDEO:'Portofolio video'};
   const places=[
-    ['HERO','home','Beranda publik'],['HERO','catalog','Banner promosi marketplace publik'],['HERO','member_home','Beranda member'],
+    ['HERO','home','Beranda publik'],['HERO','catalog','Banner promosi katalog publik'],['HERO','member_home','Beranda member'],
     ...['belajar','aplikasi','ai','jasa','katalog','affiliate','dukungan','login']
       .map(x=>['FEATURE_ICON',x,'Ikon fitur '+x]),
     ...routes.map(x=>['NAV_ICON',x,'Navigasi '+x]),
@@ -208,6 +208,9 @@
   ];
   const verifiedMedia=[['E-Katalog Bakso Len 1 — contoh aplikasi','https://cuan74468-ux.github.io/assets/bakso-len/ekatalog-app-preview.webp','PORTFOLIO_IMAGE'],['POS Bakso Len Lite — pratinjau','https://cuan74468-ux.github.io/assets/proyek-pos-sederhana.jpg','PORTFOLIO_IMAGE'],['Foto produk AI — contoh karya madu','https://cuan74468-ux.github.io/assets/uploads/5c62ad9ec6ea42f1a36e3cd9b8a33556.png','PORTFOLIO_IMAGE'],['Video promosi Bakso Len — sampul','https://cuan74468-ux.github.io/assets/bakso-len/Bakso-Len-Promo-Cover.jpg','PORTFOLIO_IMAGE'],['Dapur Vibe Coder — sampul buku','https://cuan74468-ux.github.io/buku-pintar-vibe-coder/Dapur_Vibe_Coder_Mockup.jpg','PORTFOLIO_IMAGE']];
   const verifiedAsset=path=>verifiedMedia.some(p=>p[1]===path);
+  const cmsStatusLabels={PUBLISHED:'Terbit',DRAFT:'Draf',ARCHIVED:'Diarsipkan'};
+  const pageLabels={home:'Beranda publik',catalog:'Katalog publik',member_home:'Beranda anggota',member_portal:'Ruang belajar anggota',member_affiliate:'Program komisi anggota',brand:'Identitas merek',beranda:'Beranda',katalog:'Katalog',jasa:'Jasa',dukungan:'Bantuan',ai:'Studio AI',belajar:'Kelas belajar',affiliate:'Program komisi',auth:'Masuk dan daftar',login:'Masuk',daftar:'Daftar',masuk:'Masuk',checkout:'Pembayaran',akun:'Akun',member:'Anggota',portal:'Portal belajar','portal-belajar':'Portal belajar','ajak-teman':'Program komisi',aplikasi:'Aplikasi'};
+  const pageLabel=p=>Object.hasOwn(pageLabels,p)?pageLabels[p]:p;
   function admin(ctx){
     if(!ctx.authorized)return '<div class="empty"><h3>Khusus Admin</h3></div>';
     const rows=Array.isArray(ctx.items)?ctx.items:[];
@@ -282,7 +285,7 @@
       '<input class="input" id="content-cta" name="cta_label" maxlength="48" value="'+h(draft.cta_label||'')+'"></div>'+
       '<div class="field"><label for="content-route">Halaman tujuan</label>'+
       '<select class="input" id="content-route" name="cta_route"><option value="">Tanpa tombol</option>'+
-      routes.map(k=>'<option value="'+k+'" '+(String(draft.cta_route||'').replace(/^#/,'')===k?'selected':'')+'>'+k+'</option>').join('')+
+      routes.map(k=>'<option value="'+k+'" '+(String(draft.cta_route||'').replace(/^#/,'')===k?'selected':'')+'>'+pageLabel(k)+'</option>').join('')+
       '</select></div></div>'+
       '<div class="grid-2"><div class="field"><label for="content-order">Urutan</label>'+
       '<input class="input" type="number" min="1" max="10000" step="1" name="sort_order" id="content-order" required value="'+h(draft.sort_order??1)+'"></div>'+
@@ -309,17 +312,17 @@
       (locked?'<p class="form-hint">Mode baca-saja. Penyimpanan memerlukan STAGING terverifikasi dan izin mutasi backend; tidak ada perubahan yang dikirim.</p>':'')+
       '</form></section>';
     const placements=[...new Set(rows.map(x=>String(x.placement||'')).filter(Boolean))].sort();
-    const filters='<div class="surface"><label for="cms-search">Cari konten</label><input id="cms-search" class="input" type="search" placeholder="Cari judul, teks atau ID…" autocomplete="off"><div class="grid-2"><div class="field"><label for="cms-place">Lokasi tayang</label><select id="cms-place" class="input"><option value="">Semua halaman</option>'+placements.map(p=>'<option value="'+h(p)+'">'+h(p)+'</option>').join('')+'</select></div><div class="field"><label for="cms-status">Status</label><select id="cms-status" class="input"><option value="">Semua status</option><option>PUBLISHED</option><option>DRAFT</option><option>ARCHIVED</option></select></div></div><small id="cms-filter-count" role="status">'+rows.length+' konten</small></div>';
+    const filters='<div class="surface"><label for="cms-search">Cari konten</label><input id="cms-search" class="input" type="search" placeholder="Cari judul, teks atau ID…" autocomplete="off"><div class="grid-2"><div class="field"><label for="cms-place">Lokasi tayang</label><select id="cms-place" class="input"><option value="">Semua halaman</option>'+placements.map(p=>'<option value="'+h(p)+'">'+h(pageLabel(p))+'</option>').join('')+'</select></div><div class="field"><label for="cms-status">Status</label><select id="cms-status" class="input"><option value="">Semua status</option><option value="PUBLISHED">Terbit</option><option value="DRAFT">Draf</option><option value="ARCHIVED">Diarsipkan</option></select></div></div><small id="cms-filter-count" role="status">'+rows.length+' konten</small></div>';
     const rowsHtml='<section class="content-admin-list" aria-label="Daftar konten dan media">'+filters+
       (rows.length?rows.map(x=>{
         const url=x.kind==='PORTFOLIO_VIDEO'?'':mediaPath(x.image_path),status=String(x.status||'DRAFT');
         const action=status==='PUBLISHED'?'DRAFT':status==='ARCHIVED'?'DRAFT':'PUBLISHED';
-        const caption=status==='PUBLISHED'?'Tarik tayang':status==='ARCHIVED'?'Pulihkan draft':'Terbitkan';
+        const caption=status==='PUBLISHED'?'Tarik tayang':status==='ARCHIVED'?'Pulihkan draf':'Terbitkan';
         return '<article class="content-admin-item" data-cms-filter-row data-cms-placement="'+h(x.placement||'')+'" data-cms-status="'+h(status)+'" data-cms-search="'+h([x.content_id,x.title,x.description,x.kind,x.placement].join(' '))+'">'+
           (url?'<img src="'+h(url)+'" alt="'+h(x.title||'')+'" loading="lazy">':'')+
-          '<div class="content-admin-copy"><span class="chip">'+h(names[x.kind]||x.kind)+' · '+h(status)+'</span>'+
+          '<div class="content-admin-copy"><span class="chip">'+h(names[x.kind]||x.kind)+' · '+h(cmsStatusLabels[status]||status)+'</span>'+
           '<strong>'+h(x.title||x.placement||'Belum ada judul')+'</strong>'+
-          '<small>Lokasi: '+h(x.placement)+' · Urutan '+h(x.sort_order||'')+
+          '<small>Lokasi: '+h(pageLabel(x.placement))+' · Urutan '+h(x.sort_order||'')+
           ((x.start_date||x.end_date)?' · '+h(x.start_date||'—')+' s.d. '+h(x.end_date||'—'):'')+'</small>'+
           '<div class="content-admin-actions">'+
           '<button type="button" class="btn btn-secondary btn-sm" data-content-edit="'+h(x.content_id)+'">Edit</button>'+
@@ -328,14 +331,14 @@
           (status!=='ARCHIVED'?'<button type="button" class="btn btn-ghost btn-sm" data-content-id="'+
             h(x.content_id)+'" data-content-status="ARCHIVED" '+(locked?'disabled':'')+'>Arsipkan</button>':'')+
           '</div></div></article>';
-      }).join(''):'<div class="empty"><h3>Belum Ada Gambar</h3><p>Gambar dan banner yang Anda tambah akan muncul di sini.</p></div>')+
+      }).join(''):'<div class="empty"><h3>Belum ada konten</h3><p>Konten yang Anda tambahkan akan muncul di sini.</p></div>')+
       '</section>';
     return '<section class="content-admin-heading"><p class="eyebrow">ADMIN / KONTEN</p>'+
       '<h1>Kelola Konten & Media</h1><p>Atur narasi, gambar, video portofolio, tombol, dan jadwal tayang.</p>'+
       '<span class="chip">'+rows.length+' konten tersimpan</span></section>'+
       '<section class="ngd-cms-campaign-status" aria-label="Status kampanye katalog">'+
         '<div><p class="eyebrow">BANNER KATALOG</p><strong>'+h(coverState)+'</strong>'+
-        '<p>HERO · katalog · maksimal 4 banner aktif; urutan dan jadwal diatur pada form.</p>'+
+        '<p>Maksimal 4 banner katalog dapat tayang. Atur urutan dan jadwal di formulir.</p>'+
         (rows.some(x=>x.kind==='BANNER')?'<small>Ada banner format lama (BANNER) yang tidak lagi didukung sebagai HERO. Anda dapat mengarsipkannya.</small>':'')+
         '</div><button type="button" class="btn btn-primary" data-content-create="catalog" '+(locked?'disabled':'')+'>Buat Banner Katalog</button>'+
       '</section>'+
