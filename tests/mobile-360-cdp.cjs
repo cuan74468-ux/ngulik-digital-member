@@ -224,9 +224,9 @@ async function visit(url,label){
       // Existing CSS and DOM overflow/contrast checks run even in loading state.
       if(v.hero)assert.ok(v.hero!=='rgba(0, 0, 0, 0)','Published CMS hero must be visible');
     }else{
-      assert.equal(v.wallet,'rgb(52, 83, 69)','Member wallet uses the shared accent');
-      assert.equal(v.chart,'rgb(230, 238, 232)','Member chart uses soft accent');
-      assert.equal(v.metric,'rgb(230, 238, 232)','First metric uses soft accent');
+      assert.equal(v.wallet,'rgb(180, 35, 24)','Member wallet uses the shared accent');
+      assert.equal(v.chart,'rgb(255, 240, 184)','Member chart uses soft accent');
+      assert.equal(v.metric,'rgb(255, 240, 184)','First metric uses soft accent');
       assert.equal(v.walletShadow,'none','Member wallet should not use hard shadow');
     }
   }
@@ -315,7 +315,7 @@ async function visit(url,label){
   }
   if(label==='member-home'){
     const walletStyle=await request('Runtime.evaluate',{expression:`(()=>{const labels=[...document.querySelectorAll('.ngdm-wallet-numbers>p:first-child,.ngdm-wallet-hint,.ngdm-wallet-number>span')];const grid=document.querySelector('.ngdm-shortcuts');return {colors:labels.map(e=>getComputedStyle(e).webkitTextFillColor),columns:grid?getComputedStyle(grid).gridTemplateColumns.split(' ').length:0};})()`,returnByValue:true});
-    const wallet=walletStyle.result.value;console.log('NGD_WALLET_TEXT '+JSON.stringify(wallet));assert.ok(wallet.colors.length>=2&&wallet.colors.every(c=>c==='rgb(255, 255, 255)'),'wallet secondary text must be white on dark green');assert.equal(wallet.columns,2,'mobile shortcut grid should be two columns');
+    const wallet=walletStyle.result.value;console.log('NGD_WALLET_TEXT '+JSON.stringify(wallet));assert.ok(wallet.colors.length>=2&&wallet.colors.every(c=>c==='rgb(255, 255, 255)'),'wallet secondary text must be white on deep red');assert.equal(wallet.columns,2,'mobile shortcut grid should be two columns');
     const welcome=await request('Runtime.evaluate',{expression:"(()=>{const quick=document.querySelector('#screen .ngdm-quick');const wallet=document.querySelector('#screen .ngdm-wallet');const choices=[...quick?.querySelectorAll('.ngdm-shortcut')||[]].map(x=>({label:x.querySelector('strong')?.textContent||'',route:x.dataset.route,tool:x.dataset.aiOpen||''}));return {quickBeforeWallet:!!quick&&!!wallet&&quick.compareDocumentPosition(wallet)&Node.DOCUMENT_POSITION_FOLLOWING,choices,summary:document.querySelector('.ngdm-greeting p:last-child')?.textContent||'',width:document.documentElement.scrollWidth};})()",returnByValue:true});
     assert.ok(!welcome.exceptionDetails,'First-run member welcome browser exception');
     const novice=welcome.result.value;
@@ -413,8 +413,8 @@ async function visit(url,label){
     });
     const pcColors=pcTheme.result.value;
     console.log('NGD_V2_DESKTOP_THEME '+JSON.stringify(pcColors));
-    assert.equal(pcColors.wallet,'rgb(52, 83, 69)','PC wallet uses shared accent');
-    assert.equal(pcColors.chart,'rgb(230, 238, 232)','PC wallet chart uses soft accent');
+    assert.equal(pcColors.wallet,'rgb(180, 35, 24)','PC wallet uses shared accent');
+    assert.equal(pcColors.chart,'rgb(255, 240, 184)','PC wallet chart uses soft accent');
     assert.equal(pcColors.lastMetric,'rgb(36, 38, 32)','PC third metric must be ink');
     assert.ok(pcColors.walletWidth>=600,'PC wallet should fill the main content');
     assert.ok(pcColors.documentWidth<=1366,'PC layout overflow');
@@ -433,7 +433,7 @@ async function visit(url,label){
     console.log('NGD_V3_DESKTOP_NAV '+JSON.stringify(brandChrome));
     assert.equal(brandChrome.head,'rgb(255, 255, 255)');
     assert.equal(brandChrome.nav,'rgba(0, 0, 0, 0)');
-    assert.equal(brandChrome.active,'rgb(230, 238, 232)');
+    assert.equal(brandChrome.active,'rgb(255, 240, 184)');
     assert.equal(brandChrome.title,'rgb(36, 38, 32)');
     assert.ok(brandChrome.navWidth>200);
     assert.equal(desktop.width,1366);
