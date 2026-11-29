@@ -113,7 +113,7 @@
           '<div class="ngdl-actions">'+button(hero,'ngdl-btn ngdl-btn-gold')+
             button(second,'ngdl-btn ngdl-btn-ghost')+'</div>'+
         '</div>'+
-        (heroImage?'<img src="'+escape(heroImage)+'" alt="" class="ngd-cms-hero-art" loading="eager" fetchpriority="high" width="1200" height="800">':'')+
+        (heroImage?'<img src="'+escape(heroImage)+'" alt="'+escape(hero.image_path=== 'https://cuan74468-ux.github.io/assets/bakso-len/ekatalog-app-preview.webp'?'Contoh karya: E-Katalog Bakso Len 1':'')+'" class="ngd-cms-hero-art" loading="eager" fetchpriority="high" width="1200" height="800">':'')+
       '</section>'+
       (pills.length?'<div class="ngdl-trust" aria-label="Informasi layanan">'+
         pills.map(x=>'<span>'+escape(x.title||'')+'</span>').join('')+'</div>':'')+

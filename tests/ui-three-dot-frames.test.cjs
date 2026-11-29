@@ -10,7 +10,8 @@ test('three-dot titlebar is scoped to selected frames and Studio editor',()=>{
  assert.match(source,/ns-window-dots/);
  assert.match(studio,/\.ngd-studio \.ns-window-dots i:nth-child\(3\)/);
  assert.match(master,/\.ngd-window-frame>\.ngd-window-titlebar/);
- for(const c of ['#111827','#F676B7','#FFD965','#EAE5FF'])assert.ok(master.includes(c)&&studio.includes(c),c);
+ for(const c of ['#242620','#F676B7','#FFD965','#f1f0eb'])assert.ok(master.includes(c),c);
+ for(const c of ['#111827','#F676B7','#FFD965','#EAE5FF'])assert.ok(studio.includes(c),c);
  assert.doesNotMatch(master,/\.checkout-dialog::before|\.checkout-summary::before/);
  assert.doesNotMatch(master,/\.ngdm-orders,\.ngdm-recent,\.ngdm-owned,\.ngdl-story\)::before/);
  const app=read('js/app.js');

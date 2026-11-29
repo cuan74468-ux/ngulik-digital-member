@@ -22,11 +22,11 @@ test('both existing entrypoints enable master design system last and keep routin
     assert.match(html,/js\/app\.js/);
   }
 });
-test('Doc 06 tokens shared with Studio, 2px borders and crisp shadows',()=>{
-  const tokens=['#FAF9F5','#ECEAE3','#FFFFFF','#111827','#4338CA','#C8F135'];
-  for(const token of tokens){assert.ok(css.includes(token),'master missing '+token);assert.ok(studio.includes(token),'Studio missing '+token)}
-  assert.match(css,/--ngds-line:2px solid #111827/);
-  assert.match(css,/--ngds-shadow:3px 3px 0 #111827/);
+test('shared quiet app tokens and independently preserved Studio tokens',()=>{
+  for(const token of ['#f8f7f4','#f0eee9','#FFFFFF','#242620','#345345','#e6eee8'])assert.ok(css.includes(token),'master missing '+token);
+  for(const token of ['#FAF9F5','#ECEAE3','#FFFFFF','#111827','#4338CA','#C8F135'])assert.ok(studio.includes(token),'Studio missing '+token);
+  assert.match(css,/--ngds-line:1px solid #dedfd8/);
+  assert.match(css,/--ngds-shadow:none/);
   assert.match(css,/body\.ngd-public-app/);
   assert.match(css,/\.ngdm-wallet/);
   assert.match(css,/\.ai-product-card/);

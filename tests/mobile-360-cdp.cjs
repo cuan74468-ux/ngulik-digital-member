@@ -180,15 +180,15 @@ async function visit(url,label){
     const fr=windowFrame.result.value;console.log('NGD_V5_SEMANTIC_FRAME '+label+' '+JSON.stringify(fr));
     assert.ok(fr.panel&&fr.header&&fr.contentVisible,label+' frame content missing');
     assert.equal(fr.dots,3);
-    assert.equal(fr.color,'rgb(234, 229, 255)');
+    assert.equal(fr.color,label==='guest-home'?'rgb(240, 238, 233)':'rgb(241, 240, 235)');
     assert.equal(fr.pink,'rgb(246, 118, 183)');
     assert.equal(fr.yellow,'rgb(255, 217, 101)');
     assert.equal(fr.horizontalFit,true,label+' frame titlebar clips or overflows');
   }
   const shared=await request('Runtime.evaluate',{expression:`(()=>{const b=getComputedStyle(document.body),p=document.querySelector('#screen .admin-operations-intro,#screen .ngdm-wallet,#screen .ngdb-hero,#screen .ngdl-hero');return {role:document.body.dataset.appRole,canvas:b.backgroundColor,ink:b.getPropertyValue('--ngds-ink').trim(),radius:b.getPropertyValue('--ngds-radius').trim(),panel:p?{radius:getComputedStyle(p).borderRadius,border:getComputedStyle(p).borderTopWidth}:null};})()`,returnByValue:true});
   const theme=shared.result.value;console.log('NGD_SHARED_ROLE_THEME '+label+' '+JSON.stringify(theme));
-  assert.equal(theme.canvas,'rgb(250, 249, 245)');assert.equal(theme.ink,'#111827');assert.equal(theme.radius,'12px');
-  if(theme.panel){assert.equal(theme.panel.radius,'12px');assert.equal(theme.panel.border,'2px');}
+  assert.equal(theme.canvas,'rgb(248, 247, 244)');assert.equal(theme.ink,'#242620');assert.equal(theme.radius,'12px');
+  if(theme.panel){assert.equal(theme.panel.radius,'12px');assert.ok(['1px','2px'].includes(theme.panel.border),'panel must retain a visible border');}
   if(label==='guest-home'||label==='member-home'){
     const brand=await request('Runtime.evaluate',{expression:`(()=>{
       const head=document.querySelector('.topbar'),mark=head?.querySelector('.guest-brand-icon');
@@ -201,9 +201,9 @@ async function visit(url,label){
         headerWidth:Math.round(head?.getBoundingClientRect().width||0)};
     })()`,returnByValue:true});
     const h=brand.result.value;console.log('NGD_V3_HEADER '+label+' '+JSON.stringify(h));
-    assert.equal(h.bg,'rgb(17, 24, 39)','header should use ink background');
-    assert.equal(h.title,'rgb(255, 255, 255)','brand title must be white on ink');
-    assert.equal(h.iconBg,'rgb(200, 241, 53)','brand icon should be framed in lime');
+    assert.equal(h.bg,'rgb(255, 255, 255)','header should be white');
+    assert.equal(h.title,'rgb(36, 38, 32)','brand title must be dark on paper');
+    assert.equal(h.iconBg,'rgb(255, 255, 255)','brand icon must use white surface');
     assert.equal(h.logoVisible,true,'original brand image must remain visible');
     assert.ok(h.headerWidth<=360,'mobile header overflow');
   }
@@ -224,10 +224,10 @@ async function visit(url,label){
       // Existing CSS and DOM overflow/contrast checks run even in loading state.
       if(v.hero)assert.ok(v.hero!=='rgba(0, 0, 0, 0)','Published CMS hero must be visible');
     }else{
-      assert.equal(v.wallet,'rgb(67, 56, 202)','Member wallet still pale');
-      assert.equal(v.chart,'rgb(200, 241, 53)','Member chart not acid lime');
-      assert.equal(v.metric,'rgb(200, 241, 53)','First metric not lime');
-      assert.ok(v.walletShadow!=='none','Member wallet hard shadow missing');
+      assert.equal(v.wallet,'rgb(52, 83, 69)','Member wallet uses the shared accent');
+      assert.equal(v.chart,'rgb(230, 238, 232)','Member chart uses soft accent');
+      assert.equal(v.metric,'rgb(230, 238, 232)','First metric uses soft accent');
+      assert.equal(v.walletShadow,'none','Member wallet should not use hard shadow');
     }
   }
   if(['member-ai','member-studio-blocked','guest-premium','admin-premium'].includes(label)){
@@ -315,7 +315,7 @@ async function visit(url,label){
   }
   if(label==='member-home'){
     const walletStyle=await request('Runtime.evaluate',{expression:`(()=>{const labels=[...document.querySelectorAll('.ngdm-wallet-numbers>p:first-child,.ngdm-wallet-hint,.ngdm-wallet-number>span')];const grid=document.querySelector('.ngdm-shortcuts');return {colors:labels.map(e=>getComputedStyle(e).webkitTextFillColor),columns:grid?getComputedStyle(grid).gridTemplateColumns.split(' ').length:0};})()`,returnByValue:true});
-    const wallet=walletStyle.result.value;console.log('NGD_WALLET_TEXT '+JSON.stringify(wallet));assert.ok(wallet.colors.length>=2&&wallet.colors.every(c=>c==='rgb(255, 255, 255)'),'wallet secondary text must be white on indigo');assert.equal(wallet.columns,2,'mobile shortcut grid should be two columns');
+    const wallet=walletStyle.result.value;console.log('NGD_WALLET_TEXT '+JSON.stringify(wallet));assert.ok(wallet.colors.length>=2&&wallet.colors.every(c=>c==='rgb(255, 255, 255)'),'wallet secondary text must be white on dark green');assert.equal(wallet.columns,2,'mobile shortcut grid should be two columns');
     const welcome=await request('Runtime.evaluate',{expression:"(()=>{const quick=document.querySelector('#screen .ngdm-quick');const wallet=document.querySelector('#screen .ngdm-wallet');const choices=[...quick?.querySelectorAll('.ngdm-shortcut')||[]].map(x=>({label:x.querySelector('strong')?.textContent||'',route:x.dataset.route,tool:x.dataset.aiOpen||''}));return {quickBeforeWallet:!!quick&&!!wallet&&quick.compareDocumentPosition(wallet)&Node.DOCUMENT_POSITION_FOLLOWING,choices,summary:document.querySelector('.ngdm-greeting p:last-child')?.textContent||'',width:document.documentElement.scrollWidth};})()",returnByValue:true});
     assert.ok(!welcome.exceptionDetails,'First-run member welcome browser exception');
     const novice=welcome.result.value;
@@ -413,9 +413,9 @@ async function visit(url,label){
     });
     const pcColors=pcTheme.result.value;
     console.log('NGD_V2_DESKTOP_THEME '+JSON.stringify(pcColors));
-    assert.equal(pcColors.wallet,'rgb(67, 56, 202)','PC wallet must use Studio purple');
-    assert.equal(pcColors.chart,'rgb(200, 241, 53)','PC wallet chart must use Studio lime');
-    assert.equal(pcColors.lastMetric,'rgb(17, 24, 39)','PC third metric must be ink');
+    assert.equal(pcColors.wallet,'rgb(52, 83, 69)','PC wallet uses shared accent');
+    assert.equal(pcColors.chart,'rgb(230, 238, 232)','PC wallet chart uses soft accent');
+    assert.equal(pcColors.lastMetric,'rgb(36, 38, 32)','PC third metric must be ink');
     assert.ok(pcColors.walletWidth>=600,'PC wallet should fill the main content');
     assert.ok(pcColors.documentWidth<=1366,'PC layout overflow');
     const shellChrome=await request('Runtime.evaluate',{expression:`(()=>{
@@ -431,10 +431,10 @@ async function visit(url,label){
     })()`,returnByValue:true});
     const brandChrome=shellChrome.result.value;
     console.log('NGD_V3_DESKTOP_NAV '+JSON.stringify(brandChrome));
-    assert.equal(brandChrome.head,'rgb(17, 24, 39)');
-    assert.equal(brandChrome.nav,'rgb(17, 24, 39)');
-    assert.equal(brandChrome.active,'rgb(200, 241, 53)');
-    assert.equal(brandChrome.title,'rgb(255, 255, 255)');
+    assert.equal(brandChrome.head,'rgb(255, 255, 255)');
+    assert.equal(brandChrome.nav,'rgba(0, 0, 0, 0)');
+    assert.equal(brandChrome.active,'rgb(230, 238, 232)');
+    assert.equal(brandChrome.title,'rgb(36, 38, 32)');
     assert.ok(brandChrome.navWidth>200);
     assert.equal(desktop.width,1366);
     assert.ok(desktop.scrollWidth<=1366,'desktop horizontal overflow '+desktop.scrollWidth);
