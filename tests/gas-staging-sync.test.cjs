@@ -241,11 +241,19 @@ test('Owner UAT candidate requires fresh approval against exact attested v37',()
 
 test('CMS candidate cannot reuse Owner UAT approval and binds rollback to v38',()=>{
  const q=p.policy, prior=q.ownerUatRelease;
- a.equal(q.approval.status,'PENDING');
+ a.ok(['PENDING','APPROVED'].includes(q.approval.status));
  a.equal(q.approval.baselineVersion,38);
  a.equal(q.approval.baselineDigest,prior.approval.candidateDigest);
- a.equal(q.approval.candidateDigest,null);
- const r={baselineDigest:q.approval.baselineDigest,candidateDigest:'f'.repeat(64),after:new Map([['ngdDailyExecutiveReportTask','DailyExecutiveReport.js']])};
- a.throws(()=>p.authorize(r,38,q),/PENDING/);
+ const digest='6a5a4c37cb2cfc5806137558be611d63d7a61b65e3559439ba3a0b94cbd32470';
+ const r={baselineDigest:q.approval.baselineDigest,candidateDigest:digest,after:new Map([['ngdDailyExecutiveReportTask','DailyExecutiveReport.js']])};
+ a.throws(()=>p.authorize(r,38,{...q,approval:{...q.approval,status:'PENDING'}}),/PENDING/);
  a.throws(()=>p.authorize(r,38,{...q,approval:prior.approval}),/MISMATCH/);
+ if(q.approval.status==='APPROVED'){
+  a.equal(q.approval.candidateDigest,digest);
+  a.doesNotThrow(()=>p.authorize(r,38,q));
+  a.throws(()=>p.authorize({...r,candidateDigest:'f'.repeat(64)},38,q),/MISMATCH/);
+ }else{
+  a.equal(q.approval.candidateDigest,null);
+  a.throws(()=>p.authorize(r,38,q),/PENDING/);
+ }
 });
