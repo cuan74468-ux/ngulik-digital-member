@@ -545,6 +545,25 @@ async function visit(url,label){
       const activation=await evaluate(`(()=>({route:location.hash,activation:!!document.querySelector('#activation-title'),modal:!!document.querySelector('.checkout-backdrop'),token:document.querySelector('#header-token').hidden,width:document.documentElement.scrollWidth}))()`);
       assert.ok(activation.activation&&!activation.modal&&activation.token&&activation.width<=width,JSON.stringify(activation));
       assert.equal(activation.route,'#beranda');
+      if(width===360){
+        const dock=await evaluate(`(()=>{const el=document.querySelector('#member-mobile-nav'),buttons=[...el.querySelectorAll('button')];return {count:buttons.length,rows:new Set(buttons.map(b=>Math.round(b.getBoundingClientRect().top))).size,height:el.getBoundingClientRect().height,more:!!el.querySelector('#member-more-toggle')};})()`);
+        assert.equal(dock.count,5);assert.equal(dock.rows,1);assert.ok(dock.height<=90);assert.equal(dock.more,true);
+        await evaluate("document.querySelector('#member-more-toggle').click();true");
+        await pause(100);
+        assert.equal(await evaluate("!document.querySelector('#top-nav-drawer').hidden"),true);
+        assert.equal(await evaluate("Array.from(document.querySelectorAll('#top-nav-drawer [data-locked-member-feature]')).filter(x=>x.getBoundingClientRect().height>0).length"),3);
+        await evaluate("document.querySelector('#top-nav-drawer [data-locked-member-feature=ai]').click();true");
+        await pause(200);
+        assert.equal(await evaluate("!!document.querySelector('#activation-title')"),true);
+        await evaluate("document.querySelector('#member-more-toggle').click();true");
+        await evaluate("document.querySelector('#top-nav-drawer [data-route=dukungan]').click();true");
+        await pause(300);
+        assert.equal(await evaluate("location.hash"),'#dukungan');
+        const help=await evaluate(`(()=>({button:getComputedStyle(document.querySelector('.ngdb-button')).display,steps:getComputedStyle(document.querySelector('.ngdb-process-steps')).display,width:document.documentElement.scrollWidth}))()`);
+        assert.ok(['flex','inline-flex','grid','inline-grid'].includes(help.button),JSON.stringify(help));assert.equal(help.steps,'grid');assert.ok(help.width<=width);
+        await evaluate("document.querySelector('#member-mobile-nav [data-route=beranda]').click();true");
+        await pause(300);
+      }
       const shot=await request('Page.captureScreenshot',{format:'png',captureBeyondViewport:false,fromSurface:true});
       writeFileSync('mobile-qa-artifacts/unpaid-activation-'+width+'.png',Buffer.from(shot.data,'base64'));
       await evaluate("document.querySelector('#screen [data-route=katalog]').click();true");

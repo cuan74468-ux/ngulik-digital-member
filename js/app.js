@@ -311,6 +311,7 @@ const stagingPaywallLocked_ = ()=>stagingPaywall_()&&logged()&&!isAdmin()&&state
 const paywallBrowseRoutes_=new Set(['katalog','detail-produk','jasa','dukungan']);
 const paywallSafeRoutes_=new Set(['beranda','checkout','pesanan','akun',...paywallBrowseRoutes_]);
 const paywallNavRoutes_=['beranda','katalog','jasa','dukungan','pesanan','akun'];
+const paywallDockRoutes_=['beranda','katalog','jasa','pesanan'];
 function paywallRoute_(route){
   if(!stagingPaywallLocked_())return route;
   if(route==='checkout'){
@@ -373,10 +374,10 @@ function renderNav(){
     drawer.innerHTML='<div class="top-nav-drawer-inner">'+
       '<p class="top-nav-drawer-label">'+(isAdmin()?'OPERASIONAL':logged()?'RUANG MEMBER':'JELAJAH')+'</p>'+
       '<nav aria-label="Navigasi utama">'+(isAdmin()?adminMenuMarkup_():routes.map(route=>
-        '<button type="button" data-route="'+route+'"'+
+        '<button type="button"'+(stagingPaywallLocked_()&&route==='jasa'?' class="dock-primary"':'')+' data-route="'+route+'"'+
         (route===state.route?' aria-current="page"':'')+'>'+
         (stagingPaywallLocked_()&&route==='beranda'?'Aktivasi':names[route]||screens[route][0])+icon('arrow')+'</button>').join(''))+
-      '</nav>'+(logged()?'<button type="button" class="top-nav-drawer-signout" data-action="logout">Keluar</button>':
+      '</nav>'+(stagingPaywallLocked_()?'<p class="top-nav-drawer-label">FASILITAS SETELAH AKTIVASI</p><nav aria-label="Fasilitas member terkunci">'+[['ai','Studio AI'],['belajar','Kelas belajar'],['affiliate','Program Komisi']].map(([route,label])=>'<button type="button" data-locked-member-feature="'+route+'" data-route="beranda">'+esc(label)+' · Terkunci</button>').join('')+'</nav>':'')+(logged()?'<button type="button" class="top-nav-drawer-signout" data-action="logout">Keluar</button>':
       '<button type="button" class="top-nav-drawer-signout" data-route="login">Masuk / Daftar Member</button>')+
       '</div>';
   }
@@ -425,16 +426,16 @@ function renderNav(){
     const active=logged()&&!isAdmin();
     memberDock.hidden=!active;
     memberDock.innerHTML=active?
-      (stagingPaywallLocked_()?paywallNavRoutes_:memberDockRoutes).map(route=>
+      (stagingPaywallLocked_()?paywallDockRoutes_:memberDockRoutes).map(route=>
         '<button type="button" class="ngdm-dock-button" data-route="'+route+'" '+
         (state.route===route||route==='ai'&&state.route==='ai-tool'?
           'aria-current="page"':'')+'>'+
         icon(screens[route][1])+'<span>'+esc(route==='beranda'?(stagingPaywallLocked_()?'Aktivasi':'Dashboard'):route==='ai'?'Studio AI':screens[route][0])+'</span></button>'
-      ) .join('')+(stagingPaywallLocked_()?'':
+      ) .join('')+(
       '<button type="button" id="member-more-toggle" class="ngdm-dock-button" '+
         'aria-controls="top-nav-drawer" aria-expanded="'+
         String(drawer&&!drawer.hidden)+'" '+
-        (memberExtraRoutes.includes(state.route)?'aria-current="page"':'')+'>'+
+        ((stagingPaywallLocked_()?['dukungan','akun']:memberExtraRoutes).includes(state.route)?'aria-current="page"':'')+'>'+
         icon('grid')+'<span>Lainnya</span></button>'):'';
   }
 }
@@ -2792,6 +2793,8 @@ function render(){
   document.body?.classList?.toggle('member-experience',!isAdmin());
   document.body?.setAttribute?.('data-member-route',state.route);
   document.body?.setAttribute?.('data-app-role',isAdmin()?'admin':logged()?'member':'guest');
+  document.body?.setAttribute?.('data-membership-locked',String(stagingPaywallLocked_()));
+  document.body?.classList?.toggle('ngd-browse',!logged()||stagingPaywallLocked_());
   renderNav();
   by('notice-slot').innerHTML=notice();
   const routes={
