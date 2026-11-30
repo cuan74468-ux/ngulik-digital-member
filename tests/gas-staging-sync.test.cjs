@@ -276,3 +276,23 @@ test('final credit and portfolio package requires independent approval against e
   a.equal(q.approval.sideEffectsReviewed,false);
  }
 });
+
+
+test('post-deploy runtime polling permits only known previous revision and bounded retries',async()=>{
+ const flags='[false,true,true,true,false]';let reads=0,sleeps=0;
+ await runner.waitForPublishedRuntime(()=>40,40,async()=>{
+  if(++reads<3)throw Error('STAGING_KNOWN_PREVIOUS_REVISION_VISIBLE');return flags;
+ },flags,async ms=>{a.equal(ms,5000);sleeps++;});
+ a.equal(reads,3);a.equal(sleeps,2);
+ reads=0;sleeps=0;
+ await a.rejects(runner.waitForPublishedRuntime(()=>40,40,async()=>{reads++;throw Error('STAGING_KNOWN_PREVIOUS_REVISION_VISIBLE');},flags,async()=>{sleeps++;}),/STAGING_RUNTIME_PROPAGATION_TIMEOUT/);
+ a.equal(reads,6);a.equal(sleeps,5);
+ for(const reason of ['STAGING_SOURCE_REVISION_UNVERIFIED','STAGING_FINANCE_OR_FLAGS_UNSAFE','STAGING_IDENTITY_UNVERIFIED','STAGING_HTTP_UNVERIFIED']){
+  reads=0;
+  await a.rejects(runner.waitForPublishedRuntime(()=>40,40,async()=>{reads++;throw Error(reason);},flags,async()=>a.fail('unsafe retry')),new RegExp(reason));a.equal(reads,1);
+ }
+ await a.rejects(runner.waitForPublishedRuntime(()=>40,40,async()=> '[true,true,true,true,false]',flags,async()=>a.fail('unsafe retry')),/STAGING_FLAGS_CHANGED/);
+ await a.rejects(runner.waitForPublishedRuntime(()=>41,40,async()=>a.fail('unrelated deployment'),flags),/LIVE_VERSION_MISMATCH/);
+ let versionReads=0;
+ await a.rejects(runner.waitForPublishedRuntime(()=>++versionReads===1?40:41,40,async()=>flags,flags),/LIVE_VERSION_MISMATCH/);
+});
