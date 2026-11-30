@@ -245,7 +245,8 @@
     if(!allowedPlaces.some(p=>p[0]===draft.kind&&p[1]===draft.placement))
       allowedPlaces.push([draft.kind,draft.placement,draft.placement]);
     const locked=ctx.enabled!==true;
-    const editLocked=locked||legacy||['PUBLISHED','ARCHIVED'].includes(selected?.status);
+    const liveReplace=ctx.liveReplaceEnabled===true&&selected?.status==='PUBLISHED';
+    const editLocked=locked||legacy||selected?.status==='ARCHIVED'||(selected?.status==='PUBLISHED'&&!liveReplace);
     const uploaded=(Array.isArray(ctx.mediaFiles)?ctx.mediaFiles:[]).filter(x=>/^assets\/media\/cms\/[a-f0-9]{64}\.(?:jpg|png|webp|mp4|webm)$/.test(String(x.path||'')));
     for(const asset of uploaded)if(mediaPath(asset.path)&&!presets.some(p=>p[1]===asset.path))presets.push(['Unggahan '+asset.path.split('/').pop().slice(0,10),asset.path,'PORTFOLIO_IMAGE']);
     const videos=[...new Set([verifiedVideo,...rows.filter(x=>x.kind==='PORTFOLIO_VIDEO'&&x.status!=='ARCHIVED').map(x=>x.image_path),...uploaded.map(x=>x.path)])].filter(videoPath);
@@ -279,7 +280,7 @@
       '<input class="input" id="content-image" name="image_path" maxlength="45000" placeholder="assets/media/nama-file.webp" value="'+h(draft.image_path||'')+'">'+
       '<p class="form-hint">Pilih aset atau masukkan alamat file. Video menggunakan MP4/WebM milik studio yang sudah dipublikasikan. File privat tidak dibuka otomatis.</p></div></details>'+
       '<div class="ngd-cms-art-presets" aria-label="Pilihan artwork siap pakai">'+
-        '<strong>Bank aset publik studio & media CMS</strong>'+
+        '<strong>Pilih foto dari pustaka media</strong>'+
         '<div class="ngd-cms-art-grid">'+presets.map(p=>
           '<button type="button" class="ngd-cms-preset" data-content-asset="'+h(p[1])+'" '+
             (editLocked?'disabled':'')+'><img src="'+h(mediaPath(p[1]))+
@@ -306,7 +307,7 @@
       '<div class="field"><label for="content-end">Akhir tayang</label>'+
       '<input class="input" type="date" name="end_date" id="content-end" value="'+h(draft.end_date||'')+'"></div>'+
       '<div class="ngd-cms-live-preview" aria-label="Pratinjau artwork sebelum terbit">'+
-        '<strong>Pratinjau banner: desktop dan HP</strong>'+
+        '<strong>Periksa tampilan sebelum menyimpan</strong>'+
         '<div class="ngd-cms-preview-grid">'+['desktop','mobile'].map(device=>
           '<figure class="ngd-cms-preview-'+device+'">'+
             '<div class="ngd-cms-preview-image"><img data-content-preview-image src="'+
@@ -318,13 +319,13 @@
         '<div><video data-content-preview-video controls playsinline preload="none" style="max-width:100%;max-height:320px" '+(draft.kind==='PORTFOLIO_VIDEO'&&videoPath(draft.image_path)?'src="'+h(videoPath(draft.image_path))+'"':'hidden')+'></video></div>'+
         '<p class="form-hint">Desktop dan HP menggunakan latar penuh untuk banner. Pratinjau ini bukan simulasi semua halaman. Periksa subjek, kontras, panjang judul, dan tombol sebelum terbit. Jangan menerbitkan gambar yang belum teruji.</p>'+
       '</div>'+
-      (selected?.status==='PUBLISHED'?'<p class="ngd-cms-published-warning">Konten sedang tayang. Pilih Tarik tayang pada daftar, kemudian edit draf dan terbitkan ulang setelah pratinjau.</p>':'')+
+      (selected?.status==='PUBLISHED'?'<p class="ngd-cms-published-warning">'+(liveReplace?'Konten lama tetap tayang sampai Anda menyimpan perubahan. Periksa pratinjau terlebih dahulu.':'Konten sedang tayang. Pilih Tarik tayang pada daftar, lalu edit dan terbitkan kembali.')+'</p>':'')+
       (legacy?'<p class="ngd-cms-legacy-warning">Konten lama tipe '+h(selected.kind)+' tidak mendukung penyuntingan. Tarik/arsipkan lalu buat banner HERO baru.</p>':'')+
-      '<button class="btn btn-primary" type="submit" '+(locked||legacy||['PUBLISHED','ARCHIVED'].includes(selected?.status)?'disabled':'')+'>'+(selected?'Simpan perubahan':'Simpan draf')+'</button>'+
-      (locked?'<p class="form-hint">Mode baca-saja. Penyimpanan memerlukan STAGING terverifikasi dan izin mutasi backend; tidak ada perubahan yang dikirim.</p>':'')+
+      '<button class="btn btn-primary" type="submit" '+(editLocked?'disabled':'')+'>'+(liveReplace?'Simpan &amp; terbitkan perubahan':selected?'Simpan perubahan':'Simpan draf')+'</button>'+
+      (locked?'<p class="form-hint">Pengeditan belum dibuka. Anda dapat melihat konten, tetapi belum dapat menyimpan perubahan.</p>':'')+
       '</form></section>';
     const placements=[...new Set(rows.map(x=>String(x.placement||'')).filter(Boolean))].sort();
-    const filters='<div class="surface"><label for="cms-search">Cari konten</label><input id="cms-search" class="input" type="search" placeholder="Cari judul, teks atau ID…" autocomplete="off"><div class="grid-2"><div class="field"><label for="cms-place">Lokasi tayang</label><select id="cms-place" class="input"><option value="">Semua halaman</option>'+placements.map(p=>'<option value="'+h(p)+'">'+h(pageLabel(p))+'</option>').join('')+'</select></div><div class="field"><label for="cms-status">Status</label><select id="cms-status" class="input"><option value="">Semua status</option><option value="PUBLISHED">Terbit</option><option value="DRAFT">Draf</option><option value="ARCHIVED">Diarsipkan</option></select></div></div><div class="field"><label for="cms-media">Jenis media</label><select id="cms-media" class="input"><option value="">Semua konten</option><option value="image">Foto dan gambar</option><option value="video">Video</option><option value="text">Teks tanpa media</option></select></div><small id="cms-filter-count" role="status">'+rows.length+' konten</small></div>';
+    const filters='<div class="surface"><label for="cms-search">Cari konten</label><input id="cms-search" class="input" type="search" placeholder="Cari judul atau tulisan…" autocomplete="off"><div class="grid-2"><div class="field"><label for="cms-place">Lokasi tayang</label><select id="cms-place" class="input"><option value="">Semua halaman</option>'+placements.map(p=>'<option value="'+h(p)+'">'+h(pageLabel(p))+'</option>').join('')+'</select></div><div class="field"><label for="cms-status">Status</label><select id="cms-status" class="input"><option value="">Semua status</option><option value="PUBLISHED">Terbit</option><option value="DRAFT">Draf</option><option value="ARCHIVED">Diarsipkan</option></select></div></div><div class="field"><label for="cms-media">Jenis media</label><select id="cms-media" class="input"><option value="">Semua konten</option><option value="image">Foto dan gambar</option><option value="video">Video</option><option value="text">Teks tanpa media</option></select></div><small id="cms-filter-count" role="status">'+rows.length+' konten</small></div>';
     const rowsHtml='<section class="content-admin-list" aria-label="Daftar konten dan media">'+filters+
       (rows.length?rows.map(x=>{
         const url=x.kind==='PORTFOLIO_VIDEO'?'':mediaPath(x.image_path),status=String(x.status||'DRAFT');
@@ -346,13 +347,13 @@
       }).join(''):'<div class="empty"><h3>Belum ada konten</h3><p>Konten yang Anda tambahkan akan muncul di sini.</p></div>')+
       '</section>';
     return '<section class="content-admin-heading"><p class="eyebrow">ADMIN / KONTEN</p>'+
-      '<h1>Kelola Konten & Media</h1><p>Atur narasi, gambar, video portofolio, tombol, dan jadwal tayang.</p>'+
+      '<h1>Kelola Konten & Media</h1><p>Ubah tulisan, foto, video, tombol dan banner website tanpa membuka Sheet atau GitHub.</p>'+
       '<span class="chip">'+rows.length+' konten tersimpan</span><div class="actions" aria-label="Tindakan konten">'+
       '<button type="button" class="btn btn-primary" data-content-create="portfolio-photo" '+(locked?'disabled':'')+'>Tambah foto</button>'+
       '<button type="button" class="btn btn-secondary" data-content-create="portfolio-video" '+(locked?'disabled':'')+'>Tambah video</button>'+
       '<button type="button" class="btn btn-secondary" data-content-create="home" '+(locked?'disabled':'')+'>Tambah banner</button>'+
       '</div>'+
-      '<p class="form-hint">Pilih halaman untuk menemukan konten, lalu Edit. Gambar produk: Kelola produk → Foto produk. Simpan draf, periksa, lalu terbitkan. Hapus dari tayangan berarti arsip; data dan file tetap tersimpan.</p></section>'+
+      '<p class="form-hint">1. Pilih halaman. 2. Klik Edit pada konten yang ingin diubah. 3. Ganti foto, video atau tulisan. 4. Periksa pratinjau dan simpan. Untuk konten baru, simpan draf lalu terbitkan. Hapus dari tayangan tidak menghapus file.</p></section>'+
       '<section class="surface" aria-label="Pilih halaman"><strong>Kelola berdasarkan halaman</strong><div class="actions"><button type="button" class="btn btn-secondary btn-sm" data-cms-filter-page="">Semua ('+rows.length+')</button>'+placements.map(p=>'<button type="button" class="btn btn-secondary btn-sm" data-cms-filter-page="'+h(p)+'">'+h(pageLabel(p))+' ('+rows.filter(r=>r.placement===p).length+')</button>').join('')+'</div></section>'+
       '<details class="surface"><summary>Tautan Studio AI</summary><form id="admin-cms-wrapper-form"><label for="cms-wrapper-url">Tautan Gemini Canvas</label><input class="input" id="cms-wrapper-url" name="url" type="url" maxlength="200" placeholder="https://share.gemini.google/..." value="'+h(wrapper?.url||'')+'" required '+(locked||!wrapper?'disabled':'')+'><button class="btn btn-primary btn-sm" type="submit" '+(locked||!wrapper?'disabled':'')+'>Simpan tautan Studio AI</button><p class="form-hint">'+(wrapper?.url?'Tautan tersimpan.':'Tautan belum tersedia atau backend belum mendukung konfigurasi ini.')+' Akses portal tetap diperiksa; tautan Gemini yang dibagikan dapat diteruskan.</p></form></details>'+
       '<section class="ngd-cms-campaign-status" aria-label="Status kampanye katalog">'+
