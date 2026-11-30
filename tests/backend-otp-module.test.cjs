@@ -137,6 +137,7 @@ function registrationHarness(options={}) {
     return null;
   };
   x.settings_=()=>({mode_pendaftaran:'TERBUKA',kuota_gelombang:50,kredit_awal:0});
+  x.readAll_=name=>{assert.equal(name,'pengaturan_sistem');return [{key:'kredit_awal',value:x.settings_().kredit_awal,tipe:'NUMBER'}];};
   x.memberCount_=()=>members.length;
   x.memberWaitlist_=()=>[];
   x.newSalt_=()=> 'TEST_SALT_NOT_REAL';
@@ -254,7 +255,7 @@ test('session issuance outage after zero-credit registration never creates dupli
 
 test('missing starter-credit policy fails closed before OTP or account mutations',()=>{
   const h=registrationHarness();
-  h.x.settings_=()=>({mode_pendaftaran:'TERBUKA',kuota_gelombang:50});
+  h.x.readAll_=()=>[];
   assert.throws(()=>h.register(),/Kebijakan kredit awal belum siap/);
   assert.equal(h.members.length,0);
   assert.equal(h.credits.length,0);
