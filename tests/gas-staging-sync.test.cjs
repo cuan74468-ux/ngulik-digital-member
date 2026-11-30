@@ -276,3 +276,43 @@ test('final credit and portfolio package requires independent approval against e
   a.equal(q.approval.sideEffectsReviewed,false);
  }
 });
+
+
+test('post-deploy runtime polling permits only known previous revision and bounded retries',async()=>{
+ const flags='[false,true,true,true,false]';let reads=0,sleeps=0;
+ await runner.waitForPublishedRuntime(()=>40,40,async()=>{
+  if(++reads<3)throw Error('STAGING_KNOWN_PREVIOUS_REVISION_VISIBLE');return flags;
+ },flags,async ms=>{a.equal(ms,5000);sleeps++;});
+ a.equal(reads,3);a.equal(sleeps,2);
+ reads=0;sleeps=0;
+ await a.rejects(runner.waitForPublishedRuntime(()=>40,40,async()=>{reads++;throw Error('STAGING_KNOWN_PREVIOUS_REVISION_VISIBLE');},flags,async()=>{sleeps++;}),/STAGING_RUNTIME_PROPAGATION_TIMEOUT/);
+ a.equal(reads,6);a.equal(sleeps,5);
+ for(const reason of ['STAGING_SOURCE_REVISION_UNVERIFIED','STAGING_FINANCE_OR_FLAGS_UNSAFE','STAGING_IDENTITY_UNVERIFIED','STAGING_HTTP_UNVERIFIED']){
+  reads=0;
+  await a.rejects(runner.waitForPublishedRuntime(()=>40,40,async()=>{reads++;throw Error(reason);},flags,async()=>a.fail('unsafe retry')),new RegExp(reason));a.equal(reads,1);
+ }
+ await a.rejects(runner.waitForPublishedRuntime(()=>40,40,async()=> '[true,true,true,true,false]',flags,async()=>a.fail('unsafe retry')),/STAGING_FLAGS_CHANGED/);
+ await a.rejects(runner.waitForPublishedRuntime(()=>41,40,async()=>a.fail('unrelated deployment'),flags),/LIVE_VERSION_MISMATCH/);
+ let versionReads=0;
+ await a.rejects(runner.waitForPublishedRuntime(()=>++versionReads===1?40:41,40,async()=>flags,flags),/LIVE_VERSION_MISMATCH/);
+});
+
+
+test('health classifies the exact previous revision only after verifying identity and unchanged flags',async t=>{
+ const marker=v=>new Map([['Kode.js',"SOURCE_REVISION: '"+v+"'"]]);
+ const current='ngd-candidate-v40',previous='ngd-candidate-v39',files=marker(current),previousFiles=marker(previous);
+ const expectedFlags='[false,true,true,true,false]';
+ let revision=previous,finance=false,workspace='NGD_STAGING';
+ t.mock.method(globalThis,'fetch',async (_url,init)=>({
+  ok:true,json:async()=>({ok:true,data:init.method==='GET'?
+   {app:'Ngulik Digital API',source_revision:revision,writes_enabled:false,payments_enabled:finance}:
+   {workspace,environment:'STAGING',admin_login_enabled:true,mutations_enabled:false,registration_enabled:true,otp_enabled:true,external_providers_enabled:true,finance_enabled:finance}})
+ }));
+ const h=()=>runner.health('https://example.invalid',files,{previousFiles,expectedFlags});
+ await a.rejects(h(),/STAGING_KNOWN_PREVIOUS_REVISION_VISIBLE/);
+ await a.rejects(runner.health('https://example.invalid',files),/STAGING_SOURCE_REVISION_UNVERIFIED/);
+ revision=current;a.equal(await h(),expectedFlags);
+ revision='ngd-unknown-v99';await a.rejects(h(),/STAGING_SOURCE_REVISION_UNVERIFIED/);
+ revision=previous;finance=true;await a.rejects(h(),/STAGING_FINANCE_OR_FLAGS_UNSAFE/);
+ finance=false;workspace='OTHER';await a.rejects(h(),/STAGING_IDENTITY_UNVERIFIED/);
+});
