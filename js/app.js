@@ -305,7 +305,9 @@ const paymentEnabled=()=>isWriteEnabled()&&config.paymentsEnabled===true&&
 const qrisUrl=()=>{try{const u=new URL(String(config.qrisImageUrl||''),location.href);return u.origin===location.origin&&u.protocol==='https:'?u.href:'';}catch{return '';}};
 const logged=()=>Boolean(state.me&&state.token);
 const stagingPaywall_ = ()=>String(location.pathname||'').includes('/staging/');
-const stagingPaywallLocked_ = ()=>stagingPaywall_()&&logged()&&!isAdmin()&&state.me?.member_access_paid!==true;
+const ownerUatActive_ = ()=>stagingPaywall_()&&logged()&&!isAdmin()&&state.me?.member_access_paid!==true&&
+  Number.isFinite(state.me?.member_access_uat_until)&&state.me.member_access_uat_until>Date.now();
+const stagingPaywallLocked_ = ()=>stagingPaywall_()&&logged()&&!isAdmin()&&state.me?.member_access_paid!==true&&!ownerUatActive_();
 const paywallSafeRoutes_=new Set(['beranda','checkout','pesanan','akun']);
 const paywallNavRoutes_=['beranda','pesanan','akun'];
 function paywallRoute_(route){
@@ -2230,14 +2232,13 @@ function viewAdminOrders(){
   const rows=[...(state.adminOrders||[])].sort((a,b)=>
     (rank[a.status]??9)-(rank[b.status]??9)||
     new Date(b.created_at)-new Date(a.created_at));
-  const waiting=rows.filter(o=>o.status==='MENUNGGU_VERIFIKASI').length;
+  const pendingExpired=o=>o.status==='PENDING'&&Number.isFinite(new Date(o.expires_at).getTime())&&new Date(o.expires_at).getTime()<=Date.now();
+  const active=rows.filter(o=>o.status==='MENUNGGU_VERIFIKASI'||(o.status==='PENDING'&&!pendingExpired(o)));
+  const history=rows.filter(o=>!active.includes(o));
+  const waiting=active.filter(o=>o.status==='MENUNGGU_VERIFIKASI').length;
+  const pending=active.filter(o=>o.status==='PENDING').length;
   const financeBlocked=state.workspaceInfo&&(state.workspaceInfo.finance_enabled===false||state.workspaceInfo.mutations_enabled===false);
-  return title('Cek Pembayaran','PEMBAYARAN',
-    'Periksa dana masuk melalui mutasi rekening/e-wallet resmi sebelum menyetujui. Klaim Member bukan bukti pembayaran.')+
-    '<p class="verification-count">'+waiting+' pesanan menunggu pemeriksaan</p>'+
-    (financeBlocked?'<p class="admin-payment-notice">Konfirmasi pembayaran belum tersedia. Jangan tandai pesanan lunas.</p>':'')+
-    (!rows.length?empty('Belum ada pesanan','Pesanan pelanggan akan muncul di sini.'):
-    '<div class="admin-payment-list">'+rows.map(o=>{
+  const renderOrders=list=>'<div class="admin-payment-list">'+list.map(o=>{
       const status=String(o.status||'');
       const overdue=status==='PENDING'&&Number.isFinite(new Date(o.expires_at).getTime())&&new Date(o.expires_at).getTime()<=Date.now();
       const canReview=!financeBlocked&&(
@@ -2283,7 +2284,14 @@ function viewAdminOrders(){
           '<div class="verification-actions"><button type="submit" class="btn btn-primary" disabled>Lunas &amp; Aktifkan</button>'+
           '<button type="button" class="btn btn-secondary" data-payment-open="'+esc(o.order_id)+'">Batal</button></div>'+
           '</form>':'')+'</article>';
-    }).join('')+'</div>');
+    }).join('')+'</div>';
+  const historyReview=history.some(o=>o.order_id===state.adminPaymentReviewId);
+  return title('Cek Pembayaran','PEMBAYARAN',
+    'Periksa dana masuk melalui mutasi rekening/e-wallet resmi sebelum menyetujui. Klaim Member bukan bukti pembayaran.')+
+    '<p class="verification-count">'+waiting+' pesanan menunggu pemeriksaan · '+pending+' menunggu pembayaran</p>'+
+    (financeBlocked?'<p class="admin-payment-notice">Konfirmasi pembayaran belum tersedia. Jangan tandai pesanan lunas.</p>':'')+
+    (active.length?renderOrders(active):empty('Tidak ada pesanan aktif','Pesanan baru akan muncul di sini.'))+
+    (history.length?'<details class="surface"'+(historyReview?' open':'')+'><summary>Riwayat &amp; rekonsiliasi ('+history.length+')</summary><p class="card-desc">Pesanan selesai, batal atau kedaluwarsa tetap tersimpan. Buka bila perlu memeriksa pembayaran terlambat atau histori.</p>'+renderOrders(history)+'</details>':'');
 }
 function viewMembers(waiting=false){
   if(!isAdmin())return needLogin('data member admin');
@@ -2759,12 +2767,13 @@ function render(){
   };
   const routeBlocked=adminOnlyRoutes.has(state.route)&&!isAdmin();
   const adminOutOfScope=isAdmin()&&!adminOnlyRoutes.has(state.route)&&!['beranda','menu','pesanan','dukungan','akun','tiket','member360','rilis','admin-login'].includes(state.route);
-  const screen=routeBlocked?
+  let screen=routeBlocked?
     '<section class="ngd-role-gate"><p class="eyebrow">AKSES TERBATAS</p><h1>Halaman khusus pengelola.</h1><p>Halaman ini hanya untuk pengelola. Anda tetap dapat menjelajahi katalog dan layanan dari beranda.</p><button type="button" class="btn btn-primary" data-route="beranda">Kembali ke Beranda</button></section>':
     adminOutOfScope?
     '<section class="ngd-role-gate"><p class="eyebrow">RUANG PENGELOLA</p><h1>Anda berada di mode Admin.</h1><p>Untuk mengelola produk dan pesanan, gunakan modul Admin. Etalase pembeli tidak ditampilkan dalam ruang operasional.</p><button type="button" class="btn btn-primary" data-route="admin">Kembali ke Panel Admin</button></section>':
     (routes[state.route]||viewHome)();
   // Catalog has a single authoritative HERO slot; do not stack PAGE_COVER above it.
+  if(ownerUatActive_())screen='<section class="surface" role="status"><strong>Mode Uji Owner · STAGING</strong><p class="card-desc">Akses sementara untuk meninjau fasilitas. Tiket belum lunas; transaksi, pencairan, dan perubahan data tetap ditutup.</p></section>'+screen;
   by('screen').innerHTML=screen;
   syncStudioGrantCard_();
   syncStudioAdminCard_();
@@ -3190,6 +3199,12 @@ async function loadRoute(route){
   };
   const sessionApi=async(...args)=>verifySessionRead(api(...args));
   try{
+    if(ownerUatActive_()){
+      const profile=await sessionApi('getMe',{},token);
+      if(!sameSession())return;
+      state.me=profile;
+      if(stagingPaywallLocked_()){clearPrivateCommandCenter_();go('beranda');return;}
+    }
     if(stagingPaywallLocked_()&&paywallSafeRoutes_.has(route)){
       const profile=await sessionApi('getMe',{},token);
       if(!sameSession())return;
@@ -3574,6 +3589,7 @@ async function buy(productId){
     state.pendingPurchaseId=productId;
     go('login');return;
   }
+  if(ownerUatActive_())return toast('Mode uji Owner tidak membuat pesanan atau transaksi.',true);
   if(stagingPaywallLocked_()&&productId!=='P-STARTER-49K')return toast('Aktifkan membership terlebih dahulu.',true);
   if(!checkoutQrReady_()){toast('QRIS belum diverifikasi atau pembayaran belum aktif.',true);return;}
   if(isAdmin())return toast('Checkout hanya untuk member.',true);

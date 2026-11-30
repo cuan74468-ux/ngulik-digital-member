@@ -327,3 +327,35 @@ test('unpaid STAGING member with finance OFF has a usable activation page and ca
   assert.equal(run('state.route'),'admin');
   assert.doesNotMatch(nodes.screen.innerHTML,/id="activation-title"/);
 });
+
+test('owner UAT profile opens STAGING member dashboard without asserting payment',()=>{
+  const {nodes,context}=renderPreview('?preview=member',true);
+  const run=code=>vm.runInContext(code,context,{timeout:2000});
+  run("state.me.member_access_paid=false;state.me.member_access_uat_until=Date.now()+3600000;go('beranda')");
+  assert.equal(run('ownerUatActive_()'),true);
+  assert.equal(run('state.me.member_access_paid'),false);
+  assert.match(nodes.screen.innerHTML,/Mode Uji Owner/);
+  assert.doesNotMatch(nodes.screen.innerHTML,/id="activation-title"/);
+  run("go('ai')");
+  assert.equal(run('state.route'),'ai');
+  run("state.me.member_access_uat_until=Date.now()-1;go('ai')");
+  assert.equal(run('state.route'),'beranda');
+  assert.match(nodes.screen.innerHTML,/id="activation-title"/);
+});
+
+
+test('admin payment queue separates open orders from accessible reconciliation history',()=>{
+  const {context}=renderPreview('?preview=member',true);
+  const run=code=>vm.runInContext(code,context,{timeout:2000});
+  run("state.me.role='ADMIN';state.workspaceInfo={finance_enabled:true,mutations_enabled:true,manual_payment_direct_enabled:true};state.adminOrders=[{order_id:'CURRENT-ORDER',status:'PENDING',expires_at:new Date(Date.now()+3600000).toISOString(),total_bayar:49762},{order_id:'OLD-ORDER',status:'PENDING',expires_at:new Date(Date.now()-3600000).toISOString(),total_bayar:15771},{order_id:'PAID-ORDER',status:'PAID',total_bayar:10123}]");
+  const html=run('viewAdminOrders()');
+  assert.match(html,/0 pesanan menunggu pemeriksaan · 1 menunggu pembayaran/);
+  const [active,history]=html.split('<details class="surface"');
+  assert.match(active,/CURRENT-ORDER/);
+  assert.doesNotMatch(active,/OLD-ORDER|PAID-ORDER/);
+  assert.match(history,/Riwayat &amp; rekonsiliasi \(2\)/);
+  assert.match(history,/OLD-ORDER/);
+  assert.match(history,/PAID-ORDER/);
+  run("state.adminPaymentReviewId='OLD-ORDER'");
+  assert.match(run('viewAdminOrders()'),/<details class="surface" open>/);
+});

@@ -10,7 +10,7 @@ const NGD = Object.freeze({
   VERSION: '1.0.3',
   // Manually bumped for each GAS bundle release. Not a source hash: the
   // identifier is also exposed by doGet and cannot self-reference.
-  SOURCE_REVISION: 'ngd-gas-staging-20261129-paywall-49k-candidate',
+  SOURCE_REVISION: 'ngd-gas-staging-20261130-owner-uat-candidate',
   // Spreadsheet ID is read from Script Properties, not committed in source.
   DB_ID: '',
   TZ: 'Asia/Jakarta',
@@ -700,7 +700,10 @@ function ngdError_(code, message) { var e = new Error(message); e.publicCode = c
 function require_(condition, code, message) { if (!condition) throw ngdError_(code,message); }
 function publicMember_(m) {
   var keys=['member_id','role','nama','wa','nama_usaha','kode_referral','status','joined_at','jenis_usaha','kota','deskripsi_usaha','instagram','trial_mulai','trial_berakhir','akses_3in1_sampai','sumber_akses_3in1','url_halaman_bisnis','status_pos','pos_lisensi_kode','status_canva','canva_email','canva_mulai','canva_berakhir'];
-  var o={};keys.forEach(function(k){o[k]=m[k] instanceof Date ? isoWib_(m[k]) : m[k];});o.saldo_kredit=creditBalance_(m.member_id);if(ngdPaywallStaging_()&&m.role==='MEMBER')o.member_access_paid=ngdStarterUnlocked_(m.member_id);return o;
+  var o={};keys.forEach(function(k){o[k]=m[k] instanceof Date ? isoWib_(m[k]) : m[k];});o.saldo_kredit=creditBalance_(m.member_id);if(ngdPaywallStaging_()&&m.role==='MEMBER'){
+    o.member_access_paid=ngdStarterUnlocked_(m.member_id);
+    if(!o.member_access_paid){var until=ngdOwnerUatUntil_(m);if(until)o.member_access_uat_until=until;}
+  }return o;
 }
 function member_(token) {
   try {return session_(token);} catch(e) {throw ngdError_('UNAUTHORIZED','Silakan masuk kembali.');}
@@ -1529,16 +1532,43 @@ function ngdPaidStarterOrder_(o,memberId) {
     !o.paid_at||!isFinite(new Date(o.paid_at).getTime())||!String(o.verified_by||'').trim())return false;
   return ngdStarterAmountValid_(o);
 }
+// Explicit, temporary read-only Owner acceptance testing. Never a payment,
+ // license sale, referral qualification or balance adjustment.
+ // Only an authenticated active M-0009, verified STAGING DB, and closed
+ // finance/mutations can use it. Missing/malformed properties fail closed.
+function ngdOwnerUatUntil_(m) {
+  if(!m||m.role!=='MEMBER'||m.status!=='AKTIF'||String(m.member_id)!=='M-0009'||!ngdPaywallStaging_())return 0;
+  try{
+    var p=PropertiesService.getScriptProperties();
+    if(p.getProperty('NGD_FINANCE_ENABLED')!=='false'||p.getProperty('NGD_MUTATIONS_ENABLED')!=='false')return 0;
+    var grant=JSON.parse(String(p.getProperty('NGD_OWNER_UAT_GRANT')||'null'));
+    if(!grant||typeof grant!=='object'||Array.isArray(grant)||Object.keys(grant).length!==3||
+      grant.member_id!=='M-0009'||typeof grant.db_id!=='string'||!grant.db_id||
+      grant.db_id!==p.getProperty('NGD_DB_ID')||typeof grant.expires_at!=='string')return 0;
+    var until=Date.parse(grant.expires_at),now=Date.now();
+    if(!Number.isFinite(until)||until<=now||until>now+72*60*60*1000)return 0;
+    var workspace=ngdStagingWorkspaceInfo_();
+    if(workspace.workspace!=='NGD_STAGING'||workspace.environment!=='STAGING'||
+      workspace.finance_enabled!==false||workspace.mutations_enabled!==false)return 0;
+    return until;
+  }catch(ignore){return 0;}
+}
 function ngdRequireMemberEntitlement_(m,action) {
   if(!ngdPaywallStaging_()||m.role!=='MEMBER')return;
   var prepay=['getMe','updateMyProfile','logout','changePin','getOrder','listMyOrders',
     'createOrder','confirmPayment','cancelOrder'];
   if(prepay.indexOf(action)>=0)return;
+  // Explicit read allowlist, not a blanket bypass or a paid flag. Visual
+  // jobs, credit spending, orders and all write operations stay gated.
+  var uatReads=['getBeranda','getModulBelajar','getLMSCatalog','getLMSCourse','getMyLMSEnrollments',
+    'getTools','getKreditRiwayat','getEtalase','getAffiliateDashboard','getMyNotifications',
+    'getMyServiceRequests','getMyProducts','getMyTickets','getTicket','getMyProductReleases','getMemberWrapperLink'];
+  if(uatReads.indexOf(action)>=0&&ngdOwnerUatUntil_(m)>0)return;
   require_(ngdStarterUnlocked_(m.member_id),'PAYWALL_REQUIRED',
     'Tiket masuk harus lunas sebelum membuka fasilitas member.');
 }
 function ngdMemberWrapperLink_(m) {
-  require_(ngdPaywallStaging_()&&m.role==='MEMBER'&&ngdStarterUnlocked_(m.member_id),
+  require_(ngdPaywallStaging_()&&m.role==='MEMBER'&&(ngdStarterUnlocked_(m.member_id)||ngdOwnerUatUntil_(m)>0),
     'PAYWALL_REQUIRED','Tiket masuk harus lunas.');
   var url=String(PropertiesService.getScriptProperties().getProperty('NGD_MEMBER_WRAPPER_URL')||'').trim();
   require_(/^https:\/\/share\.gemini\.google\/[A-Za-z0-9_-]+$/.test(url),

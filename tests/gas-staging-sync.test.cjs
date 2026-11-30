@@ -188,9 +188,10 @@ test('verify-owner binds direct read, re-read and deployed version to observed r
 });
 
 test('membership release has separate owner-approved exact fingerprints and rejects historical Studio package',()=>{
- const q=p.policy;
+ const q={...p.policy,...p.policy.attestedMembershipRelease};
  a.equal(q.releaseProfile.mode,'membership-49k-legacy-inventory');
  a.equal(q.approval.status,'APPROVED');a.equal(q.approval.baselineVersion,35);
+ a.equal(q.deployedVersion,37);a.equal(q.attestationRunId,46267615991);
  a.equal(q.previousRelease.releaseProfile.mode,'studio-license-only-v34');
  const after=new Map([['ngdDailyExecutiveReportTask','DailyExecutiveReport.js']]);
  const current={baselineDigest:q.approval.baselineDigest,candidateDigest:q.approval.candidateDigest,after};
@@ -215,3 +216,17 @@ test('membership release has separate owner-approved exact fingerprints and reje
  a.throws(()=>attest({...current,files:old}),/EDITOR_FINGERPRINT/);
  a.throws(()=>attest(current,36,{...baseline,files}),/ROLLBACK_FINGERPRINT/);
  });
+
+
+test('Owner UAT candidate requires fresh approval against exact attested v37',()=>{
+ const q=p.policy, prior=q.attestedMembershipRelease;
+ a.equal(q.approval.status,'PENDING');
+ a.equal(q.approval.baselineVersion,37);
+ a.equal(q.approval.baselineDigest,prior.approval.candidateDigest);
+ a.equal(q.approval.candidateDigest,null);
+ a.equal(q.approval.triggerAuditComplete,false);
+ a.equal(q.approval.sideEffectsReviewed,false);
+ const r={baselineDigest:q.approval.baselineDigest,candidateDigest:'b'.repeat(64),after:new Map([['ngdDailyExecutiveReportTask','DailyExecutiveReport.js']])};
+ a.throws(()=>p.authorize(r,37,q),/PENDING/);
+ a.throws(()=>p.authorize(r,37,{...q,approval:prior.approval}),/MISMATCH/);
+});
