@@ -327,3 +327,18 @@ test('unpaid STAGING member with finance OFF has a usable activation page and ca
   assert.equal(run('state.route'),'admin');
   assert.doesNotMatch(nodes.screen.innerHTML,/id="activation-title"/);
 });
+
+test('owner UAT profile opens STAGING member dashboard without asserting payment',()=>{
+  const {nodes,context}=renderPreview('?preview=member',true);
+  const run=code=>vm.runInContext(code,context,{timeout:2000});
+  run("state.me.member_access_paid=false;state.me.member_access_uat_until=Date.now()+3600000;go('beranda')");
+  assert.equal(run('ownerUatActive_()'),true);
+  assert.equal(run('state.me.member_access_paid'),false);
+  assert.match(nodes.screen.innerHTML,/Mode Uji Owner/);
+  assert.doesNotMatch(nodes.screen.innerHTML,/id="activation-title"/);
+  run("go('ai')");
+  assert.equal(run('state.route'),'ai');
+  run("state.me.member_access_uat_until=Date.now()-1;go('ai')");
+  assert.equal(run('state.route'),'beranda');
+  assert.match(nodes.screen.innerHTML,/id="activation-title"/);
+});

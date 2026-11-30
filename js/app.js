@@ -305,7 +305,9 @@ const paymentEnabled=()=>isWriteEnabled()&&config.paymentsEnabled===true&&
 const qrisUrl=()=>{try{const u=new URL(String(config.qrisImageUrl||''),location.href);return u.origin===location.origin&&u.protocol==='https:'?u.href:'';}catch{return '';}};
 const logged=()=>Boolean(state.me&&state.token);
 const stagingPaywall_ = ()=>String(location.pathname||'').includes('/staging/');
-const stagingPaywallLocked_ = ()=>stagingPaywall_()&&logged()&&!isAdmin()&&state.me?.member_access_paid!==true;
+const ownerUatActive_ = ()=>stagingPaywall_()&&logged()&&!isAdmin()&&state.me?.member_access_paid!==true&&
+  Number.isFinite(state.me?.member_access_uat_until)&&state.me.member_access_uat_until>Date.now();
+const stagingPaywallLocked_ = ()=>stagingPaywall_()&&logged()&&!isAdmin()&&state.me?.member_access_paid!==true&&!ownerUatActive_();
 const paywallSafeRoutes_=new Set(['beranda','checkout','pesanan','akun']);
 const paywallNavRoutes_=['beranda','pesanan','akun'];
 function paywallRoute_(route){
@@ -2765,7 +2767,7 @@ function render(){
     '<section class="ngd-role-gate"><p class="eyebrow">RUANG PENGELOLA</p><h1>Anda berada di mode Admin.</h1><p>Untuk mengelola produk dan pesanan, gunakan modul Admin. Etalase pembeli tidak ditampilkan dalam ruang operasional.</p><button type="button" class="btn btn-primary" data-route="admin">Kembali ke Panel Admin</button></section>':
     (routes[state.route]||viewHome)();
   // Catalog has a single authoritative HERO slot; do not stack PAGE_COVER above it.
-  by('screen').innerHTML=screen;
+  by('screen').innerHTML=(ownerUatActive_()?'<section class="surface" role="status"><strong>Mode Uji Owner · STAGING</strong><p class="card-desc">Akses sementara untuk meninjau fasilitas. Tiket belum lunas; transaksi, pencairan, dan perubahan data tetap ditutup.</p></section>':'')+screen;
   syncStudioGrantCard_();
   syncStudioAdminCard_();
   if(state.route==='ai-tool'&&state.selectedAiToolId==='ngulik-visual'&&logged()&&isAdmin()){
@@ -3190,6 +3192,12 @@ async function loadRoute(route){
   };
   const sessionApi=async(...args)=>verifySessionRead(api(...args));
   try{
+    if(ownerUatActive_()){
+      const profile=await sessionApi('getMe',{},token);
+      if(!sameSession())return;
+      state.me=profile;
+      if(stagingPaywallLocked_()){clearPrivateCommandCenter_();go('beranda');return;}
+    }
     if(stagingPaywallLocked_()&&paywallSafeRoutes_.has(route)){
       const profile=await sessionApi('getMe',{},token);
       if(!sameSession())return;
@@ -3574,6 +3582,7 @@ async function buy(productId){
     state.pendingPurchaseId=productId;
     go('login');return;
   }
+  if(ownerUatActive_())return toast('Mode uji Owner tidak membuat pesanan atau transaksi.',true);
   if(stagingPaywallLocked_()&&productId!=='P-STARTER-49K')return toast('Aktifkan membership terlebih dahulu.',true);
   if(!checkoutQrReady_()){toast('QRIS belum diverifikasi atau pembayaran belum aktif.',true);return;}
   if(isAdmin())return toast('Checkout hanya untuk member.',true);

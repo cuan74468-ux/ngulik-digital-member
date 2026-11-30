@@ -93,3 +93,26 @@ test('STAGING CMS projects approved Dapur card and renders all corrected ticket 
  const current=row('CNT-AJAK-TEMAN-INFO','NOTICE_BOX','Program Komisi','Komisi Rp10.000',{placement:'member_affiliate'});
  assert.match(window.NGD_CMS_SURFACES.affiliateInfo([current]),/Rp10\.000/);
 });
+
+test('owner UAT grant is temporary, authenticated, read-only, exact database and closed flags',()=>{
+  const c=sandbox([],'STAGING','https://share.gemini.google/TEST_ONLY');
+  const member={member_id:'M-0009',role:'MEMBER',status:'AKTIF'};
+  const props={NGD_ENVIRONMENT:'STAGING',NGD_DB_ID:'synthetic-db',NGD_FINANCE_ENABLED:'false',NGD_MUTATIONS_ENABLED:'false',NGD_MEMBER_WRAPPER_URL:'https://share.gemini.google/TEST_ONLY'};
+  c.PropertiesService={getScriptProperties:()=>({getProperty:k=>props[k]||null})};
+  c.ngdStagingWorkspaceInfo_=()=>({workspace:'NGD_STAGING',environment:'STAGING',finance_enabled:false,mutations_enabled:false});
+  const grant={member_id:'M-0009',db_id:'synthetic-db',expires_at:new Date(Date.now()+3600000).toISOString()};
+  const set=x=>{props.NGD_OWNER_UAT_GRANT=JSON.stringify(x);};
+  assert.equal(c.ngdOwnerUatUntil_(member),0);
+  set(grant);
+  assert.ok(c.ngdOwnerUatUntil_(member)>Date.now());
+  assert.equal(c.ngdStarterUnlocked_(member.member_id),false);
+  for(const action of ['getBeranda','getLMSCourse','getMemberWrapperLink','getAffiliateDashboard'])assert.doesNotThrow(()=>c.ngdRequireMemberEntitlement_(member,action));
+  assert.equal(c.ngdMemberWrapperLink_(member).url,'https://share.gemini.google/TEST_ONLY');
+  for(const action of ['requestPayout','generateAI','visualAccess','enrollLMSCourse','completeLMSLesson','submitServiceBrief'])assert.throws(()=>c.ngdRequireMemberEntitlement_(member,action),{publicCode:'PAYWALL_REQUIRED'});
+  for(const m of [{...member,member_id:'M-0010'},{...member,role:'ADMIN'},{...member,status:'NONAKTIF'}])assert.equal(c.ngdOwnerUatUntil_(m),0);
+  for(const invalid of [{...grant,db_id:'legacy'},{...grant,member_id:'M-0010'},{...grant,expires_at:new Date(Date.now()-1).toISOString()},{...grant,expires_at:new Date(Date.now()+73*3600000).toISOString()},{...grant,extra:true}]){set(invalid);assert.equal(c.ngdOwnerUatUntil_(member),0);}
+  set(grant);
+  for(const key of ['NGD_FINANCE_ENABLED','NGD_MUTATIONS_ENABLED']){props[key]='true';assert.equal(c.ngdOwnerUatUntil_(member),0);props[key]='false';}
+  props.NGD_ENVIRONMENT='PRODUCTION';assert.equal(c.ngdOwnerUatUntil_(member),0);
+  props.NGD_ENVIRONMENT='STAGING';c.ngdStagingWorkspaceInfo_=()=>{throw Error('wrong DB');};assert.equal(c.ngdOwnerUatUntil_(member),0);
+});
