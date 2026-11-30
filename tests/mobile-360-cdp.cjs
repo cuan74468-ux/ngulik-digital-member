@@ -513,6 +513,59 @@ async function visit(url,label){
       writeFileSync('mobile-qa-artifacts/'+label+'-1366x800.png',Buffer.from(shot.data,'base64'));
     }
     console.log('NGD_SHARED_DESKTOP_ROUTES_OK');
+
+    // Actual STAGING post-login browser regression with synthetic GAS responses.
+    // Intercept only the GAS endpoint. No real OTP, credentials, or writes.
+    const mock=await request('Page.addScriptToEvaluateOnNewDocument',{source:`(()=>{
+      if(!location.pathname.includes('/staging/'))return;
+      const real=window.fetch.bind(window);
+      const profile={member_id:'SYNTHETIC',role:'MEMBER',nama:'Member Uji',wa:'620000000000',status:'AKTIF',saldo_kredit:35,member_access_paid:false};
+      const stage={workspace:'NGD_STAGING',environment:'STAGING',finance_enabled:false,mutations_enabled:false,registration_enabled:true,otp_enabled:true,external_providers_enabled:false};
+      const ticket={product_id:'P-STARTER-49K',nama:'Tiket Masuk Gelombang Awal',harga:49000,tipe:'PRODUK_DIGITAL',deskripsi:'Membership sekali bayar'};
+      window.__activationCalls=[];
+      window.fetch=async(input,options)=>{
+        if(!String(input).startsWith('https://script.google.com/macros/s/'))return real(input,options);
+        const action=JSON.parse(options?.body||'{}').action;window.__activationCalls.push(action);
+        const responses={getPublicContent:[],getPublicSettings:{},getPublicInfo:{},getKatalog:[ticket],getPublicTools:[],getStagingWorkspaceInfo:stage,verifyMemberLoginOtp:{token:'synthetic-not-real',profil:profile},getMe:profile,listMyOrders:[],logout:{success:true}};
+        return new Response(JSON.stringify(Object.prototype.hasOwnProperty.call(responses,action)?{ok:true,data:responses[action]}:{ok:false,error:{code:'FORBIDDEN',message:'Mock blocked'}}),{headers:{'Content-Type':'application/json'}});
+      };
+    })()`});
+    const evaluate=async expression=>{
+      const x=await request('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});
+      assert.ok(!x.exceptionDetails,JSON.stringify(x.exceptionDetails));return x.result.value;
+    };
+    for(const width of [360,1366]){
+      await request('Emulation.setDeviceMetricsOverride',{width,height:800,deviceScaleFactor:1,mobile:width===360,screenWidth:width,screenHeight:800});
+      await request('Page.navigate',{url:host+'staging/member.html#login'});
+      await pause(1500);
+      await evaluate(`(()=>{const f=document.querySelector('#auth-form');if(!f)throw Error('no login form');f.querySelector('[name=wa]').value='081234567890';f.querySelector('[name=otp]').value='123456';f.querySelector('[name=setuju_pengiriman]').checked=true;f.requestSubmit();return true})()`);
+      await pause(800);
+      const activation=await evaluate(`(()=>({route:location.hash,activation:!!document.querySelector('#activation-title'),modal:!!document.querySelector('.checkout-backdrop'),token:document.querySelector('#header-token').hidden,width:document.documentElement.scrollWidth}))()`);
+      assert.ok(activation.activation&&!activation.modal&&activation.token&&activation.width<=width,JSON.stringify(activation));
+      assert.equal(activation.route,'#beranda');
+      const shot=await request('Page.captureScreenshot',{format:'png',captureBeyondViewport:false,fromSurface:true});
+      writeFileSync('mobile-qa-artifacts/unpaid-activation-'+width+'.png',Buffer.from(shot.data,'base64'));
+      await evaluate("document.querySelector('#screen [data-checkout-product]').click();true");
+      await pause(500);
+      const checkout=await evaluate(`(()=>({inline:!!document.querySelector('.checkout-inline'),modal:!!document.querySelector('[aria-modal=true].checkout-dialog'),back:!!document.querySelector('.checkout-close'),pay:!!document.querySelector('[data-checkout-create],[data-qris-image]'),width:document.documentElement.scrollWidth,overflow:getComputedStyle(document.querySelector('.checkout-dialog')).overflowY,cols:getComputedStyle(document.querySelector('.checkout-summary')).gridTemplateColumns}))()`);
+      assert.ok(checkout.inline&&!checkout.modal&&checkout.back&&!checkout.pay&&checkout.width<=width,JSON.stringify(checkout));
+      assert.equal(checkout.overflow,'visible');if(width===360)assert.equal(checkout.cols.trim().split(/\s+/).length,1);
+      await evaluate("document.querySelector('.checkout-close').click();true");
+      await pause(300);
+      assert.equal(await evaluate("!!document.querySelector('#activation-title')"),true);
+      await evaluate("document.querySelector('#screen [data-route=akun]').click();true");
+      await pause(300);
+      assert.equal(await evaluate("location.hash"),'#akun');
+      await evaluate("document.querySelector('#screen [data-action=logout]').click();true");
+      await pause(400);
+      assert.equal(await evaluate("document.body.dataset.appRole"),'guest');
+      const calls=await evaluate("window.__activationCalls");
+      assert.ok(calls.includes('verifyMemberLoginOtp')&&calls.includes('getMe')&&calls.includes('logout'));
+      for(const blocked of ['createOrder','confirmPayment','getMemberWrapperLink','getBeranda','getMyNotifications','getAffiliateDashboard'])assert.ok(!calls.includes(blocked),blocked+' called prepayment');
+      console.log('NGD_UNPAID_ACTIVATION_BROWSER_PASS '+width);
+    }
+    await request('Page.removeScriptToEvaluateOnNewDocument',{identifier:mock.identifier});
+
   }finally{
     try{ws?.close();}catch(e){}
     child.kill('SIGTERM');

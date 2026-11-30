@@ -43,7 +43,7 @@ test('Studio AI preserved in public and member UI, with five-tab guest mobile na
   assert.match(app,/function viewAI\(\)/);
   assert.match(app,/function viewAITool\(\)/);
   assert.match(app,/getTools/);
-  assert.match(app,/const items=isAdmin\(\)\?adminNav:stagingPaywallLocked_\(\)\?\['checkout','pesanan','akun'\]:logged\(\)\?memberNav:guestNav/);
+  assert.match(app,/const items=isAdmin\(\)\?adminNav:stagingPaywallLocked_\(\)\?paywallNavRoutes_:logged\(\)\?memberNav:guestNav/);
   assert.match(app,/top-nav-drawer/);
   assert.match(app,/const memberExtraRoutes=\['jasa','belajar','affiliate','dukungan','akun'\]/);
   assert.match(app,/const guestNav=\['beranda','katalog','jasa','dukungan'\]/);
@@ -53,7 +53,7 @@ test('V12 keeps role-specific menus, page missions and protected admin workspace
   assert.match(app,/const guestNav=\['beranda','katalog','jasa','dukungan'\]/);
   assert.match(app,/const memberNav=\['beranda','katalog','ai','jasa','belajar','pesanan','affiliate','dukungan','akun'\]/);
   assert.match(app,/const adminOnlyRoutes=new Set\(/);
-  assert.match(app,/const navRoutes=isAdmin\(\)\?\[\]:stagingPaywallLocked_\(\)\?\['checkout','pesanan','akun'\]:logged\(\)\?/);
+  assert.match(app,/const navRoutes=isAdmin\(\)\?\[\]:stagingPaywallLocked_\(\)\?paywallNavRoutes_:logged\(\)\?/);
   assert.match(app,/const routeBlocked=adminOnlyRoutes\.has\(state\.route\)&&!isAdmin\(\)/);
   assert.match(app,/const adminOutOfScope=isAdmin\(\)/);
   assert.match(app,/memberMode:logged\(\)&&!isAdmin\(\)/);

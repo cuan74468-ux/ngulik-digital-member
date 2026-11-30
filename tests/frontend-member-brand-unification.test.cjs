@@ -16,7 +16,7 @@ test('member design uses the existing public Ngulik Digital brand tokens',()=>{
 });
 test('the member phone dock says Dashboard but retains the original beranda route',()=>{
   assert.match(app,/const memberDockRoutes=\['beranda','katalog','ai','pesanan'\]/);
-  assert.match(app,/route==='beranda'\?'Dashboard':route==='ai'\?'Studio AI'/);
+  assert.match(app,/route==='beranda'\?\(stagingPaywallLocked_\(\)\?'Aktivasi':'Dashboard'\):route==='ai'\?'Studio AI'/);
   assert.match(app,/beranda:\['Beranda','home'\]/);
   assert.match(app,/const guestNav=\['beranda','katalog','jasa','dukungan'\]/);
 });

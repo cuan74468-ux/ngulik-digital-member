@@ -41,12 +41,13 @@ const limits = Object.freeze({
   'assets/product-detail-v1.css': [13561, 40],
   'assets/member-native-dashboard-v1.css': [31615, 224],
   'assets/ngulik-design-system.css': [65636, 579],
-  'assets/staging-native-mobile.css': [9008, 1]
+  // Reviewed P0 activation and checkout: 3414 bytes, STAGING only; no new CSS link or !important.
+  'assets/staging-native-mobile.css': [12422, 1]
 });
 
 const budgets = Object.freeze({
   'index.html': { count: 30, bytes: 777888, important: 2214 },
-  'staging/member.html': { count: 31, bytes: 786896, important: 2215 }
+  'staging/member.html': { count: 31, bytes: 790310, important: 2215 }
 });
 
 function inspectEntry(entry) {

@@ -5,8 +5,8 @@ const app=read('js/app.js'),css=read('assets/member-native-dashboard-v1.css');
 test('member desktop has five primary destinations and four overflow destinations',()=>{
   assert.match(app,/const memberDesktopNav=\['beranda','katalog','ai','jasa','belajar'\]/);
   assert.match(app,/const memberDesktopExtraRoutes=memberNav.filter/);
-  assert.match(app,/const navRoutes=isAdmin\(\)\?\[\]:stagingPaywallLocked_\(\)\?\['checkout','pesanan','akun'\]:logged\(\)\?memberDesktopNav:guestNav/);
-  assert.match(app,/const items=isAdmin\(\)\?adminNav:stagingPaywallLocked_\(\)\?\['checkout','pesanan','akun'\]:logged\(\)\?memberNav:guestNav/);
+  assert.match(app,/const navRoutes=isAdmin\(\)\?\[\]:stagingPaywallLocked_\(\)\?paywallNavRoutes_:logged\(\)\?memberDesktopNav:guestNav/);
+  assert.match(app,/const items=isAdmin\(\)\?adminNav:stagingPaywallLocked_\(\)\?paywallNavRoutes_:logged\(\)\?memberNav:guestNav/);
 });
 test('desktop hides hamburger graphic, redundant order and status, and duplicated drawer routes',()=>{
   assert.match(css,/@media\(min-width:981px\)/);
