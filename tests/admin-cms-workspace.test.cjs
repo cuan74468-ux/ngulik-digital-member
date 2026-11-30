@@ -54,3 +54,17 @@ test('published editor can replace without hiding website; legacy backend remain
  assert.match(ui.admin({...options,liveReplaceEnabled:true}),/data-content-upload >Unggah/);
  assert.match(ui.admin(options),/data-content-upload disabled/);
 });
+
+test('direct media workflow exposes upload and explicit removal without opening advanced settings',()=>{
+ const uiContext={window:{}};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/content-ui.js'),'utf8'),uiContext);
+ const ui=uiContext.window.NGD_CONTENT_UI;
+ const item={content_id:'CNT-HERO-TEST',kind:'HERO',placement:'home',title:'Foto',image_path:'assets/media/example.webp',status:'PUBLISHED'};
+ const html=ui.admin({authorized:true,enabled:true,uploadEnabled:true,liveReplaceEnabled:true,selectedId:item.content_id,items:[item]});
+ assert.match(html,/<section class="surface" aria-label="Kelola foto dan video">/);
+ assert.match(html,/id="content-local-preview"/);
+ assert.match(html,/data-action="cms-remove-media"/);
+ assert.match(html,/Unggah foto\/video pengganti/);
+ const blocked=ui.admin({authorized:true,enabled:true,uploadEnabled:false,liveReplaceEnabled:true,selectedId:item.content_id,items:[item]});
+ assert.match(blocked,/data-content-upload disabled/);
+ assert.match(blocked,/Penyimpanan unggahan belum aktif di server/);
+});
