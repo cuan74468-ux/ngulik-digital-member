@@ -331,11 +331,12 @@ function toast(message,error=false){
 }
 const adminMenuGroups_=[
  ['Ringkasan',['admin']],
- ['Konten & produk',['konten','produk','lms','ai-premium']],
- ['Operasional',['pesanan','layanan','member','dukungan']],
- ['Pengelolaan',['rilis','antrean','pengaturan','akun']]
+ ['Website & katalog',['konten','produk','rilis']],
+ ['Pelanggan & pesanan',['pesanan','layanan','member','dukungan','antrean']],
+ ['Fasilitas member',['lms','ai-premium']],
+ ['Pengaturan akun',['pengaturan','akun']]
 ];
-const adminRouteLabels_={"admin":"Ringkasan usaha","konten":"Konten & media","produk":"Kelola produk","lms":"Kelola kelas","ai-premium":"Kelola Studio AI","pesanan":"Pesanan produk","layanan":"Pesanan jasa","member":"Kelola anggota","dukungan":"Bantuan pelanggan","rilis":"Pembaruan produk","antrean":"Daftar tunggu","pengaturan":"Pengaturan","akun":"Akun saya"};
+const adminRouteLabels_={"admin":"Ringkasan usaha","konten":"Kelola website","produk":"Kelola produk","lms":"Portal belajar","ai-premium":"Kelola Studio AI","pesanan":"Pesanan produk","layanan":"Pesanan jasa","member":"Kelola member","dukungan":"Bantuan pelanggan","rilis":"Pembaruan produk","antrean":"Daftar tunggu","pengaturan":"Pengaturan","akun":"Akun saya"};
 function adminMenuMarkup_(){
   if(!isAdmin())return '';
   const current=adminContextRoute(state.route);
@@ -358,7 +359,7 @@ function renderNav(){
   const tagline=String(state.publicSettings?.tagline_brand||'');
   document.querySelectorAll?.('.guest-brand small,.brand-copy small').forEach(el=>{el.textContent=tagline;});
   const items=isAdmin()?adminNav:stagingPaywallLocked_()?paywallNavRoutes_:logged()?memberNav:guestNav;
-  const navLabel=(route)=>stagingPaywallLocked_()&&route==='beranda'?'Aktivasi':screens[route][0];
+  const navLabel=(route)=>isAdmin()?(adminRouteLabels_[route]||screens[route][0]):stagingPaywallLocked_()&&route==='beranda'?'Aktivasi':screens[route][0];
   const navIcon=(route)=>window.NGD_CONTENT_UI?.media(state.siteContent,'NAV_ICON',route,'nav-custom-icon','')||icon(screens[route][1]);
   const button=(route)=>'<button type="button" class="nav-item" data-route="'+route+'" '+(state.route===route?'aria-current="page"':'')+'>'+navIcon(route)+'<span>'+esc(navLabel(route))+'</span></button>';
   by('desktop-nav').innerHTML=items.map(button).join('');
@@ -1896,17 +1897,21 @@ function viewAdmin(){
   const details=state.adminSummary?.ringkasan||[];
   return '<div class="ngds-admin-overview"><section class="admin-operations-intro"><p class="eyebrow">NGULIK DIGITAL / PENGELOLA</p><h1>Ruang pengelola</h1><p>Periksa pesanan, bantu member, dan rapikan produk serta konten. Pilih pekerjaan yang ingin Anda selesaikan hari ini.</p>'+
     (config.brand?.includes('STAGING')?'<span class="chip">DATA STAGING — bukan website produksi</span>':'<span class="chip">Data sesuai layanan terhubung</span>')+'</section>'+
-    '<section class="section-gap">'+title('Ringkasan usaha','RINGKASAN','Angka dari database yang terhubung. Pada STAGING, angka ini adalah data pengujian.')+adminMetricsMarkup_(details)+'</section>'+
     '<section class="admin-start-actions" aria-label="Mulai mengelola bisnis">'+
     '<div><p class="eyebrow">PINTASAN UTAMA</p><h2>Pintasan pengelolaan</h2></div>'+
     '<div class="admin-start-grid">'+[
-      ['konten','Pasang banner','Atur gambar, judul dan tombol promosi.'],
-      ['produk','Tambah produk','Masukkan nama, harga dan katalog.'],
-      ['lms','Buat kelas','Susun materi dan pelajaran.'],
-      ['layanan','Kelola jasa','Periksa kebutuhan dan penawaran pelanggan.']
+      ['konten','Kelola website','Ubah tulisan, foto, video dan banner berdasarkan halaman.'],
+      ['produk','Kelola katalog','Atur nama, harga dan ketersediaan produk.'],
+      ['pesanan','Periksa pesanan','Lihat status pembayaran dan pemenuhan akses.'],
+      ['member','Kelola member','Cari akun dan periksa status keanggotaan.'],
+      ['lms','Kelola kelas','Susun materi dan pelajaran.'],
+      ['ai-premium','Kelola Studio AI','Periksa konfigurasi alat dan akses.'],
+      ['layanan','Kelola jasa','Periksa kebutuhan dan penawaran pelanggan.'],
+      ['dukungan','Bantuan pelanggan','Tindak lanjuti tiket dan pertanyaan.']
     ].map(([route,heading,detail])=>'<button type="button" class="admin-start-item" data-route="'+route+'">'+
       '<strong>'+heading+' '+icon('arrow')+'</strong><small>'+detail+'</small></button>').join('')+
     '</div></section>'+
+    '<section class="section-gap">'+title('Ringkasan usaha','RINGKASAN','Angka dari database yang terhubung. Pada STAGING, angka ini adalah data pengujian.')+adminMetricsMarkup_(details)+'</section>'+
     '<div class="admin-section-heading"><div><p class="eyebrow">OPERASIONAL</p><h2>Operasional</h2></div></div>'+ 
     '<div class="admin-module-grid">'+[
       ['clipboard','Pesanan','Pantau status pembayaran dan pemenuhan akses.','pesanan'],
