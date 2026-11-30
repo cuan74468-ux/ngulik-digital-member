@@ -275,19 +275,6 @@
           (p[0]!==draft.kind?'hidden disabled ':'')+
           (draft.kind===p[0]&&draft.placement===p[1]?'selected':'')+'>'+h(p[2])+'</option>').join('')+
       '</select></div></div>'+
-      '<section class="surface" aria-label="Unggah media"><strong>Unggah foto atau video dari perangkat</strong><p class="form-hint">File akan menjadi aset publik website. Pilih hanya karya yang boleh dipublikasikan. JPG, PNG, WebP maksimal 2 MB; MP4/WebM maksimal 8 MB.</p>'+
-      '<input class="input" id="content-upload-file" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" '+(editLocked||ctx.uploadEnabled!==true?'disabled':'')+'>'+
-      '<button type="button" class="btn btn-primary btn-sm" data-content-upload '+(editLocked||ctx.uploadEnabled!==true?'disabled':'')+'>Unggah &amp; gunakan</button><p id="content-upload-status" role="status" class="form-hint">'+(ctx.uploadEnabled===true?'Pilih file, lalu unggah.':'Upload belum dikonfigurasi. Aset yang sudah ada tetap dapat dipilih.')+'</p></section>'+
-      '<details><summary>Alamat media (opsional / lanjutan)</summary><div class="field"><label for="content-image">Alamat media (gambar atau MP4/WebM milik studio)</label>'+
-      '<input class="input" id="content-image" name="image_path" maxlength="45000" placeholder="assets/media/nama-file.webp" value="'+h(draft.image_path||'')+'">'+
-      '<p class="form-hint">Pilih aset atau masukkan alamat file. Video menggunakan MP4/WebM milik studio yang sudah dipublikasikan. File privat tidak dibuka otomatis.</p></div></details>'+
-      '<details class="ngd-cms-art-presets" aria-label="Pilihan artwork siap pakai"><summary>Pustaka foto ('+presets.length+')</summary>'+
-        '<div class="ngd-cms-art-grid">'+presets.map(p=>
-          '<button type="button" class="ngd-cms-preset" data-content-asset="'+h(p[1])+'" '+
-            (editLocked?'disabled':'')+'><img src="'+h(mediaPath(p[1]))+
-            '" alt="" loading="lazy"><span>'+h(p[0])+'</span></button>'
-        ).join('')+'</div></details>'+
-      '<details class="surface" aria-label="Bank video studio"><summary>Pustaka video ('+videos.length+')</summary><p class="form-hint">Pilih jenis Portofolio video terlebih dahulu.</p>'+videos.map((v,i)=>'<button type="button" class="btn btn-secondary btn-sm" data-content-video="'+h(v)+'" '+(editLocked?'disabled':'')+'>'+h(v===verifiedVideo?'Video promosi Bakso Len':'Video '+(i+1))+'</button>').join('')+'</details>'+ 
       '<div class="field"><label for="content-title">Judul / teks gambar</label>'+
       '<input class="input" id="content-title" name="title" maxlength="'+(textKinds.has(draft.kind)?'1600':'120')+'" value="'+h(draft.title||'')+'"></div>'+
       '<div class="field"><label for="content-description">'+
@@ -308,6 +295,19 @@
       '<input class="input" type="date" name="start_date" id="content-start" value="'+h(draft.start_date||'')+'"></div></div>'+
       '<div class="field"><label for="content-end">Akhir tayang</label>'+
       '<input class="input" type="date" name="end_date" id="content-end" value="'+h(draft.end_date||'')+'"></div>'+
+      '<details class="surface" aria-label="Unggah media"><summary>Unggah foto atau video dari perangkat</summary><p class="form-hint">File akan menjadi aset publik website. Pilih hanya karya yang boleh dipublikasikan. JPG, PNG, WebP maksimal 2 MB; MP4/WebM maksimal 8 MB.</p>'+
+      '<input class="input" id="content-upload-file" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" '+(editLocked||ctx.uploadEnabled!==true?'disabled':'')+'>'+
+      '<button type="button" class="btn btn-primary btn-sm" data-content-upload '+(editLocked||ctx.uploadEnabled!==true?'disabled':'')+'>Unggah &amp; gunakan</button><p id="content-upload-status" role="status" class="form-hint">'+(ctx.uploadEnabled===true?'Pilih file, lalu unggah.':'Upload belum dikonfigurasi. Aset yang sudah ada tetap dapat dipilih.')+'</p></details>'+
+      '<details><summary>Alamat media (opsional / lanjutan)</summary><div class="field"><label for="content-image">Alamat media (gambar atau MP4/WebM milik studio)</label>'+
+      '<input class="input" id="content-image" name="image_path" maxlength="45000" placeholder="assets/media/nama-file.webp" value="'+h(draft.image_path||'')+'">'+
+      '<p class="form-hint">Pilih aset atau masukkan alamat file. Video menggunakan MP4/WebM milik studio yang sudah dipublikasikan. File privat tidak dibuka otomatis.</p></div></details>'+
+      '<details class="ngd-cms-art-presets" aria-label="Pilihan artwork siap pakai"><summary>Pustaka foto ('+presets.length+')</summary>'+
+        '<div class="ngd-cms-art-grid">'+presets.map(p=>
+          '<button type="button" class="ngd-cms-preset" data-content-asset="'+h(p[1])+'" '+
+            (editLocked?'disabled':'')+'><img src="'+h(mediaPath(p[1]))+
+            '" alt="" loading="lazy"><span>'+h(p[0])+'</span></button>'
+        ).join('')+'</div></details>'+
+      '<details class="surface" aria-label="Bank video studio"><summary>Pustaka video ('+videos.length+')</summary><p class="form-hint">Pilih jenis Portofolio video terlebih dahulu.</p>'+videos.map((v,i)=>'<button type="button" class="btn btn-secondary btn-sm" data-content-video="'+h(v)+'" '+(editLocked?'disabled':'')+'>'+h(v===verifiedVideo?'Video promosi Bakso Len':'Video '+(i+1))+'</button>').join('')+'</details>'+ 
       '<div class="ngd-cms-live-preview" aria-label="Pratinjau artwork sebelum terbit">'+
         '<strong>Periksa tampilan sebelum menyimpan</strong>'+
         '<div class="ngd-cms-preview-grid">'+['desktop','mobile'].map(device=>
