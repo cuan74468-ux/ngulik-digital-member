@@ -275,6 +275,13 @@
           (p[0]!==draft.kind?'hidden disabled ':'')+
           (draft.kind===p[0]&&draft.placement===p[1]?'selected':'')+'>'+h(p[2])+'</option>').join('')+
       '</select></div></div>'+
+      '<section class="surface" aria-label="Kelola foto dan video"><h3>Foto &amp; video</h3>'+
+      '<p class="form-hint">Pilih file baru dari HP atau komputer untuk menambah atau mengganti media.</p>'+
+      '<input class="input" id="content-upload-file" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" '+(editLocked||ctx.uploadEnabled!==true?'disabled':'')+'>'+
+      '<img id="content-local-preview" alt="Pratinjau foto yang dipilih" hidden style="max-width:100%;max-height:260px;object-fit:contain">'+
+      '<div class="actions"><button type="button" class="btn btn-primary" data-content-upload '+(editLocked||ctx.uploadEnabled!==true?'disabled':'')+'>'+(draft.image_path?'Unggah foto/video pengganti':'Unggah foto/video baru')+'</button>'+
+      ((textKinds.has(draft.kind)||['HERO','PROMO','ANNOUNCEMENT'].includes(draft.kind))?'<button type="button" class="btn btn-secondary" data-action="cms-remove-media" '+(editLocked?'disabled':'')+'>Hapus foto dari konten</button>':selected?'<button type="button" class="btn btn-secondary" data-content-id="'+h(selected.content_id)+'" data-content-status="ARCHIVED" '+(locked||selected.status==='ARCHIVED'?'disabled':'')+'>Hapus konten media dari tayangan</button>':'')+'</div>'+
+      '<p id="content-upload-status" role="status" class="form-hint">'+(ctx.uploadEnabled===true?'Pilih file, lalu unggah. Foto JPG/PNG/WebP maksimal 2 MB; video MP4/WebM maksimal 8 MB.':'Penyimpanan unggahan belum aktif di server. Admin perlu mengaktifkan penyimpanan media; memilih aset lama bukan pengganti upload.')+'</p></section>'+
       '<div class="field"><label for="content-title">Judul / teks gambar</label>'+
       '<input class="input" id="content-title" name="title" maxlength="'+(textKinds.has(draft.kind)?'1600':'120')+'" value="'+h(draft.title||'')+'"></div>'+
       '<div class="field"><label for="content-description">'+
@@ -295,9 +302,6 @@
       '<input class="input" type="date" name="start_date" id="content-start" value="'+h(draft.start_date||'')+'"></div></div>'+
       '<div class="field"><label for="content-end">Akhir tayang</label>'+
       '<input class="input" type="date" name="end_date" id="content-end" value="'+h(draft.end_date||'')+'"></div>'+
-      '<details class="surface" aria-label="Unggah media"><summary>Unggah foto atau video dari perangkat</summary><p class="form-hint">File akan menjadi aset publik website. Pilih hanya karya yang boleh dipublikasikan. JPG, PNG, WebP maksimal 2 MB; MP4/WebM maksimal 8 MB.</p>'+
-      '<input class="input" id="content-upload-file" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" '+(editLocked||ctx.uploadEnabled!==true?'disabled':'')+'>'+
-      '<button type="button" class="btn btn-primary btn-sm" data-content-upload '+(editLocked||ctx.uploadEnabled!==true?'disabled':'')+'>Unggah &amp; gunakan</button><p id="content-upload-status" role="status" class="form-hint">'+(ctx.uploadEnabled===true?'Pilih file, lalu unggah.':'Upload belum dikonfigurasi. Aset yang sudah ada tetap dapat dipilih.')+'</p></details>'+
       '<details><summary>Alamat media (opsional / lanjutan)</summary><div class="field"><label for="content-image">Alamat media (gambar atau MP4/WebM milik studio)</label>'+
       '<input class="input" id="content-image" name="image_path" maxlength="45000" placeholder="assets/media/nama-file.webp" value="'+h(draft.image_path||'')+'">'+
       '<p class="form-hint">Pilih aset atau masukkan alamat file. Video menggunakan MP4/WebM milik studio yang sudah dipublikasikan. File privat tidak dibuka otomatis.</p></div></details>'+
