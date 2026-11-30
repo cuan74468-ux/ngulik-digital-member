@@ -34,14 +34,14 @@ test('LMS view script parses without a bundler or external dependencies',()=>{
 test('admin preview shows curriculum and automatic workspace create form',()=>{
   const h=preview('admin','lms');
   assert.match(h.nodes.screen.innerHTML,/Kelola Kelas & Materi/);
-  assert.match(h.nodes.screen.innerHTML,/Buat kursus &amp; workspace/);
+  assert.match(h.nodes.screen.innerHTML,/Buat kelas/);
   assert.match(h.nodes.screen.innerHTML,/id="lms-course-form"/);
   assert.match(h.nodes.screen.innerHTML,/disabled title="Edit kelas belum tersedia"/);
   assert.equal(vm.runInContext('lmsWriteEnabled()',h.ctx),false);
 });
 test('admin workspace displays draft editing, lessons and AI queue',()=>{
   const h=preview('admin','lms-editor'),html=h.nodes.screen.innerHTML;
-  assert.match(html,/WORKSPACE/);
+  assert.match(html,/<summary>Pengaturan kelas<\/summary>/);
   assert.match(html,/Ruang Materi/);
   assert.match(html,/id="lms-lesson-form"/);
   assert.match(html,/id="lms-ai-form"/);
@@ -55,7 +55,7 @@ test('admin lesson draft editor and AI review are read-only in demo',()=>{
   assert.match(h.nodes.screen.innerHTML,/disabled/);
   h.go('lms-ai');
   assert.match(h.nodes.screen.innerHTML,/id="lms-ai-result-form"/);
-  assert.match(h.nodes.screen.innerHTML,/Simpan hasil untuk review/);
+  assert.match(h.nodes.screen.innerHTML,/Simpan untuk diperiksa/);
   assert.equal(h.requests(),0);
 });
 test('member preview shows published class and allows reading without AI or payment',()=>{
