@@ -14,7 +14,7 @@ test('desktop hides hamburger graphic, redundant order and status, and duplicate
   assert.match(css,/#top-nav-trigger \.ngdm-desktop-more-text\{display:inline!important\}/);
   assert.match(css,/\.topbar :is\(#mode-indicator,#header-order\)\{\s*display:none!important/);
   for(const route of ['beranda','katalog','ai','jasa','belajar'])
-    assert.ok(css.includes('#top-nav-drawer nav [data-route="'+route+'"]'),route);
+    assert.ok(css.split('\n').some(line=>line.includes('#top-nav-drawer nav ')&&line.includes('[data-route="'+route+'"]')&&line.includes('{display:none!important}')),route);
   for(const file of ['index.html','staging/member.html']){
     const html=read(file);
     assert.match(html,/ngdm-desktop-more-text" aria-hidden="true">Lainnya/);
@@ -28,11 +28,17 @@ test('phone dock and existing More drawer keep every member destination reachabl
   assert.match(css,/@media\(max-width:760px\)/);
   assert.match(css,/#member-mobile-nav:not\(\[hidden\]\)/);
   for(const route of ['beranda','katalog','ai','pesanan'])
-    assert.ok(css.includes('#top-nav-drawer nav [data-route="'+route+'"]'),route);
+    assert.ok(css.split('\n').some(line=>line.includes('#top-nav-drawer nav ')&&line.includes('[data-route="'+route+'"]')&&line.includes('{display:none!important}')),route);
 });
 test('dashboard reuses header profile control, not a second avatar; balance is genuine',()=>{
   assert.doesNotMatch(app,/class="ngdm-avatar"/);
   assert.match(app,/by\('account-avatar'\)\.textContent=logged\(\)/);
   assert.match(app,/const balanceValue=Number\(d\.saldo_kredit\?\?state\.me\?\.saldo_kredit\)/);
   assert.match(app,/memberTokenTrend_\(state\.creditHistory,balance\)/);
+});
+
+test('locked facility buttons are excluded from duplicate dashboard filtering',()=>{
+  assert.match(css,/\[data-route="beranda"\]:not\(\[data-locked-member-feature\]\)/);
+  assert.match(app,/const paywallDockRoutes_=\['beranda','katalog','jasa','pesanan'\]/);
+  assert.match(css,/\[data-route="jasa"\]\.dock-primary/);
 });
