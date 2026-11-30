@@ -293,22 +293,22 @@ function contentCreate_(admin,p,requestId) {
     return {item:contentAdminView_(record),already_created:false};
   });
 }
-function contentUpdate_(admin,p) {
+function contentUpdate_(admin,p,replacePublished) {
   return withLock_(function(){
     var id=String(p.content_id||'');
     require_(/^(?:C-[A-F0-9]{14}|CNT-[A-Za-z0-9_-]{2,60})$/.test(id),'VALIDATION','ID konten tidak valid.');
     var old=byId_('site_content','content_id',id);
     require_(old,'NOT_FOUND','Konten tidak ditemukan.');
     require_(old.status!=='ARCHIVED','CONFLICT','Pulihkan arsip sebelum menyunting.');
-    require_(old.status!=='PUBLISHED','CONFLICT',
-      'Tarik tayang konten sebagai DRAFT sebelum mengedit. Publikasikan ulang setelah diperiksa.');
+    require_(replacePublished===true?old.status==='PUBLISHED':old.status!=='PUBLISHED','CONFLICT',
+      replacePublished===true?'Konten tidak lagi tayang. Muat ulang.':'Tarik tayang konten sebagai DRAFT sebelum mengedit. Publikasikan ulang setelah diperiksa.');
     var patch=contentPayload_(p,old);
     if(contentSame_(old,patch))return {item:contentAdminView_(old),updated:false};
     require_(String(p.revision||'')===contentRevision_(old),
       'CONFLICT','Konten sudah diubah dari perangkat lain. Muat ulang.');
     updateRow_('site_content',old._row,Object.assign({updated_at:now_()},patch));
-    logAudit_(admin.member_id,'ADMIN','CONTENT_UPDATED','site_content',id,
-      '','UPDATED',{kind:patch.kind,placement:patch.placement});
+    logAudit_(admin.member_id,'ADMIN',replacePublished===true?'CONTENT_LIVE_REPLACED':'CONTENT_UPDATED','site_content',id,
+      old.status,old.status,{kind:patch.kind,placement:patch.placement});
     NGD_CONTENT_FIELDS_.forEach(function(key){old[key]=patch[key];});
     return {item:contentAdminView_(old),updated:true};
   });
