@@ -53,7 +53,7 @@ function ngdCmsGithub_(method,path,body){
   require_(!!token,'MAINTENANCE','Penyimpanan media belum dikonfigurasi.');
   var res;
   try{
-    var opt={method:method,headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},muteHttpExceptions:true,followRedirects:false};
+    var opt={method:method,headers:{Authorization:'Bearer '+token,Accept:method==='get'&&path!=='assets/media/cms'?'application/vnd.github.object+json':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},muteHttpExceptions:true,followRedirects:false};
     if(body){opt.contentType='application/json';opt.payload=JSON.stringify(body);}
     res=UrlFetchApp.fetch('https://api.github.com/repos/cuan74468-ux/ngulik-digital-member/contents/'+path+(method==='get'?'?ref=main':''),opt);
     var code=res.getResponseCode();
@@ -97,6 +97,24 @@ function ngdCmsListMedia_(admin){
   require_(r.code===200&&Array.isArray(r.data),'MEDIA_UNAVAILABLE','Pustaka media tidak tersedia.');
   return r.data.filter(function(x){return x.type==='file'&&/^assets\/media\/cms\/[a-f0-9]{64}\.(?:jpg|png|webp|mp4|webm)$/.test(x.path);})
     .map(function(x){return {path:x.path,size:x.size};});
+}
+function ngdCmsWrapperConfig_(admin){
+  require_(admin&&admin.role==='ADMIN'&&admin.status==='AKTIF','FORBIDDEN','Khusus pengelola aktif.');
+  ngdStagingWorkspaceInfo_();
+  var url=String(PropertiesService.getScriptProperties().getProperty('NGD_MEMBER_WRAPPER_URL')||'').trim();
+  return {url:/^https:\/\/share\.gemini\.google\/[A-Za-z0-9_-]+$/.test(url)?url:''};
+}
+function ngdCmsSaveWrapper_(admin,p){
+  ngdCmsWrapperConfig_(admin);
+  require_(ngdCmsWriteAllowed_(),'MAINTENANCE','Pengelolaan konten belum diaktifkan.');
+  require_(p&&Object.keys(p).length===1&&typeof p.url==='string','VALIDATION','Tautan tidak valid.');
+  var url=p.url.trim();
+  require_(url.length<=200&&/^https:\/\/share\.gemini\.google\/[A-Za-z0-9_-]+$/.test(url),'VALIDATION','Gunakan tautan Gemini Canvas yang dibagikan.');
+  return withLock_(function(){
+    PropertiesService.getScriptProperties().setProperty('NGD_MEMBER_WRAPPER_URL',url);
+    logAudit_(admin.member_id,'ADMIN','CMS_WRAPPER_UPDATED','settings','NGD_MEMBER_WRAPPER_URL','','CONFIGURED',{});
+    return {url:url};
+  });
 }
 function contentImagePath_(value,optional) {
   var path=String(value==null?'':value).trim();
