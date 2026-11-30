@@ -178,3 +178,19 @@ test('session cleanup retains all valid future sessions and is idempotent',()=>{
   assert.equal(h.ctx.withLock_(()=>h.ctx.purgeExpiredSessions_()),0);
   assert.equal(h.deletions.length,0);
 });
+
+test('closed business gates do not block revoking own member token; no unrelated session is deleted',()=>{
+ const h=fixture();
+ h.ctx.PropertiesService={getScriptProperties:()=>({getProperty:()=> 'false'})};
+ h.ctx.ContentService={MimeType:{JSON:'JSON'},createTextOutput(s){return {setMimeType(){return this;},getContent(){return s;}};}};
+ h.ctx.isoWib_=()=> '2026-11-30T00:00:00Z';
+ const post=(action,token,payload={})=>JSON.parse(h.ctx.doPost({postData:{contents:JSON.stringify({action,token,payload,request_id:'SYNTHETIC_REQUEST_1234'})}}).getContent());
+ assert.equal(post('logout','invalid').error.code,'UNAUTHORIZED');
+ assert.equal(post('logout',h.valid,{member_id:'ADMIN'}).error.code,'VALIDATION');
+ assert.equal(h.deletions.length,0);
+ assert.equal(post('logout',h.valid).data.success,true);
+ assert.equal(post('logout',h.valid).data.success,true);
+ assert.equal(h.sessions.length,1);
+ assert.equal(h.sessions[0].member_id,'ADMIN');
+ assert.equal(post('createOrder',h.other).error.code,'MAINTENANCE');
+});

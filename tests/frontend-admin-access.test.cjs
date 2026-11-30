@@ -82,6 +82,11 @@ test('client transport only permits auth channel for three exact administrator a
  }
  await assert.rejects(ctx.api('register',{},'',{write:true}),/tidak tersedia/);
  assert.equal(calls.length,1);
+ await ctx.api('logout',{},'A'.repeat(64),{write:true});
+ assert.equal(calls.length,2);assert.equal(calls[1].action,'logout');
+ await assert.rejects(ctx.api('logout',{member_id:'OTHER'},'A'.repeat(64),{write:true}),/tidak tersedia/);
+ await assert.rejects(ctx.api('logout',{},'invalid',{write:true}),/tidak tersedia/);
+ assert.equal(calls.length,2);
 });
 
 test('signed-in Admin dashboard prioritizes editable modules, not repeated disabled-state notices',()=>{

@@ -522,11 +522,13 @@ async function visit(url,label){
       const profile={member_id:'SYNTHETIC',role:'MEMBER',nama:'Member Uji',wa:'620000000000',status:'AKTIF',saldo_kredit:35,member_access_paid:false};
       const stage={workspace:'NGD_STAGING',environment:'STAGING',finance_enabled:false,mutations_enabled:false,registration_enabled:true,otp_enabled:true,external_providers_enabled:false};
       const ticket={product_id:'P-STARTER-49K',nama:'Tiket Masuk Gelombang Awal',harga:49000,tipe:'PRODUK_DIGITAL',deskripsi:'Membership sekali bayar'};
+      const service={product_id:'P-JASA-DEMO',nama:'Jasa Foto Uji',harga:50000,tipe:'JASA_SEKALI',deskripsi:'Paket jasa uji'};
+      const custom={product_id:'P-JASA-KUSTOM',nama:'Jasa Kustom Uji',harga:'Sesuai Kebutuhan',tipe:'JASA_SEKALI',deskripsi:'Penawaran khusus'};
       window.__activationCalls=[];
       window.fetch=async(input,options)=>{
         if(!String(input).startsWith('https://script.google.com/macros/s/'))return real(input,options);
         const action=JSON.parse(options?.body||'{}').action;window.__activationCalls.push(action);
-        const responses={getPublicContent:[],getPublicSettings:{},getPublicInfo:{},getKatalog:[ticket],getPublicTools:[],getStagingWorkspaceInfo:stage,verifyMemberLoginOtp:{token:'synthetic-not-real',profil:profile},getMe:profile,listMyOrders:[],logout:{success:true}};
+        const responses={getPublicContent:[],getPublicSettings:{},getPublicInfo:{},getKatalog:[ticket,service,custom],getPublicTools:[],getStagingWorkspaceInfo:stage,verifyMemberLoginOtp:{token:'synthetic-not-real',profil:profile},getMe:profile,listMyOrders:[],logout:{success:true}};
         return new Response(JSON.stringify(Object.prototype.hasOwnProperty.call(responses,action)?{ok:true,data:responses[action]}:{ok:false,error:{code:'FORBIDDEN',message:'Mock blocked'}}),{headers:{'Content-Type':'application/json'}});
       };
     })()`});
@@ -545,6 +547,26 @@ async function visit(url,label){
       assert.equal(activation.route,'#beranda');
       const shot=await request('Page.captureScreenshot',{format:'png',captureBeyondViewport:false,fromSurface:true});
       writeFileSync('mobile-qa-artifacts/unpaid-activation-'+width+'.png',Buffer.from(shot.data,'base64'));
+      await evaluate("document.querySelector('#screen [data-route=katalog]').click();true");
+      await pause(300);
+      assert.equal(await evaluate('location.hash'), '#katalog');
+      assert.equal(await evaluate("document.querySelector('#screen').textContent.includes('Jasa Foto Uji')"),true);
+      assert.equal(await evaluate("document.querySelector('#screen').textContent.includes('Sesuai kebutuhan')"),true);
+      await evaluate("document.querySelector('#screen [data-product-detail=P-JASA-DEMO]').click();true");
+      await pause(300);
+      assert.equal(await evaluate('location.hash'),'#detail-produk/P-JASA-DEMO');
+      assert.equal(await evaluate("document.querySelector('#screen [data-checkout-product=P-JASA-DEMO]').textContent.includes('Aktifkan Starter Pack')"),true);
+      await evaluate("document.querySelector('#screen [data-checkout-product=P-JASA-DEMO]').click();true");
+      await pause(300);
+      assert.equal(await evaluate("!!document.querySelector('#activation-title')"),true);
+      await evaluate("document.querySelector('#screen [data-route=jasa]').click();true");
+      await pause(300);
+      assert.equal(await evaluate('location.hash'),'#jasa');
+      assert.equal(await evaluate("document.querySelector('#screen').textContent.includes('Jasa Foto Uji')"),true);
+      assert.equal(await evaluate("!!document.querySelector('#screen [data-service-request]')"),true);
+      await evaluate("document.querySelector('#screen [data-service-request]').click();true");
+      await pause(300);
+      assert.equal(await evaluate("!!document.querySelector('#activation-title')"),true);
       await evaluate("document.querySelector('#screen [data-checkout-product]').click();true");
       await pause(500);
       const checkout=await evaluate(`(()=>({inline:!!document.querySelector('.checkout-inline'),modal:!!document.querySelector('[aria-modal=true].checkout-dialog'),back:!!document.querySelector('.checkout-close'),pay:!!document.querySelector('[data-checkout-create],[data-qris-image]'),width:document.documentElement.scrollWidth,overflow:getComputedStyle(document.querySelector('.checkout-dialog')).overflowY,cols:getComputedStyle(document.querySelector('.checkout-summary')).gridTemplateColumns}))()`);
@@ -561,7 +583,7 @@ async function visit(url,label){
       assert.equal(await evaluate("document.body.dataset.appRole"),'guest');
       const calls=await evaluate("window.__activationCalls");
       assert.ok(calls.includes('verifyMemberLoginOtp')&&calls.includes('getMe')&&calls.includes('logout'));
-      for(const blocked of ['createOrder','confirmPayment','getMemberWrapperLink','getBeranda','getMyNotifications','getAffiliateDashboard'])assert.ok(!calls.includes(blocked),blocked+' called prepayment');
+      for(const blocked of ['createOrder','confirmPayment','submitServiceBrief','getMyServiceRequests','getMemberWrapperLink','getBeranda','getMyNotifications','getAffiliateDashboard'])assert.ok(!calls.includes(blocked),blocked+' called prepayment');
       console.log('NGD_UNPAID_ACTIVATION_BROWSER_PASS '+width);
     }
     await request('Page.removeScriptToEvaluateOnNewDocument',{identifier:mock.identifier});

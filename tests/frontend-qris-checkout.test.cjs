@@ -17,14 +17,14 @@ const catalog=app.slice(catalogStart,catalogEnd);
 const checkoutStart=app.indexOf('function checkoutFreeUrl_');
 const checkoutEnd=app.indexOf('function viewCheckout(){',checkoutStart);
 const draft=app.slice(checkoutStart,checkoutEnd);
-function harness({id='P-SERVICE',price=50000,payments=false,logged=true}={}){
+function harness({id='P-SERVICE',price=50000,payments=false,logged=true,paid=true,uat=false}={}){
   const p={product_id:id,nama:'Jasa Website',deskripsi:'Deskripsi',harga:price,tipe:'JASA_SEKALI'};
-  const state={catalog:[p],checkoutProductId:id,workspaceInfo:{workspace:'NGD_STAGING',environment:'STAGING',finance_enabled:payments,mutations_enabled:true}};
+  const state={catalog:[p],checkoutProductId:id,me:{role:'MEMBER',member_access_paid:paid,member_access_uat_until:uat?Date.now()+60000:0},workspaceInfo:{workspace:'NGD_STAGING',environment:'STAGING',finance_enabled:payments,mutations_enabled:true}};
   const make=new Function('state','config','moneyValue','paymentEnabled','qrisUrl',
     'isAdmin','logged','supportedSaleTypes','offerUiTitle_','offerUiDescription_',
     'offerCategoryLabel','esc','idSafe','rupiah','icon','NGD_FREE_EBOOK_URL',
-    'NGD_FREE_CLASSROOM_URL','isPublicQaOffer_','toast','go',
-    draft+'\nreturn {viewCheckoutDraft_,openProductCheckout_};');
+    'NGD_FREE_CLASSROOM_URL','isPublicQaOffer_','toast','go','location','viewMembershipActivation_',
+    app.slice(app.indexOf('const stagingPaywall_ ='),app.indexOf('const title=',app.indexOf('const stagingPaywall_ =')))+'\n'+draft+'\nreturn {viewCheckoutDraft_,openProductCheckout_};');
   const routes=[];
   return {routes,ui:make(state,
     {qrisMerchant:'Linggau AI Studio',qrisOwnerImageApproved:payments,qrisImageUrl:payments?'https://example.invalid/qris.svg':''},
@@ -32,7 +32,7 @@ function harness({id='P-SERVICE',price=50000,payments=false,logged=true}={}){
     ()=>false,()=>logged,new Set(['JASA_SEKALI']),
     p=>p.nama,p=>p.deskripsi,()=>'Jasa Digital',
     String,String,n=>'Rp'+n,()=>'', 'https://example.invalid/ebook',
-    'https://example.invalid/kelas',()=>false,()=>{},route=>routes.push(route))};
+    'https://example.invalid/kelas',()=>false,()=>{},route=>routes.push(route),{pathname:'/staging/member.html'},()=>'<section>Aktifkan Starter Pack</section>')};
 }
 test('all owned marketplace cards and three public home offers route internally, no WhatsApp CTA',()=>{
   assert.match(catalog,/data-checkout-product/);
@@ -259,4 +259,13 @@ test('unverified premium topups and Canva cannot create orders through checkout 
   const h=harness({id,payments:true});assert.doesNotMatch(h.ui.viewCheckoutDraft_(),/data-checkout-create=/);h.ui.openProductCheckout_(id);assert.equal(h.routes.length,0);
  }
  const h=harness({id:'P-EBOOK',price:0,logged:true});h.ui.openProductCheckout_('P-EBOOK');assert.deepEqual(h.routes,['belajar']);
+});
+
+test('unpaid member cannot enter other product checkout even when finance is enabled',()=>{
+ const h=harness({paid:false,payments:true});
+ assert.match(h.ui.viewCheckoutDraft_(),/Aktifkan Starter Pack/);
+ assert.doesNotMatch(h.ui.viewCheckoutDraft_(),/data-checkout-create|data-qris-image/);
+ h.ui.openProductCheckout_('P-SERVICE');assert.deepEqual(h.routes,['beranda']);
+ const u=harness({paid:false,uat:true,payments:true});
+ assert.doesNotMatch(u.ui.viewCheckoutDraft_(),/data-checkout-create=/);
 });

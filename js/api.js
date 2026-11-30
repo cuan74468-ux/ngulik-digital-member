@@ -26,7 +26,8 @@ export async function api(action, payload = {}, token = '', options = {}) {
     throw new ApiError('Aksi autentikasi admin tidak diizinkan.', 'FORBIDDEN');
   if (requestId !== null && !/^[A-Za-z0-9_-]{16,80}$/.test(String(requestId)))
     throw new ApiError('ID permintaan tidak valid.', 'VALIDATION');
-  if (write && !isWriteEnabled() && !(adminAuth && config.adminLoginEnabled === true))
+  const revokeOwnSession = action==='logout' && /^[A-Fa-f0-9]{64}$/.test(String(token||'')) && Object.keys(payload).length===0;
+  if (write && !isWriteEnabled() && !revokeOwnSession && !(adminAuth && config.adminLoginEnabled === true))
     throw new ApiError('Penyimpanan data sedang tidak tersedia.', 'SERVICE_UNAVAILABLE');
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);

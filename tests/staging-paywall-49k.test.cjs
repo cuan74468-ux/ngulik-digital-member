@@ -37,7 +37,7 @@ test('STAGING unpaid member may checkout but cannot read member content or wrapp
   const m={role:'MEMBER',member_id:'M-TEST'},c=sandbox();
   for(const action of ['getMe','createOrder','confirmPayment','getOrder','listMyOrders','logout'])
     assert.doesNotThrow(()=>c.ngdRequireMemberEntitlement_(m,action));
-  for(const action of ['getBeranda','getModulBelajar','getLMSCourse','getLMSCatalog','getEtalase','getMemberWrapperLink','getAffiliateDashboard'])
+  for(const action of ['getBeranda','getModulBelajar','getLMSCourse','getLMSCatalog','getEtalase','getMemberWrapperLink','getAffiliateDashboard','submitServiceBrief','getMyServiceRequests','enrollLMSCourse','generateAI','requestPayout','createTicket'])
     assert.throws(()=>c.ngdRequireMemberEntitlement_(m,action),{publicCode:'PAYWALL_REQUIRED'});
   assert.throws(()=>c.ngdMemberWrapperLink_(m),{publicCode:'PAYWALL_REQUIRED'});
 });
@@ -115,4 +115,17 @@ test('owner UAT grant is temporary, authenticated, read-only, exact database and
   for(const key of ['NGD_FINANCE_ENABLED','NGD_MUTATIONS_ENABLED']){props[key]='true';assert.equal(c.ngdOwnerUatUntil_(member),0);props[key]='false';}
   props.NGD_ENVIRONMENT='PRODUCTION';assert.equal(c.ngdOwnerUatUntil_(member),0);
   props.NGD_ENVIRONMENT='STAGING';c.ngdStagingWorkspaceInfo_=()=>{throw Error('wrong DB');};assert.equal(c.ngdOwnerUatUntil_(member),0);
+});
+
+test('unpaid role may navigate public catalog, detail, service and help but not private pages or other checkout',()=>{
+ const state={me:{role:'MEMBER',member_access_paid:false},token:'SYNTHETIC',lastOrder:null,checkoutProductId:''};
+ const ctx=vm.createContext({state,logged:()=>true,isAdmin:()=>false,location:{pathname:'/staging/member.html'}});
+ const i=app.indexOf('const stagingPaywall_ ='),j=app.indexOf('const title=',i);
+ assert.ok(i>=0&&j>i);vm.runInContext(app.slice(i,j),ctx);
+ for(const r of ['katalog','detail-produk','jasa','dukungan','beranda','akun','pesanan'])assert.equal(ctx.paywallRoute_(r),r);
+ for(const r of ['ai','belajar','affiliate','portal','lms-course','konten','admin'])assert.equal(ctx.paywallRoute_(r),'beranda');
+ state.checkoutProductId='P-OTHER';assert.equal(ctx.paywallRoute_('checkout'),'beranda');
+ state.checkoutProductId='P-STARTER-49K';assert.equal(ctx.paywallRoute_('checkout'),'checkout');
+ state.lastOrder={order_id:'HISTORIC'};state.checkoutProductId='P-OTHER';assert.equal(ctx.paywallRoute_('checkout'),'checkout');
+ state.me.member_access_paid=true;assert.equal(ctx.paywallRoute_('ai'),'ai');
 });
