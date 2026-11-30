@@ -2625,8 +2625,17 @@ document.addEventListener('change',e=>{
   if(e.target?.id==='content-kind')updateContentPreview_();
   if(['cms-place','cms-status','cms-media'].includes(e.target?.id))filterContentList_();
 });
+document.addEventListener('change',e=>{
+  if(e.target?.id!=='content-upload-file'||!isAdmin()||state.route!=='konten')return;
+  const input=e.target,file=input.files?.[0],preview=by('content-local-preview'),status=by('content-upload-status');
+  if(!preview)return;preview.hidden=true;preview.removeAttribute('src');
+  if(!file)return;
+  if(status)status.textContent='File dipilih: '+file.name+'. Klik Unggah untuk menyimpan file.';
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>2*1024*1024)return;
+  const reader=new FileReader();reader.onload=()=>{if(by('content-upload-file')===input&&input.files?.[0]===file&&by('content-local-preview')===preview){preview.src=String(reader.result||'');preview.hidden=false;}};reader.readAsDataURL(file);
+});
 async function uploadCmsMedia_(button){
-  if(!contentWriteEnabled()||state.workspaceInfo?.cms_media_upload_enabled!==true)return;
+  if(!contentWriteEnabled()||state.workspaceInfo?.cms_media_upload_enabled!==true)return toast('Penyimpanan media belum aktif di server. Hubungi pengelola konfigurasi GAS.',true);
   const form=by('content-editor-form'),file=by('content-upload-file')?.files?.[0],status=by('content-upload-status');
   if(!file||!form)return toast('Pilih file foto atau video dahulu.',true);
   const video=form.querySelector('[name="kind"]')?.value==='PORTFOLIO_VIDEO';
@@ -2643,7 +2652,7 @@ async function uploadCmsMedia_(button){
     const path=String(result?.path||'');
     if(!/^assets\/media\/cms\/[a-f0-9]{64}\.(?:jpg|png|webp|mp4|webm)$/.test(path))throw new Error('Respons media tidak valid.');
     if(!state.cmsMediaFiles.some(x=>x.path===path))state.cmsMediaFiles.push({path,size:file.size});
-    if(by('content-editor-form')===form){by('content-image').value=path;updateContentPreview_();if(status)status.textContent='File tersimpan. Tunggu publikasi aset GitHub Pages, lalu simpan draf dan periksa pratinjau sebelum terbit.';}
+    if(by('content-editor-form')===form){by('content-image').value=path;updateContentPreview_();if(status)status.textContent='File berhasil diunggah. Klik Simpan perubahan setelah aset dapat dibuka. Foto lama tetap tayang sampai perubahan disimpan.';}
     toast('Aset tersimpan. Publikasi website mungkin memerlukan waktu.');
   }catch(error){if(session()){if(status)status.textContent='Unggah belum terkonfirmasi. Coba file yang sama kembali.';toast(error?.message||'Unggah gagal.',true);}}
   finally{button.disabled=false;}
@@ -4697,6 +4706,12 @@ document.addEventListener('click',async(e)=>{
     if(!isAdmin())return;const status=by('cms-status'),place=by('cms-place');if(status&&place){place.value='';status.value=status.value==='ARCHIVED'?'ACTIVE':'ARCHIVED';filterContentList_();document.querySelector('.content-admin-list')?.scrollIntoView?.({block:'start'});}
   }else if(target.hasAttribute('data-cms-filter-page')){
     if(!isAdmin())return;const select=by('cms-place'),status=by('cms-status');if(select){select.value=String(target.dataset.cmsFilterPage||'');if(status?.value==='ARCHIVED')status.value='ACTIVE';filterContentList_();document.querySelector('.content-admin-list')?.scrollIntoView?.({block:'start'});}
+  }else if(target.dataset.action==='cms-remove-media'){
+    if(!contentWriteEnabled()||state.route!=='konten')return;
+    const form=by('content-editor-form'),kind=form?.querySelector('[name="kind"]')?.value,field=by('content-image');
+    if(!field||(!ngdTextContentKinds_.has(kind)&&!['HERO','PROMO','ANNOUNCEMENT'].includes(kind)))return toast('Jenis konten ini memerlukan media. Hapus konten dari tayangan untuk melepasnya.',true);
+    if(!confirm('Hapus foto dari konten ini? Perubahan diterapkan setelah disimpan. File asli tetap tersimpan.'))return;
+    field.value='';const file=by('content-upload-file'),preview=by('content-local-preview'),status=by('content-upload-status');if(file)file.value='';if(preview){preview.hidden=true;preview.removeAttribute('src');}if(status)status.textContent='Foto dilepas. Simpan perubahan untuk menerapkannya.';updateContentPreview_();
   }else if(target.hasAttribute('data-content-upload')){
     await uploadCmsMedia_(target);
   }else if(target.hasAttribute('data-content-video')){
