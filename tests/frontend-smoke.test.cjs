@@ -353,7 +353,7 @@ test('admin payment queue separates open orders from accessible reconciliation h
   const [active,history]=html.split('<details class="surface"');
   assert.match(active,/CURRENT-ORDER/);
   assert.doesNotMatch(active,/OLD-ORDER|PAID-ORDER/);
-  assert.match(history,/Riwayat &amp; rekonsiliasi \(2\)/);
+  assert.match(history,/Riwayat pesanan \(2\)/);
   assert.match(history,/OLD-ORDER/);
   assert.match(history,/PAID-ORDER/);
   run("state.adminPaymentReviewId='OLD-ORDER'");
