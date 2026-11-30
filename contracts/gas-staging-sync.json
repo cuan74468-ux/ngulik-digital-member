@@ -63,9 +63,9 @@
   ],
   "approval": {
     "status": "PENDING",
-    "reviewReference": "PR #88: Owner UAT read-only, no synthetic payment or commercial release. Protected audit must verify deployed v37 and exact candidate fingerprint; fresh scoped approval required.",
+    "reviewReference": "Protected STAGING read-only audit #19, run 46375242127, job 141701125368, main 2c59c7e: v37 exact editor and deployed fingerprint, 28 files, Kode.js only, no deletions, finance and mutation OFF. Candidate fingerprint recorded. Fresh Owner deployment authorization and confirmation of unchanged trigger inventory required; final protected audit on exact approved main SHA still required.",
     "baselineDigest": "fe12c4a94b24c4d43c9cc9788e247f0b825da757744875fdc3f1dc7e6abf2322",
-    "candidateDigest": null,
+    "candidateDigest": "1b2803970ad8f7bf72aa1387f5a4c45fa030906abe9cc174807a15aa9b18eac1",
     "baselineVersion": 37,
     "triggerHandlers": [
       "ngdDailyExecutiveReportTask"
