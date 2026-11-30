@@ -2873,6 +2873,7 @@ function apiRouter_(action,token,p,requestId) {
     case 'adminSaveLegacyCms':return ngdLegacyCmsSave_(admin,p,requestId);
     case 'adminCreateContent':return contentCreate_(admin,p,requestId);
     case 'adminUpdateContent':return contentUpdate_(admin,p);
+    case 'adminReplacePublishedContent':return contentUpdate_(admin,p,true);
     case 'adminSetContentStatus':return contentSetStatus_(admin,p);
     case 'adminListCatalog':return catalogAdminList_();
     case 'adminListServiceRequests':return serviceListAdmin_(p);
@@ -3282,7 +3283,7 @@ function doPost(e) {
         'Login OTP Member STAGING belum tersedia.');
       ngdMemberOtpLoginGuard_();
       require_(/^[a-zA-Z0-9_-]{16,80}$/.test(id),'VALIDATION','ID permintaan tidak valid.');
-    }else if(['adminCreateContent','adminUpdateContent','adminSetContentStatus','adminSetCmsWrapper'].indexOf(action)>=0){
+    }else if(['adminCreateContent','adminUpdateContent','adminReplacePublishedContent','adminSetContentStatus','adminSetCmsWrapper'].indexOf(action)>=0){
       require_(typeof ngdCmsWriteAllowed_==='function'?ngdCmsWriteAllowed_():mutationsEnabled_(),'MAINTENANCE','Pengelolaan konten belum diaktifkan.');
       require_(/^[a-zA-Z0-9_-]{16,80}$/.test(id),'VALIDATION','ID permintaan tidak valid.');
     }else if(reads.indexOf(action)<0){
