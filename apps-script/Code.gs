@@ -2867,6 +2867,8 @@ function apiRouter_(action,token,p,requestId) {
   switch(action){
     case 'adminListContent':return contentAdminList_();
     case 'adminListCmsMedia':return ngdCmsListMedia_(admin);
+    case 'adminGetCmsWrapper':return ngdCmsWrapperConfig_(admin);
+    case 'adminSetCmsWrapper':return ngdCmsSaveWrapper_(admin,p);
     case 'adminListLegacyCms':return ngdLegacyCmsList_(p);
     case 'adminSaveLegacyCms':return ngdLegacyCmsSave_(admin,p,requestId);
     case 'adminCreateContent':return contentCreate_(admin,p,requestId);
@@ -3040,7 +3042,7 @@ function apiReadActions_() {
     'getOrder','listMyOrders','getTools','getKreditRiwayat','getEtalase',
     'getAffiliateDashboard','getMyNotifications','getMyServiceRequests',
     'adminListServiceRequests','adminGetDashboard','adminGetRuntimeStatus','adminListOrders','adminListMembers',
-    'adminListWaitingList','adminListCommissions','adminGetSettings','adminListCatalog','adminListContent','adminListLegacyCms','adminListCmsMedia',
+    'adminListWaitingList','adminListCommissions','adminGetSettings','adminListCatalog','adminListContent','adminListLegacyCms','adminListCmsMedia','adminGetCmsWrapper',
     'adminGetReconciliation',
     'getMyProducts','getMyTickets','getTicket','getMyProductReleases',
     'adminSearchMembers','adminGetMember360','adminGetProductImpact','adminGetSupportOverview',
@@ -3280,7 +3282,7 @@ function doPost(e) {
         'Login OTP Member STAGING belum tersedia.');
       ngdMemberOtpLoginGuard_();
       require_(/^[a-zA-Z0-9_-]{16,80}$/.test(id),'VALIDATION','ID permintaan tidak valid.');
-    }else if(['adminCreateContent','adminUpdateContent','adminSetContentStatus'].indexOf(action)>=0){
+    }else if(['adminCreateContent','adminUpdateContent','adminSetContentStatus','adminSetCmsWrapper'].indexOf(action)>=0){
       require_(ngdCmsWriteAllowed_(),'MAINTENANCE','Pengelolaan konten belum diaktifkan.');
       require_(/^[a-zA-Z0-9_-]{16,80}$/.test(id),'VALIDATION','ID permintaan tidak valid.');
     }else if(reads.indexOf(action)<0){
