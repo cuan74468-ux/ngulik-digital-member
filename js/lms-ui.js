@@ -279,10 +279,10 @@ function adminCatalog(courses,canWrite,products){
     '<div class="surface"><strong>'+list.filter(function(x){return x.status==='PUBLISHED';}).length+
       '</strong><small>Sudah diterbitkan</small></div>'+
     '<div class="surface"><strong>'+list.filter(function(x){return x.status==='DRAFT';}).length+
-      '</strong><small>Masih draft</small></div></div>'+
-    '<section class="surface lms-editor-section"><h3>Buat Kelas Baru</h3>'+
+      '</strong><small>Belum terbit</small></div></div>'+
+    '<details class="surface lms-editor-section"><summary>Tambah kelas baru</summary>'+
       '<p class="card-desc">Ruang edit tersedia setelah kelas disimpan.</p>'+
-      courseForm(null,canWrite,products)+'</section>'+
+      courseForm(null,canWrite,products)+'</details>'+
     '<section class="section-gap"><h3>Daftar Kelas</h3>'+
       (list.length?'<div class="lms-course-grid">'+list.map(function(c){return courseTile(c,true);}).join('')+'</div>':
       '<div class="surface lms-empty">Belum ada kelas.</div>')+'</section>';
@@ -291,7 +291,7 @@ function courseForm(c,canWrite,products){
   var r=c||{},items=[['','Tidak memakai produk']].concat((products||[]).map(function(p){
     return [p.product_id,p.nama];}));
   return '<form id="lms-course-form" class="lms-form" data-edit-mode="'+(c?'edit':'create')+'">'+
-    field('title','Judul kursus',r.title||'','text','required minlength="6" maxlength="140"')+
+    field('title','Nama kelas',r.title||'','text','required minlength="6" maxlength="140"')+
     field('summary','Deskripsi dan tujuan belajar',r.summary||'','textarea','4')+
     '<div class="lms-form-grid">'+field('category','Kategori',r.category||'UMKM','text','required maxlength="60"')+
     select('level','Tingkat',[['PEMULA','Pemula'],['MENENGAH','Menengah'],['LANJUTAN','Lanjutan']],r.level||'PEMULA')+
@@ -299,42 +299,42 @@ function courseForm(c,canWrite,products){
     select('product_id','Produk terkait',items,r.product_id||'')+
     field('sort_order','Urutan',r.sort_order||100,'number','min="1" max="9999" required')+'</div>'+
     '<button class="btn btn-primary" type="submit" '+(!canWrite?'disabled title="Edit kelas belum tersedia"':'')+'>'+
-      (c?'Simpan perubahan draft':'Buat kursus &amp; workspace')+'</button></form>';
+      (c?'Simpan perubahan':'Buat kelas')+'</button></form>';
 }
 function lessonForm(lesson,canWrite,courseId){
   var l=lesson||{};
   return '<form id="lms-lesson-form" class="lms-form" data-edit-mode="'+(lesson?'edit':'create')+'">'+
     field('title','Judul pelajaran',l.title||'','text','required minlength="6" maxlength="140"')+
-    field('body','Isi materi (teks atau Markdown sebagai teks biasa)',l.body||'','textarea','9')+
+    field('body','Isi materi pelajaran',l.body||'','textarea','9')+
     '<div class="lms-form-grid">'+
     select('kind','Jenis materi',[['ARTICLE','Artikel'],['VIDEO','Video'],['CLASSROOM','Classroom'],['PRACTICE','Praktik']],l.kind||'ARTICLE')+
-    field('media_url','Tautan referensi HTTPS (opsional)',l.media_url||'','url','maxlength="600"')+
+    field('media_url','Tautan video atau materi (opsional)',l.media_url||'','url','maxlength="600"')+
     field('duration_minutes','Durasi (menit)',l.duration_minutes||10,'number','min="1" max="360" required')+
     field('sort_order','Urutan',l.sort_order||100,'number','min="1" max="9999" required')+'</div>'+
     '<p class="small muted">Perubahan tersimpan sebagai draf. Terbitkan saat sudah siap.</p>'+
     '<button type="submit" class="btn btn-primary" '+(!canWrite?'disabled':'')+'>'+
-      (lesson?'Simpan revisi draft':'Tambah pelajaran')+'</button></form>';
+      (lesson?'Simpan perubahan':'Tambah pelajaran')+'</button></form>';
 }
 function adminEditor(detail,jobs,canWrite,products){
   if(!detail)return '<div class="surface lms-empty"><h3>Memuat kelas…</h3></div>';
   var c=detail.course||{},w=detail.workspace||{},lessons=detail.lessons||[];
   return '<button class="btn btn-ghost btn-sm" data-route="lms">Semua kelas</button>'+
-    '<section class="lms-heading"><p class="eyebrow">WORKSPACE / '+e(w.workspace_id||'')+'</p>'+
+    '<section class="lms-heading"><p class="eyebrow">KELAS</p>'+
       '<h2>'+e(c.title)+'</h2><p class="lead">'+e(c.summary)+'</p>'+
       '<div class="lms-course-top">'+tag(c.status)+' '+tag('Versi '+c.version)+
       (c.unpublished_changes?tag('Ada draf baru'):'')+'</div></section>'+
     '<div class="lms-workspace-layout"><div class="lms-main-column">'+
-    '<section class="surface lms-editor-section"><div class="lms-section-heading"><h3>Pengaturan Kelas</h3>'+
-      '<div class="lms-actions">'+btn('publish-course','Terbitkan kursus',!canWrite||c.status==='ARCHIVED','','btn-secondary')+
-      (c.status==='ARCHIVED'?btn('restore-course','Pulihkan draft',!canWrite):
+    '<details class="surface lms-editor-section"><summary>Pengaturan kelas</summary><div class="lms-section-heading"><h3>Informasi kelas</h3>'+
+      '<div class="lms-actions">'+btn('publish-course','Terbitkan kelas',!canWrite||c.status==='ARCHIVED','','btn-secondary')+
+      (c.status==='ARCHIVED'?btn('restore-course','Pulihkan draf',!canWrite):
         btn('archive-course','Arsipkan',!canWrite))+'</div></div>'+
-      courseForm(c,canWrite&&c.status!=='ARCHIVED',products)+'</section>'+
+      courseForm(c,canWrite&&c.status!=='ARCHIVED',products)+'</details>'+
     '<section class="surface lms-editor-section"><div class="lms-section-heading"><h3>Pelajaran & urutan</h3>'+
       '<p class="small muted">'+lessons.length+' pelajaran</p></div>'+
       '<div class="lms-items">'+lessons.map(function(l,i){
         return '<div class="lms-item"><div class="lms-step">'+(i+1)+'</div><div class="lms-item-copy"><strong>'+e(l.title)+'</strong>'+
-        '<small>'+e(l.kind)+' · '+e(l.duration_minutes)+' menit · '+e(l.status)+
-        (l.unpublished_changes?' · draft berubah':'')+'</small></div>'+
+        '<small>'+e(({ARTICLE:'Artikel',VIDEO:'Video',CLASSROOM:'Google Classroom',PRACTICE:'Praktik'})[l.kind]||l.kind)+' · '+e(l.duration_minutes)+' menit · '+e(({PUBLISHED:'Terbit',DRAFT:'Belum terbit',ARCHIVED:'Diarsipkan'})[l.status]||l.status)+
+        (l.unpublished_changes?' · Ada perubahan belum terbit':'')+'</small></div>'+
         btn('edit-lesson','Edit',false,' data-lesson-id="'+e(l.lesson_id)+'"')+
         btn('publish-lesson','Terbitkan',!canWrite||l.status==='ARCHIVED',
           ' data-lesson-id="'+e(l.lesson_id)+'"')+
@@ -343,24 +343,24 @@ function adminEditor(detail,jobs,canWrite,products){
           btn('archive-lesson','Arsip',!canWrite,
           ' data-lesson-id="'+e(l.lesson_id)+'"'))+'</div>';
       }).join('')+'</div>'+
-      '<h4>Tambah Pelajaran</h4>'+lessonForm(null,canWrite&&c.status!=='ARCHIVED',c.course_id)+'</section></div>'+
-    '<aside class="lms-aside-column"><section class="surface lms-editor-section">'+
+      '<details><summary>Tambah pelajaran</summary>'+lessonForm(null,canWrite&&c.status!=='ARCHIVED',c.course_id)+'</details></section></div>'+
+    '<aside class="lms-aside-column"><details class="surface lms-editor-section"><summary>Informasi penyimpanan materi</summary>'+
       '<p class="card-kicker">RUANG EDIT</p><h3>'+e(w.name||'Ruang Materi')+'</h3>'+
       '<p class="card-desc">Simpan dan periksa materi kelas di sini.</p>'+
-      '<div class="lms-meta">'+tag(w.workspace_status||'ACTIVE')+tag('Ruang materi')+'</div></section>'+
-    '<section class="surface lms-editor-section"><p class="card-kicker">DRAF BANTUAN AI</p>'+
+      '<div class="lms-meta">'+tag(w.workspace_status||'ACTIVE')+tag('Ruang materi')+'</div></details>'+
+    '<details class="surface lms-editor-section"><summary>Bantuan AI (opsional)</summary>'+
       '<h3>Instruksi untuk AI</h3>'+
       '<p class="card-desc">Siapkan instruksi lalu periksa hasil sebelum digunakan.</p>'+
       '<form id="lms-ai-form" class="lms-form">'+
       select('task_type','Jenis pekerjaan',[['COURSE_OUTLINE','Kerangka kursus'],
         ['LESSON_DRAFT','Draft pelajaran'],['QUIZ_DRAFT','Draft kuis']], 'COURSE_OUTLINE')+
-      field('brief','Brief atau target materi','','textarea','5')+
+      field('brief','Tujuan materi','','textarea','5')+
       '<button class="btn btn-secondary" type="submit" '+(!canWrite?'disabled':'')+'>Simpan instruksi</button></form>'+
       '<div class="lms-items">'+(jobs||[]).map(function(j){
         return '<article class="lms-ai-job"><strong>'+e(j.task_type)+'</strong> '+tag(j.status)+
           '<p class="small muted">'+e(j.brief)+'</p>'+
-          btn('open-job','Lihat prompt & hasil',false,' data-job-id="'+e(j.job_id)+'"')+'</article>';
-      }).join('')+'</div></section></aside></div>';
+          btn('open-job','Lihat instruksi dan hasil',false,' data-job-id="'+e(j.job_id)+'"')+'</article>';
+      }).join('')+'</div></details></aside></div>';
 }
 function lessonEditor(lesson,canWrite){
   return '<button class="btn btn-ghost btn-sm" data-route="lms-editor">Kembali ke kelas</button>'+
@@ -376,14 +376,14 @@ function aiJob(job,canWrite){
     '<p>Hasil ini belum terlihat oleh peserta.</p></section>'+
     '<section class="surface lms-editor-section"><h3>Instruksi yang disiapkan</h3>'+
       '<div class="lms-body">'+text(job.prompt)+'</div>'+
-      btn('copy-ai-prompt','Salin prompt',false,'','btn-secondary')+'</section>'+
+      btn('copy-ai-prompt','Salin instruksi AI',false,'','btn-secondary')+'</section>'+
     '<section class="surface lms-editor-section"><h3>Tempel Hasil AI</h3>'+
       '<form id="lms-ai-result-form" class="lms-form">'+
-      field('result_draft','Draft teks AI',job.result_draft||'','textarea','10')+
+      field('result_draft','Draf materi AI',job.result_draft||'','textarea','10')+
       '<button class="btn btn-primary" type="submit" '+(!canWrite||!['READY_FOR_LLM','FOR_REVIEW'].includes(job.status)?'disabled':'')+
-      '>Simpan hasil untuk review</button></form>'+
-      '<div class="lms-actions">'+btn('approve-ai','Setujui draft',!canWrite||job.status!=='FOR_REVIEW')+
-      btn('reject-ai','Tolak draft',!canWrite||job.status!=='FOR_REVIEW')+'</div>'+
+      '>Simpan untuk diperiksa</button></form>'+
+      '<div class="lms-actions">'+btn('approve-ai','Setujui draf',!canWrite||job.status!=='FOR_REVIEW')+
+      btn('reject-ai','Tolak draf',!canWrite||job.status!=='FOR_REVIEW')+'</div>'+
       '<p class="small muted">Periksa dan edit hasil sebelum menerbitkannya.</p></section>';
 }
 root.NGD_LMS_UI=Object.freeze({

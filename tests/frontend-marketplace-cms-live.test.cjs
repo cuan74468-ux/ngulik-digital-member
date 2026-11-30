@@ -81,7 +81,7 @@ test('Admin product-photo shortcut reuses the existing authorized CMS',()=>{
   assert.match(html,/id="content-placement" name="placement"/);
   assert.match(html,/<option value="P-POS" data-content-kind="PRODUCT_IMAGE" selected/);
   assert.match(html,/disabled/);
-  assert.match(html,/Badge produk \(opsional, maks 24 karakter\)/);
+  assert.match(html,/Label singkat produk \(opsional\)/);assert.match(html,/name="description" maxlength="24"/);
 });
 test('marketplace refresh only reads catalog and published CMS data',()=>{
   const section=app.slice(app.indexOf('async function refreshMarketplaceData_()'),app.indexOf('function syncMarketplacePolling_()'));

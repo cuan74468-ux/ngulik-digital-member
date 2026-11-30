@@ -1898,7 +1898,7 @@ function viewAdmin(){
   return '<div class="ngds-admin-overview"><section class="admin-operations-intro"><p class="eyebrow">NGULIK DIGITAL / PENGELOLA</p><h1>Ruang pengelola</h1><p>Periksa pesanan, bantu member, dan rapikan produk serta konten. Pilih pekerjaan yang ingin Anda selesaikan hari ini.</p>'+
     (config.brand?.includes('STAGING')?'<span class="chip">DATA STAGING — bukan website produksi</span>':'<span class="chip">Data sesuai layanan terhubung</span>')+'</section>'+
     '<section class="admin-start-actions" aria-label="Mulai mengelola bisnis">'+
-    '<div><p class="eyebrow">PINTASAN UTAMA</p><h2>Pintasan pengelolaan</h2></div>'+
+    '<div><h2>Pintasan pengelolaan</h2></div>'+
     '<div class="admin-start-grid">'+[
       ['konten','Kelola website','Ubah tulisan, foto, video dan banner berdasarkan halaman.'],
       ['produk','Kelola katalog','Atur nama, harga dan ketersediaan produk.'],
@@ -1912,7 +1912,7 @@ function viewAdmin(){
       '<strong>'+heading+' '+icon('arrow')+'</strong><small>'+detail+'</small></button>').join('')+
     '</div></section>'+
     '<section class="section-gap">'+title('Ringkasan usaha','RINGKASAN','Angka dari database yang terhubung. Pada STAGING, angka ini adalah data pengujian.')+adminMetricsMarkup_(details)+'</section>'+
-    '<div class="admin-section-heading"><div><p class="eyebrow">OPERASIONAL</p><h2>Operasional</h2></div></div>'+ 
+    '<details class="surface"><summary>Menu lainnya</summary><div class="admin-section-heading"><h2>Operasional</h2></div>'+ 
     '<div class="admin-module-grid">'+[
       ['clipboard','Pesanan','Pantau status pembayaran dan pemenuhan akses.','pesanan'],
       ['users','Kelola member','Periksa akun dan status keanggotaan.','member'],
@@ -1920,7 +1920,7 @@ function viewAdmin(){
       ['clock','Antrean pendaftaran','Pantau kuota dan member menunggu.','antrean'],
       ['grid','Rilis produk','Kelola versi dan informasi pembaruan.','rilis'],
       ['shield','Pengaturan','Tinjau konfigurasi layanan yang berlaku.','pengaturan']
-    ].map(x=>'<article class="surface admin-module-card"><div class="surface-icon">'+icon(x[0])+'</div><h3>'+x[1]+'</h3><p class="card-desc">'+x[2]+'</p><button class="btn btn-ghost btn-sm" data-route="'+x[3]+'">Buka '+icon('arrow')+'</button></article>').join('')+'</div>'+
+    ].map(x=>'<article class="surface admin-module-card"><div class="surface-icon">'+icon(x[0])+'</div><h3>'+x[1]+'</h3><p class="card-desc">'+x[2]+'</p><button class="btn btn-ghost btn-sm" data-route="'+x[3]+'">Buka '+icon('arrow')+'</button></article>').join('')+'</div></details>'+
     '</div>';
 }
 // Read-only configuration viewer: never enables mutations and never reveals
@@ -1986,15 +1986,14 @@ function viewAdminSettings(){
     '</form></section>':'';
   const body=settings?
     groups.map(([heading,fields])=>
-      '<section class="section-gap">'+title(heading,'PENGATURAN','Menampilkan pengaturan yang tersimpan.')+
-      '<div class="grid-3">'+fields.map(([key,label])=>cell(key,label)).join('')+'</div></section>').join(''):
+      '<details class="surface"><summary>'+esc(heading)+'</summary><div class="grid-3">'+fields.map(([key,label])=>cell(key,label)).join('')+'</div></details>').join(''):
     empty('Pengaturan Belum Tersedia',state.adminSettingsError||
-      'Sesi atau koneksi ke backend belum selesai dimuat.');
+      'Data pengaturan belum berhasil dimuat.');
   const status='Pengaturan umum dapat dilihat di sini. Untuk mengubah banner, produk atau kelas, buka menu terkait. Status izin perubahan tersedia di bagian Kondisi Layanan.';
   return '<section class="section-head"><div><p class="eyebrow">ADMIN / PENGATURAN</p>'+
     '<h2>Pengaturan Ngulik Digital</h2><p>Lihat pengaturan layanan yang sedang digunakan.</p></div></section>'+
     '<div class="banner"><div><h3>Pengaturan Layanan</h3><p>'+esc(status)+'</p></div></div>'+
-    editor+body+viewAdminRuntime();
+    editor+body+'<details class="surface"><summary>Informasi teknis sistem (khusus pengelola teknis)</summary>'+viewAdminRuntime()+'</details>';
 }
 
 const catalogWriteEnabled=()=>isWriteEnabled()&&config.catalogEnabled===true;
@@ -2307,7 +2306,7 @@ function viewAdminOrders(){
     '<p class="verification-count">'+waiting+' pesanan menunggu pemeriksaan · '+pending+' menunggu pembayaran</p>'+
     (financeBlocked?'<p class="admin-payment-notice">Konfirmasi pembayaran belum tersedia. Jangan tandai pesanan lunas.</p>':'')+
     (active.length?renderOrders(active):empty('Tidak ada pesanan aktif','Pesanan baru akan muncul di sini.'))+
-    (history.length?'<details class="surface"'+(historyReview?' open':'')+'><summary>Riwayat &amp; rekonsiliasi ('+history.length+')</summary><p class="card-desc">Pesanan selesai, batal atau kedaluwarsa tetap tersimpan. Buka bila perlu memeriksa pembayaran terlambat atau histori.</p>'+renderOrders(history)+'</details>':'');
+    (history.length?'<details class="surface"'+(historyReview?' open':'')+'><summary>Riwayat pesanan ('+history.length+')</summary><p class="card-desc">Pesanan selesai, batal atau kedaluwarsa tetap tersimpan. Buka bila perlu memeriksa pembayaran terlambat atau histori.</p>'+renderOrders(history)+'</details>':'');
 }
 function viewMembers(waiting=false){
   if(!isAdmin())return needLogin('data member admin');
@@ -2326,7 +2325,7 @@ function viewMembers(waiting=false){
       state.catalog.map(p=>'<option value="'+esc(p.product_id)+'">'+esc(p.nama)+'</option>').join('')+'</select></div>'+
     '<div class="field"><label for="member-search-status">Status akun</label><select id="member-search-status" class="input" name="status"><option value="">Semua</option><option value="AKTIF">Aktif</option><option value="WAITING_LIST">Daftar tunggu</option><option value="SUSPENDED">Ditangguhkan</option></select></div>'+
     '<div class="field"><label for="member-access-status">Status layanan</label><select id="member-access-status" class="input" name="akses_status"><option value="">Semua status akses</option>'+
-    '<option value="AKTIF">Aktif</option><option value="BERAKHIR">Berakhir</option><option value="MENUNGGU_AKTIVASI">Menunggu aktivasi</option><option value="MENUNGGU_PEMENUHAN">Menunggu pemenuhan</option><option value="PERLU_REKONSILIASI">Perlu rekonsiliasi</option><option value="KREDIT_TERCATAT">Kredit tercatat</option><option value="TERVERIFIKASI">Terverifikasi</option></select></div>'+
+    '<option value="AKTIF">Aktif</option><option value="BERAKHIR">Berakhir</option><option value="MENUNGGU_AKTIVASI">Menunggu aktivasi</option><option value="MENUNGGU_PEMENUHAN">Menunggu produk diberikan</option><option value="PERLU_REKONSILIASI">Perlu pemeriksaan ulang</option><option value="KREDIT_TERCATAT">Kredit tercatat</option><option value="TERVERIFIKASI">Terverifikasi</option></select></div>'+
     '<button class="btn btn-primary" type="submit">Cari member '+icon('arrow')+'</button></div></form>'+
     '<div class="section-gap">'+title('Hasil pencarian','PROFIL ANGGOTA',
       results?'Menampilkan hingga 50 hasil dari '+results.total+' kecocokan.':'Masukkan kata kunci minimal dua karakter atau gunakan filter.')+
@@ -2625,8 +2624,17 @@ document.addEventListener('change',e=>{
   if(e.target?.id==='content-kind')updateContentPreview_();
   if(['cms-place','cms-status','cms-media'].includes(e.target?.id))filterContentList_();
 });
+document.addEventListener('change',e=>{
+  if(e.target?.id!=='content-upload-file'||!isAdmin()||state.route!=='konten')return;
+  const input=e.target,file=input.files?.[0],preview=by('content-local-preview'),status=by('content-upload-status');
+  if(!preview)return;preview.hidden=true;preview.removeAttribute('src');
+  if(!file)return;
+  if(status)status.textContent='File dipilih: '+file.name+'. Klik Unggah untuk menyimpan file.';
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>2*1024*1024)return;
+  const reader=new FileReader();reader.onload=()=>{if(by('content-upload-file')===input&&input.files?.[0]===file&&by('content-local-preview')===preview){preview.src=String(reader.result||'');preview.hidden=false;}};reader.readAsDataURL(file);
+});
 async function uploadCmsMedia_(button){
-  if(!contentWriteEnabled()||state.workspaceInfo?.cms_media_upload_enabled!==true)return;
+  if(!contentWriteEnabled()||state.workspaceInfo?.cms_media_upload_enabled!==true)return toast('Penyimpanan media belum aktif di server. Hubungi pengelola konfigurasi GAS.',true);
   const form=by('content-editor-form'),file=by('content-upload-file')?.files?.[0],status=by('content-upload-status');
   if(!file||!form)return toast('Pilih file foto atau video dahulu.',true);
   const video=form.querySelector('[name="kind"]')?.value==='PORTFOLIO_VIDEO';
@@ -2643,7 +2651,7 @@ async function uploadCmsMedia_(button){
     const path=String(result?.path||'');
     if(!/^assets\/media\/cms\/[a-f0-9]{64}\.(?:jpg|png|webp|mp4|webm)$/.test(path))throw new Error('Respons media tidak valid.');
     if(!state.cmsMediaFiles.some(x=>x.path===path))state.cmsMediaFiles.push({path,size:file.size});
-    if(by('content-editor-form')===form){by('content-image').value=path;updateContentPreview_();if(status)status.textContent='File tersimpan. Tunggu publikasi aset GitHub Pages, lalu simpan draf dan periksa pratinjau sebelum terbit.';}
+    if(by('content-editor-form')===form){by('content-image').value=path;updateContentPreview_();if(status)status.textContent='File berhasil diunggah. Klik Simpan perubahan setelah aset dapat dibuka. Foto lama tetap tayang sampai perubahan disimpan.';}
     toast('Aset tersimpan. Publikasi website mungkin memerlukan waktu.');
   }catch(error){if(session()){if(status)status.textContent='Unggah belum terkonfirmasi. Coba file yang sama kembali.';toast(error?.message||'Unggah gagal.',true);}}
   finally{button.disabled=false;}
@@ -4697,6 +4705,12 @@ document.addEventListener('click',async(e)=>{
     if(!isAdmin())return;const status=by('cms-status'),place=by('cms-place');if(status&&place){place.value='';status.value=status.value==='ARCHIVED'?'ACTIVE':'ARCHIVED';filterContentList_();document.querySelector('.content-admin-list')?.scrollIntoView?.({block:'start'});}
   }else if(target.hasAttribute('data-cms-filter-page')){
     if(!isAdmin())return;const select=by('cms-place'),status=by('cms-status');if(select){select.value=String(target.dataset.cmsFilterPage||'');if(status?.value==='ARCHIVED')status.value='ACTIVE';filterContentList_();document.querySelector('.content-admin-list')?.scrollIntoView?.({block:'start'});}
+  }else if(target.dataset.action==='cms-remove-media'){
+    if(!contentWriteEnabled()||state.route!=='konten')return;
+    const form=by('content-editor-form'),kind=form?.querySelector('[name="kind"]')?.value,field=by('content-image');
+    if(!field||(!ngdTextContentKinds_.has(kind)&&!['HERO','PROMO','ANNOUNCEMENT'].includes(kind)))return toast('Jenis konten ini memerlukan media. Hapus konten dari tayangan untuk melepasnya.',true);
+    if(!confirm('Hapus foto dari konten ini? Perubahan diterapkan setelah disimpan. File asli tetap tersimpan.'))return;
+    field.value='';const file=by('content-upload-file'),preview=by('content-local-preview'),status=by('content-upload-status');if(file)file.value='';if(preview){preview.hidden=true;preview.removeAttribute('src');}if(status)status.textContent='Foto dilepas. Simpan perubahan untuk menerapkannya.';updateContentPreview_();
   }else if(target.hasAttribute('data-content-upload')){
     await uploadCmsMedia_(target);
   }else if(target.hasAttribute('data-content-video')){

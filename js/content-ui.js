@@ -254,34 +254,41 @@
     const videos=[...new Set([verifiedVideo,...rows.filter(x=>x.kind==='PORTFOLIO_VIDEO'&&x.status!=='ARCHIVED').map(x=>x.image_path),...uploaded.map(x=>x.path)])].filter(videoPath);
     const wrapper=ctx.wrapper||null;
     const form='<section class="surface content-editor" '+(editing?'':'hidden')+' aria-label="Editor konten visual">'+
-      '<div class="content-editor-heading"><div><p class="eyebrow">EDIT KONTEN</p><h2>'+
+      '<div class="content-editor-heading"><div><h2>'+
       (selected?'Ubah konten':'Tambah konten')+'</h2></div>'+
       '<button type="button" class="btn btn-secondary btn-sm" data-content-back>Kembali ke daftar</button></div>'+
-      '<details class="ngd-media-help"><summary>Panduan ukuran gambar &amp; video</summary><div><strong>Panduan gambar menurut fungsi halaman</strong><p>Hero Beranda: artwork lanskap 1600 × 900 px, subjek di kanan dan ruang teks di kiri. Banner Katalog: 1600 × 640 px; gambar memenuhi latar, teks di atas overlay. Periksa crop pada HP. Produk: 1200 × 1000 px, fokus produk di tengah. Sampul halaman: gunakan foto karya atau pratinjau produk yang relevan. Jangan memasang gambar lain seolah-olah hasil produk tersebut. Jangan masukkan harga, testimoni, atau tombol palsu ke gambar.</p><p>CMS saat ini menggunakan satu gambar per penempatan untuk HP dan desktop. Periksa keduanya pada pratinjau sebelum terbit.</p></div>'+ 
+      '<details class="ngd-media-help"><summary>Bantuan ukuran foto dan video</summary><div><strong>Panduan gambar menurut fungsi halaman</strong><p>Hero Beranda: artwork lanskap 1600 × 900 px, subjek di kanan dan ruang teks di kiri. Banner Katalog: 1600 × 640 px; gambar memenuhi latar, teks di atas overlay. Periksa crop pada HP. Produk: 1200 × 1000 px, fokus produk di tengah. Sampul halaman: gunakan foto karya atau pratinjau produk yang relevan. Jangan memasang gambar lain seolah-olah hasil produk tersebut. Jangan masukkan harga, testimoni, atau tombol palsu ke gambar.</p><p>CMS saat ini menggunakan satu gambar per penempatan untuk HP dan desktop. Periksa keduanya pada pratinjau sebelum terbit.</p></div>'+ 
       '</details>'+
       '<form id="content-editor-form" data-content-id="'+h(selected?.content_id||'')+'" data-content-revision="'+h(selected?.revision||'')+'" class="content-form">'+
-      '<details><summary>Pengaturan lanjutan: ID konten</summary><div class="field"><label for="content-id">ID konten (opsional; tetap setelah dibuat)</label>'+
+      '<details><summary>Pengaturan teknis (opsional)</summary><div class="field"><label for="content-id">ID konten (biarkan kosong jika tidak diperlukan)</label>'+
       '<input class="input" id="content-id" name="content_id" maxlength="64" '+
       (selected?'readonly ':'placeholder="CNT-HERO-MAIN" ')+
       'value="'+h(selected?.content_id||'')+'"></div></details>'+
-      '<div class="grid-2"><div class="field"><label for="content-kind">Jenis konten</label>'+
+      '<div class="grid-2"><div class="field"><label for="content-kind">Apa yang ingin diubah?</label>'+
       (selected?'<input class="input" value="'+h(names[draft.kind]||draft.kind)+'" disabled>'+
         '<input type="hidden" name="kind" value="'+h(draft.kind)+'">':
         '<select class="input" name="kind" id="content-kind">'+
         kinds.map(k=>'<option value="'+k+'" '+(draft.kind===k?'selected':'')+'>'+names[k]+'</option>').join('')+'</select>')+
-      '</div><div class="field"><label for="content-placement">Tampil di</label>'+
+      '</div><div class="field"><label for="content-placement">Halaman tempat konten tampil</label>'+
       '<select class="input" id="content-placement" name="placement" required aria-label="Pilih lokasi tayang">'+
         allowedPlaces.map(p=>'<option value="'+h(p[1])+'" data-content-kind="'+h(p[0])+'" '+
           (p[0]!==draft.kind?'hidden disabled ':'')+
           (draft.kind===p[0]&&draft.placement===p[1]?'selected':'')+'>'+h(p[2])+'</option>').join('')+
       '</select></div></div>'+
-      '<div class="field"><label for="content-title">Judul / teks gambar</label>'+
+      '<section class="surface" aria-label="Kelola foto dan video"><h3>Foto &amp; video</h3>'+
+      '<p class="form-hint">Pilih file baru dari HP atau komputer untuk menambah atau mengganti media.</p>'+
+      '<input class="input" id="content-upload-file" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" '+(editLocked||ctx.uploadEnabled!==true?'disabled':'')+'>'+
+      '<img id="content-local-preview" alt="Pratinjau foto yang dipilih" hidden style="max-width:100%;max-height:260px;object-fit:contain">'+
+      '<div class="actions"><button type="button" class="btn btn-primary" data-content-upload '+(editLocked||ctx.uploadEnabled!==true?'disabled':'')+'>'+(draft.image_path?'Unggah foto/video pengganti':'Unggah foto/video baru')+'</button>'+
+      ((textKinds.has(draft.kind)||['HERO','PROMO','ANNOUNCEMENT'].includes(draft.kind))?'<button type="button" class="btn btn-secondary" data-action="cms-remove-media" '+(editLocked?'disabled':'')+'>Hapus foto dari konten</button>':selected?'<button type="button" class="btn btn-secondary" data-content-id="'+h(selected.content_id)+'" data-content-status="ARCHIVED" '+(locked||selected.status==='ARCHIVED'?'disabled':'')+'>Hapus konten media dari tayangan</button>':'')+'</div>'+
+      '<p id="content-upload-status" role="status" class="form-hint">'+(ctx.uploadEnabled===true?'Pilih file, lalu unggah. Foto JPG/PNG/WebP maksimal 2 MB; video MP4/WebM maksimal 8 MB.':'Penyimpanan unggahan belum aktif di server. Admin perlu mengaktifkan penyimpanan media; memilih aset lama bukan pengganti upload.')+'</p></section>'+
+      '<div class="field"><label for="content-title">Judul atau tulisan</label>'+
       '<input class="input" id="content-title" name="title" maxlength="'+(textKinds.has(draft.kind)?'1600':'120')+'" value="'+h(draft.title||'')+'"></div>'+
       '<div class="field"><label for="content-description">'+
-      (draft.kind==='PRODUCT_IMAGE'?'Badge produk (opsional, maks 24 karakter)':'Deskripsi (opsional)')+'</label>'+
+      (draft.kind==='PRODUCT_IMAGE'?'Label singkat produk (opsional)':'Deskripsi (opsional)')+'</label>'+
       '<textarea class="input" id="content-description" name="description" maxlength="'+
       (draft.kind==='PRODUCT_IMAGE'?'24':textKinds.has(draft.kind)?'1600':'400')+'" rows="3">'+h(draft.description||'')+'</textarea></div>'+
-      '<div class="grid-2"><div class="field"><label for="content-cta">Label tombol</label>'+
+      '<details><summary>Atur tombol, urutan dan jadwal tayang (opsional)</summary><div class="grid-2"><div class="field"><label for="content-cta">Tulisan pada tombol</label>'+
       '<input class="input" id="content-cta" name="cta_label" maxlength="48" value="'+h(draft.cta_label||'')+'"></div>'+
       '<div class="field"><label for="content-route">Halaman tujuan</label>'+
       '<select class="input" id="content-route" name="cta_route"><option value="">Tanpa tombol</option>'+
@@ -294,22 +301,19 @@
       '<div class="field"><label for="content-start">Mulai tayang</label>'+
       '<input class="input" type="date" name="start_date" id="content-start" value="'+h(draft.start_date||'')+'"></div></div>'+
       '<div class="field"><label for="content-end">Akhir tayang</label>'+
-      '<input class="input" type="date" name="end_date" id="content-end" value="'+h(draft.end_date||'')+'"></div>'+
-      '<details class="surface" aria-label="Unggah media"><summary>Unggah foto atau video dari perangkat</summary><p class="form-hint">File akan menjadi aset publik website. Pilih hanya karya yang boleh dipublikasikan. JPG, PNG, WebP maksimal 2 MB; MP4/WebM maksimal 8 MB.</p>'+
-      '<input class="input" id="content-upload-file" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" '+(editLocked||ctx.uploadEnabled!==true?'disabled':'')+'>'+
-      '<button type="button" class="btn btn-primary btn-sm" data-content-upload '+(editLocked||ctx.uploadEnabled!==true?'disabled':'')+'>Unggah &amp; gunakan</button><p id="content-upload-status" role="status" class="form-hint">'+(ctx.uploadEnabled===true?'Pilih file, lalu unggah.':'Upload belum dikonfigurasi. Aset yang sudah ada tetap dapat dipilih.')+'</p></details>'+
-      '<details><summary>Alamat media (opsional / lanjutan)</summary><div class="field"><label for="content-image">Alamat media (gambar atau MP4/WebM milik studio)</label>'+
+      '<input class="input" type="date" name="end_date" id="content-end" value="'+h(draft.end_date||'')+'"></div></details>'+
+      '<details><summary>Gunakan alamat gambar atau video (opsional)</summary><div class="field"><label for="content-image">Alamat media (gambar atau MP4/WebM milik studio)</label>'+
       '<input class="input" id="content-image" name="image_path" maxlength="45000" placeholder="assets/media/nama-file.webp" value="'+h(draft.image_path||'')+'">'+
       '<p class="form-hint">Pilih aset atau masukkan alamat file. Video menggunakan MP4/WebM milik studio yang sudah dipublikasikan. File privat tidak dibuka otomatis.</p></div></details>'+
-      '<details class="ngd-cms-art-presets" aria-label="Pilihan artwork siap pakai"><summary>Pustaka foto ('+presets.length+')</summary>'+
+      '<details class="ngd-cms-art-presets" aria-label="Pilihan artwork siap pakai"><summary>Gunakan foto yang sudah tersimpan ('+presets.length+')</summary>'+
         '<div class="ngd-cms-art-grid">'+presets.map(p=>
           '<button type="button" class="ngd-cms-preset" data-content-asset="'+h(p[1])+'" '+
             (editLocked?'disabled':'')+'><img src="'+h(mediaPath(p[1]))+
             '" alt="" loading="lazy"><span>'+h(p[0])+'</span></button>'
         ).join('')+'</div></details>'+
-      '<details class="surface" aria-label="Bank video studio"><summary>Pustaka video ('+videos.length+')</summary><p class="form-hint">Pilih jenis Portofolio video terlebih dahulu.</p>'+videos.map((v,i)=>'<button type="button" class="btn btn-secondary btn-sm" data-content-video="'+h(v)+'" '+(editLocked?'disabled':'')+'>'+h(v===verifiedVideo?'Video promosi Bakso Len':'Video '+(i+1))+'</button>').join('')+'</details>'+ 
+      '<details class="surface" aria-label="Bank video studio"><summary>Gunakan video yang sudah tersimpan ('+videos.length+')</summary><p class="form-hint">Pilih jenis Portofolio video terlebih dahulu.</p>'+videos.map((v,i)=>'<button type="button" class="btn btn-secondary btn-sm" data-content-video="'+h(v)+'" '+(editLocked?'disabled':'')+'>'+h(v===verifiedVideo?'Video promosi Bakso Len':'Video '+(i+1))+'</button>').join('')+'</details>'+ 
       '<div class="ngd-cms-live-preview" aria-label="Pratinjau artwork sebelum terbit">'+
-        '<strong>Periksa tampilan sebelum menyimpan</strong>'+
+        '<strong>Pratinjau hasil</strong>'+
         '<div class="ngd-cms-preview-grid">'+['desktop','mobile'].map(device=>
           '<figure class="ngd-cms-preview-'+device+'">'+
             '<div class="ngd-cms-preview-image"><img data-content-preview-image src="'+
@@ -319,7 +323,7 @@
             '</div><figcaption>'+h(device==='desktop'?'Tampilan PC':'Tampilan HP')+'</figcaption></figure>'
         ).join('')+'</div>'+
         '<div><video data-content-preview-video controls playsinline preload="none" style="max-width:100%;max-height:320px" '+(draft.kind==='PORTFOLIO_VIDEO'&&videoPath(draft.image_path)?'src="'+h(videoPath(draft.image_path))+'"':'hidden')+'></video></div>'+
-        '<p class="form-hint">Desktop dan HP menggunakan latar penuh untuk banner. Pratinjau ini bukan simulasi semua halaman. Periksa subjek, kontras, panjang judul, dan tombol sebelum terbit. Jangan menerbitkan gambar yang belum teruji.</p>'+
+        '<p class="form-hint">Periksa hasil di HP dan komputer sebelum menyimpan.</p>'+
       '</div>'+
       (selected?.status==='PUBLISHED'?'<p class="ngd-cms-published-warning">'+(liveReplace?'Konten lama tetap tayang sampai Anda menyimpan perubahan. Periksa pratinjau terlebih dahulu.':'Konten sedang tayang. Pilih Tarik tayang pada daftar, lalu edit dan terbitkan kembali.')+'</p>':'')+
       (legacy?'<p class="ngd-cms-legacy-warning">Konten lama tipe '+h(selected.kind)+' tidak mendukung penyuntingan. Tarik/arsipkan lalu buat banner HERO baru.</p>':'')+
@@ -356,15 +360,15 @@
       }).join(''):'<div class="empty"><h3>Belum ada konten</h3><p>Konten yang Anda tambahkan akan muncul di sini.</p></div>')+
       '</section>';
     return '<div class="cms-workspace-list" '+(editing?'hidden':'')+'><section class="content-admin-heading"><p class="eyebrow">ADMIN / KONTEN</p>'+
-      '<h1>Kelola Konten & Media</h1><p>Pilih halaman, cari konten, lalu klik Edit. Arsip tersimpan terpisah.</p>'+
+      '<h1>Kelola Konten & Media</h1><p>Pilih halaman yang ingin diubah, lalu klik Edit pada foto, video atau tulisan.</p>'+
       '<span class="chip">'+rows.length+' konten tersimpan</span><div class="actions" aria-label="Tindakan konten">'+
       '<button type="button" class="btn btn-primary" data-content-create="portfolio-photo" '+(locked?'disabled':'')+'>Tambah foto</button>'+
       '<button type="button" class="btn btn-secondary" data-content-create="portfolio-video" '+(locked?'disabled':'')+'>Tambah video</button>'+
       '<button type="button" class="btn btn-secondary" data-content-create="home" '+(locked?'disabled':'')+'>Tambah banner</button>'+
       '<button type="button" class="btn btn-secondary" data-content-refresh>Muat ulang konten</button>'+
       '</div>'+
-      '<p class="form-hint">1. Pilih halaman. 2. Klik Edit pada konten yang ingin diubah. 3. Ganti foto, video atau tulisan. 4. Periksa pratinjau dan simpan. Untuk konten baru, simpan draf lalu terbitkan. Hapus dari tayangan tidak menghapus file.</p></section>'+
-      '<section class="surface" aria-label="Pilih halaman"><strong>Kelola berdasarkan halaman</strong><div class="actions">'+['',...placements].map(p=>'<button type="button" class="btn '+(filterPlace===p?'btn-primary':'btn-secondary')+' btn-sm" aria-pressed="'+(filterPlace===p)+'" data-cms-filter-page="'+h(p)+'">'+h(p?pageLabel(p):'Semua halaman')+' ('+rows.filter(r=>(!p||r.placement===p)&&r.status!=="ARCHIVED").length+')</button>').join('')+'</div><button type="button" class="btn btn-secondary btn-sm" data-cms-archive aria-pressed="'+(filterStatus==='ARCHIVED')+'">Arsip ('+rows.filter(r=>r.status==='ARCHIVED').length+')</button></section>'+
+      '<p class="form-hint">Edit konten yang sudah tayang, lalu simpan perubahan. Untuk konten baru, simpan dahulu lalu terbitkan.</p></section>'+
+      '<details class="surface" aria-label="Pilih halaman"><summary>Pintasan halaman</summary><div class="actions">'+['',...placements].map(p=>'<button type="button" class="btn '+(filterPlace===p?'btn-primary':'btn-secondary')+' btn-sm" aria-pressed="'+(filterPlace===p)+'" data-cms-filter-page="'+h(p)+'">'+h(p?pageLabel(p):'Semua halaman')+' ('+rows.filter(r=>(!p||r.placement===p)&&r.status!=="ARCHIVED").length+')</button>').join('')+'</div><button type="button" class="btn btn-secondary btn-sm" data-cms-archive aria-pressed="'+(filterStatus==='ARCHIVED')+'">Arsip ('+rows.filter(r=>r.status==='ARCHIVED').length+')</button></details>'+
       '<details class="surface"><summary>Tautan Studio AI</summary><form id="admin-cms-wrapper-form"><label for="cms-wrapper-url">Tautan Gemini Canvas</label><input class="input" id="cms-wrapper-url" name="url" type="url" maxlength="200" placeholder="https://share.gemini.google/..." value="'+h(wrapper?.url||'')+'" required '+(locked||!wrapper?'disabled':'')+'><button class="btn btn-primary btn-sm" type="submit" '+(locked||!wrapper?'disabled':'')+'>Simpan tautan Studio AI</button><p class="form-hint">'+(wrapper?.url?'Tautan tersimpan.':'Tautan belum tersedia atau backend belum mendukung konfigurasi ini.')+' Akses portal tetap diperiksa; tautan Gemini yang dibagikan dapat diteruskan.</p></form></details>'+
       '<details class="surface"><summary>Pengaturan banner katalog & panduan lanjutan</summary><section class="ngd-cms-campaign-status" aria-label="Status kampanye katalog">'+
         '<div><p class="eyebrow">BANNER KATALOG</p><strong>'+h(coverState)+'</strong>'+
