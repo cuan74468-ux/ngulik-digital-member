@@ -2480,8 +2480,8 @@ function ngdStagingWorkspaceInfo_() {
     finance_enabled:financeEnabled_(),
     manual_payment_direct_enabled:mutationsEnabled_()&&financeEnabled_(),
     catalog_enabled:mutationsEnabled_(),
-    content_enabled:ngdCmsWriteAllowed_(),
-    cms_media_upload_enabled:ngdCmsWriteAllowed_()&&ngdCmsMediaReady_(),
+    content_enabled:typeof ngdCmsWriteAllowed_==='function'?ngdCmsWriteAllowed_():mutationsEnabled_(),
+    cms_media_upload_enabled:typeof ngdCmsWriteAllowed_==='function'&&typeof ngdCmsMediaReady_==='function'&&ngdCmsWriteAllowed_()&&ngdCmsMediaReady_(),
     lms_enabled:mutationsEnabled_()
   };
 }
@@ -3283,7 +3283,7 @@ function doPost(e) {
       ngdMemberOtpLoginGuard_();
       require_(/^[a-zA-Z0-9_-]{16,80}$/.test(id),'VALIDATION','ID permintaan tidak valid.');
     }else if(['adminCreateContent','adminUpdateContent','adminSetContentStatus','adminSetCmsWrapper'].indexOf(action)>=0){
-      require_(ngdCmsWriteAllowed_(),'MAINTENANCE','Pengelolaan konten belum diaktifkan.');
+      require_(typeof ngdCmsWriteAllowed_==='function'?ngdCmsWriteAllowed_():mutationsEnabled_(),'MAINTENANCE','Pengelolaan konten belum diaktifkan.');
       require_(/^[a-zA-Z0-9_-]{16,80}$/.test(id),'VALIDATION','ID permintaan tidak valid.');
     }else if(reads.indexOf(action)<0){
       requireMutationsEnabled_();
