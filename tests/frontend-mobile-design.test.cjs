@@ -81,7 +81,7 @@ test('member has four primary mobile tabs and a complementary More menu with no 
   // The same drawer serves desktop and mobile; phone-only CSS removes dock routes.
   const css=fs.readFileSync(path.join(base,'assets/member-native-dashboard-v1.css'),'utf8');
   for(const route of ['beranda','pesanan','katalog','ai'])
-    assert.ok(css.includes('#top-nav-drawer nav [data-route="'+route+'"]'));
+    assert.ok(css.split('\n').some(line=>line.includes('#top-nav-drawer nav ')&&line.includes('[data-route="'+route+'"]')&&line.includes('{display:none!important}')),route);
   assert.match(css,/@media\(max-width:760px\)/);
   h.go('menu');
   assert.equal(h.attributes['data-member-route'],'beranda');
