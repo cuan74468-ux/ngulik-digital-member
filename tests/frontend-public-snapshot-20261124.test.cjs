@@ -120,7 +120,7 @@ test('home polling is read-only, pauses on hidden tabs and keeps its timer acros
 });
 
 test('index.html cache-busts app.js for this change',()=>{
-  assert.match(indexHtml,/js\/app\.js\?v=[^"]*snap1-seed2-unified2-role1-pro3-hero3-wrapper-admin1-commission1-readiness1-kb1-editorial2-cmsmedia1-portfolioslots1-media2-warm4-assets1-admin2-cms3-comfort1-bahasa2-crud4-paywall49-cms1-admin-cms-workspace1-role-final1-unpaid-ui1"/);
+  assert.match(indexHtml,/js\/app\.js\?v=[^"]*snap1-seed2-unified2-role1-pro3-hero3-wrapper-admin1-commission1-readiness1-kb1-editorial2-cmsmedia1-portfolioslots1-media2-warm4-assets1-admin2-cms3-comfort1-bahasa2-crud4-paywall49-cms1-admin-cms-workspace1-role-final1-unpaid-ui1-cms-refresh1"/);
 });
 
 test('editorial publication invalidates older snapshots',()=>{
