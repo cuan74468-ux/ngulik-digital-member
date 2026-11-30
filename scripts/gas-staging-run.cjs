@@ -201,9 +201,9 @@ async function verifyStudioDisabled(files,identity,request){
  const denied=await request({method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'studioValidateSession',payload:{},token:crypto.randomBytes(32).toString('hex'),request_id:crypto.randomUUID().replace(/-/g,'')+'aa'})});
  check(denied?.ok===false&&denied.error?.code==='MAINTENANCE','STAGING_STUDIO_DEFAULT_OFF_UNVERIFIED');
 }
-async function health(endpoint,files){
+async function health(endpoint,files,propagation){
  const rawRequest=async init=>{
-  const r=await fetch(endpoint,{...init,credentials:'omit',redirect:'follow',signal:AbortSignal.timeout(25000)});
+  const r=await fetch(endpoint,{...init,cache:'no-store',credentials:'omit',redirect:'follow',signal:AbortSignal.timeout(25000)});
   check(r.ok,'STAGING_HTTP_UNVERIFIED');let j;try{j=await r.json();}catch{throw Error('STAGING_NON_JSON_RESPONSE');}return j;
  };
  const request=async init=>{const j=await rawRequest(init);check(j?.ok===true&&j.data,'STAGING_RESPONSE_UNVERIFIED');return j.data;};
@@ -214,9 +214,37 @@ async function health(endpoint,files){
  check(keys.every(k=>typeof identity[k]==='boolean')&&identity.finance_enabled===false&&info.payments_enabled===false,'STAGING_FINANCE_OR_FLAGS_UNSAFE');
  check(typeof info.writes_enabled==='boolean'&&info.writes_enabled===identity.mutations_enabled,'STAGING_WRITE_FLAG_MISMATCH');
  const marker=files.get('Kode.js')?.match(/SOURCE_REVISION:\s*'([a-z0-9-]{12,80})'/);
+ const flags=JSON.stringify(keys.map(k=>identity[k]));
+ if(propagation){
+  check(flags===propagation.expectedFlags,'STAGING_FLAGS_CHANGED');
+  const previous=propagation.previousFiles.get('Kode.js')?.match(/SOURCE_REVISION:\s*'([a-z0-9-]{12,80})'/);
+  if(marker&&previous&&previous[1]!==marker[1]&&info.source_revision===previous[1]){
+   await verifyStudioDisabled(propagation.previousFiles,identity,rawRequest);
+   throw Error('STAGING_KNOWN_PREVIOUS_REVISION_VISIBLE');
+  }
+ }
  check(marker&&info.source_revision===marker[1],'STAGING_SOURCE_REVISION_UNVERIFIED');
  await verifyStudioDisabled(files,identity,rawRequest);
- return JSON.stringify(keys.map(k=>identity[k]));
+ return flags;
+}
+
+// GAS may continue serving the known old runtime briefly after a successful
+// deployment update. Retry only that exact propagation state, never unknown
+// identity, unexpected versions, unsafe flags or arbitrary network errors.
+async function waitForPublishedRuntime(readVersion,expectedVersion,readHealth,expectedFlags,sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))){
+ for(let attempt=1;attempt<=6;attempt++){
+  check(readVersion()===expectedVersion,'LIVE_VERSION_MISMATCH');
+  try{
+   check(await readHealth()===expectedFlags,'STAGING_FLAGS_CHANGED');
+   check(readVersion()===expectedVersion,'LIVE_VERSION_MISMATCH');
+   return;
+  }catch(e){
+   if(e.message!=='STAGING_KNOWN_PREVIOUS_REVISION_VISIBLE')throw e;
+   if(attempt===6)throw Error('STAGING_RUNTIME_PROPAGATION_TIMEOUT');
+   console.log('STAGING_KNOWN_PREVIOUS_REVISION_RETRY: '+attempt+'/5');
+   await sleep(5000);
+  }
+ }
 }
 
 // Recovery is deliberately conservative: never overwrite an unknown version
@@ -410,8 +438,8 @@ async function run(mode){
    check(g.clone().digest===r.candidateDigest&&g.deployment(head.dir).versionNumber===live.versionNumber,'MANUAL_DRIFT_BEFORE_REDEPLOY');
    check(await health(ep.url,backup.files)===beforeFlags,'STAGING_FLAGS_CHANGED_BEFORE_REDEPLOY');
    g.redeploy(candidateDir,newVersion,'NGD STAGING '+process.env.GITHUB_SHA);
-   check(g.deployment(head.dir).versionNumber===newVersion,'LIVE_VERSION_MISMATCH');
-   check(await health(ep.url,r.candidate)===beforeFlags,'STAGING_FLAGS_CHANGED');
+   await waitForPublishedRuntime(()=>g.deployment(head.dir).versionNumber,newVersion,
+    ()=>health(ep.url,r.candidate,{previousFiles:backup.files,expectedFlags:beforeFlags}),beforeFlags);
    check(g.clone().digest===r.candidateDigest,'POST_DEPLOY_EDITOR_DRIFT');
    console.log('NGD_STAGING_DEPLOY_VERIFIED: '+newVersion);
   }catch(e){
@@ -432,5 +460,5 @@ async function run(mode){
   }
  }finally{fs.rmSync(work,{recursive:true,force:true});}
 }
-module.exports={ciGate,auditGate,required,session,recover,verifyStudioDisabled,classifyClaspFailure,verifyTrackedInventory,contentMap,contentPayload,apiFailure,requestContent,updateContent,ownerAttestation,ownerEditorDiagnostic,ownerFormatEquivalent,ownerFormatEvidence,membershipAttestation};
+module.exports={ciGate,auditGate,required,session,recover,health,waitForPublishedRuntime,verifyStudioDisabled,classifyClaspFailure,verifyTrackedInventory,contentMap,contentPayload,apiFailure,requestContent,updateContent,ownerAttestation,ownerEditorDiagnostic,ownerFormatEquivalent,ownerFormatEvidence,membershipAttestation};
 if(require.main===module)run(process.argv[2]||'audit').catch(e=>{console.error('STOP: '+e.message);process.exitCode=1;});
