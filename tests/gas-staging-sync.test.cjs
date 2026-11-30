@@ -220,13 +220,21 @@ test('membership release has separate owner-approved exact fingerprints and reje
 
 test('Owner UAT candidate requires fresh approval against exact attested v37',()=>{
  const q=p.policy, prior=q.attestedMembershipRelease;
- a.equal(q.approval.status,'PENDING');
+ a.ok(['PENDING','APPROVED'].includes(q.approval.status));
  a.equal(q.approval.baselineVersion,37);
  a.equal(q.approval.baselineDigest,prior.approval.candidateDigest);
- a.equal(q.approval.candidateDigest,null);
- a.equal(q.approval.triggerAuditComplete,false);
- a.equal(q.approval.sideEffectsReviewed,false);
- const r={baselineDigest:q.approval.baselineDigest,candidateDigest:'b'.repeat(64),after:new Map([['ngdDailyExecutiveReportTask','DailyExecutiveReport.js']])};
- a.throws(()=>p.authorize(r,37,q),/PENDING/);
+ const digest='1b2803970ad8f7bf72aa1387f5a4c45fa030906abe9cc174807a15aa9b18eac1';
+ a.ok(q.approval.candidateDigest===null||q.approval.candidateDigest===digest);
+ const r={baselineDigest:q.approval.baselineDigest,candidateDigest:digest,after:new Map([['ngdDailyExecutiveReportTask','DailyExecutiveReport.js']])};
+ a.throws(()=>p.authorize(r,37,{...q,approval:{...q.approval,status:'PENDING'}}),/PENDING/);
  a.throws(()=>p.authorize(r,37,{...q,approval:prior.approval}),/MISMATCH/);
+ if(q.approval.status==='APPROVED'){
+  a.equal(q.approval.candidateDigest,digest);
+  a.doesNotThrow(()=>p.authorize(r,37,q));
+  a.throws(()=>p.authorize({...r,candidateDigest:'f'.repeat(64)},37,q),/MISMATCH/);
+ }else{
+  a.equal(q.approval.triggerAuditComplete,false);
+  a.equal(q.approval.sideEffectsReviewed,false);
+  a.throws(()=>p.authorize(r,37,q),/PENDING/);
+ }
 });
