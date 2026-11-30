@@ -1,5 +1,11 @@
 # PROJECT CONTROL — NGULIK DIGITAL MEMBER
 
+## Repository housekeeping — 30 November 2026 (WIB)
+- Branch inventory: 9 total (main + 8), after automatic deletion of merged PR #92 branch. Automatic deletion on merge is enabled. PRs #65 and #67 closed as obsolete editorial candidates; both encode superseded Rp15k/Rp5k policy. Current public copy still needs final audit of historical seed versus live CMS.
+- Retain open work: #63 strict initial-credit policy, #74 portfolio CMS/assets, #86 shared CMS refresh. Do not merge old branches blindly; reconcile against v39 and current main. Closed #26 BFL pilot is out of current feature-freeze scope; #29/#30 contain unmerged historical Visual contracts and explicit preservation notes. Preserve references before deleting these two branches; no provider activation.
+- Branch deletion is not available through the current connector; no remote ref deleted by this audit. README and AGENTS streamlined; no application, GAS, Sheet or payment changes.
+- Backend v39 exact attestation: run 46392683398; rollback v38. Owner reported enabling registration/OTP/general mutations/CMS; financial and internal AI pilot remain OFF. Registration UAT pending. PR #92 merged at 844b359; mobile dock and unpaid storefront regression passed on PR CI.
+
 ## Active release direction — 30 November 2026 (WIB)
 **Scope freeze: no new features.** Owner directs completion, usability and safety of all existing role journeys. This section supersedes the older hold/priority instructions below where they conflict; the historical section remains evidence, not a current mandate.
 
