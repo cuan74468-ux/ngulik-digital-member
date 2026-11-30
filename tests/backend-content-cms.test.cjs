@@ -204,3 +204,12 @@ test('CMS portfolio accepts owned direct video, rejects embeds and unsafe paths;
  assert.equal(h.ctx.contentAdminView_({...p,start_date:46350,end_date:46752}).start_date,'2026-11-24');
  assert.equal(h.ctx.contentPayload_(sample({kind:'WA_TEMPLATE',placement:'checkout',image_path:'',cta_route:'',cta_label:'Kirim bukti'}),null).cta_label,'Kirim bukti');
 });
+
+test('explicit live replacement preserves status and rejects stale revision',()=>{
+ const h=fixture(),one=h.create().item,live=h.status({content_id:one.content_id,revision:one.revision,status:'PUBLISHED'}).item;
+ const payload={...sample({title:'New live title'}),content_id:one.content_id,revision:live.revision};
+ const out=h.ctx.contentUpdate_({member_id:'M-ADMIN',role:'ADMIN'},payload,true);
+ assert.equal(out.item.status,'PUBLISHED');assert.equal(h.rows[0].title,'New live title');
+ assert.equal(h.ctx.contentPublicList_()[0].title,'New live title');
+ assert.throws(()=>h.ctx.contentUpdate_({member_id:'M-ADMIN',role:'ADMIN'},{...payload,title:'Stale edit'},true),/diubah/);
+});
