@@ -1898,7 +1898,7 @@ function viewAdmin(){
   return '<div class="ngds-admin-overview"><section class="admin-operations-intro"><p class="eyebrow">NGULIK DIGITAL / PENGELOLA</p><h1>Ruang pengelola</h1><p>Periksa pesanan, bantu member, dan rapikan produk serta konten. Pilih pekerjaan yang ingin Anda selesaikan hari ini.</p>'+
     (config.brand?.includes('STAGING')?'<span class="chip">DATA STAGING — bukan website produksi</span>':'<span class="chip">Data sesuai layanan terhubung</span>')+'</section>'+
     '<section class="admin-start-actions" aria-label="Mulai mengelola bisnis">'+
-    '<div><p class="eyebrow">PINTASAN UTAMA</p><h2>Pintasan pengelolaan</h2></div>'+
+    '<div><h2>Pintasan pengelolaan</h2></div>'+
     '<div class="admin-start-grid">'+[
       ['konten','Kelola website','Ubah tulisan, foto, video dan banner berdasarkan halaman.'],
       ['produk','Kelola katalog','Atur nama, harga dan ketersediaan produk.'],
@@ -1912,7 +1912,7 @@ function viewAdmin(){
       '<strong>'+heading+' '+icon('arrow')+'</strong><small>'+detail+'</small></button>').join('')+
     '</div></section>'+
     '<section class="section-gap">'+title('Ringkasan usaha','RINGKASAN','Angka dari database yang terhubung. Pada STAGING, angka ini adalah data pengujian.')+adminMetricsMarkup_(details)+'</section>'+
-    '<div class="admin-section-heading"><div><p class="eyebrow">OPERASIONAL</p><h2>Operasional</h2></div></div>'+ 
+    '<details class="surface"><summary>Menu lainnya</summary><div class="admin-section-heading"><h2>Operasional</h2></div>'+ 
     '<div class="admin-module-grid">'+[
       ['clipboard','Pesanan','Pantau status pembayaran dan pemenuhan akses.','pesanan'],
       ['users','Kelola member','Periksa akun dan status keanggotaan.','member'],
@@ -1920,7 +1920,7 @@ function viewAdmin(){
       ['clock','Antrean pendaftaran','Pantau kuota dan member menunggu.','antrean'],
       ['grid','Rilis produk','Kelola versi dan informasi pembaruan.','rilis'],
       ['shield','Pengaturan','Tinjau konfigurasi layanan yang berlaku.','pengaturan']
-    ].map(x=>'<article class="surface admin-module-card"><div class="surface-icon">'+icon(x[0])+'</div><h3>'+x[1]+'</h3><p class="card-desc">'+x[2]+'</p><button class="btn btn-ghost btn-sm" data-route="'+x[3]+'">Buka '+icon('arrow')+'</button></article>').join('')+'</div>'+
+    ].map(x=>'<article class="surface admin-module-card"><div class="surface-icon">'+icon(x[0])+'</div><h3>'+x[1]+'</h3><p class="card-desc">'+x[2]+'</p><button class="btn btn-ghost btn-sm" data-route="'+x[3]+'">Buka '+icon('arrow')+'</button></article>').join('')+'</div></details>'+
     '</div>';
 }
 // Read-only configuration viewer: never enables mutations and never reveals
@@ -1986,15 +1986,14 @@ function viewAdminSettings(){
     '</form></section>':'';
   const body=settings?
     groups.map(([heading,fields])=>
-      '<section class="section-gap">'+title(heading,'PENGATURAN','Menampilkan pengaturan yang tersimpan.')+
-      '<div class="grid-3">'+fields.map(([key,label])=>cell(key,label)).join('')+'</div></section>').join(''):
+      '<details class="surface"><summary>'+esc(heading)+'</summary><div class="grid-3">'+fields.map(([key,label])=>cell(key,label)).join('')+'</div></details>').join(''):
     empty('Pengaturan Belum Tersedia',state.adminSettingsError||
-      'Sesi atau koneksi ke backend belum selesai dimuat.');
+      'Data pengaturan belum berhasil dimuat.');
   const status='Pengaturan umum dapat dilihat di sini. Untuk mengubah banner, produk atau kelas, buka menu terkait. Status izin perubahan tersedia di bagian Kondisi Layanan.';
   return '<section class="section-head"><div><p class="eyebrow">ADMIN / PENGATURAN</p>'+
     '<h2>Pengaturan Ngulik Digital</h2><p>Lihat pengaturan layanan yang sedang digunakan.</p></div></section>'+
     '<div class="banner"><div><h3>Pengaturan Layanan</h3><p>'+esc(status)+'</p></div></div>'+
-    editor+body+viewAdminRuntime();
+    editor+body+'<details class="surface"><summary>Informasi teknis sistem (khusus pengelola teknis)</summary>'+viewAdminRuntime()+'</details>';
 }
 
 const catalogWriteEnabled=()=>isWriteEnabled()&&config.catalogEnabled===true;
@@ -2307,7 +2306,7 @@ function viewAdminOrders(){
     '<p class="verification-count">'+waiting+' pesanan menunggu pemeriksaan · '+pending+' menunggu pembayaran</p>'+
     (financeBlocked?'<p class="admin-payment-notice">Konfirmasi pembayaran belum tersedia. Jangan tandai pesanan lunas.</p>':'')+
     (active.length?renderOrders(active):empty('Tidak ada pesanan aktif','Pesanan baru akan muncul di sini.'))+
-    (history.length?'<details class="surface"'+(historyReview?' open':'')+'><summary>Riwayat &amp; rekonsiliasi ('+history.length+')</summary><p class="card-desc">Pesanan selesai, batal atau kedaluwarsa tetap tersimpan. Buka bila perlu memeriksa pembayaran terlambat atau histori.</p>'+renderOrders(history)+'</details>':'');
+    (history.length?'<details class="surface"'+(historyReview?' open':'')+'><summary>Riwayat pesanan ('+history.length+')</summary><p class="card-desc">Pesanan selesai, batal atau kedaluwarsa tetap tersimpan. Buka bila perlu memeriksa pembayaran terlambat atau histori.</p>'+renderOrders(history)+'</details>':'');
 }
 function viewMembers(waiting=false){
   if(!isAdmin())return needLogin('data member admin');
@@ -2326,7 +2325,7 @@ function viewMembers(waiting=false){
       state.catalog.map(p=>'<option value="'+esc(p.product_id)+'">'+esc(p.nama)+'</option>').join('')+'</select></div>'+
     '<div class="field"><label for="member-search-status">Status akun</label><select id="member-search-status" class="input" name="status"><option value="">Semua</option><option value="AKTIF">Aktif</option><option value="WAITING_LIST">Daftar tunggu</option><option value="SUSPENDED">Ditangguhkan</option></select></div>'+
     '<div class="field"><label for="member-access-status">Status layanan</label><select id="member-access-status" class="input" name="akses_status"><option value="">Semua status akses</option>'+
-    '<option value="AKTIF">Aktif</option><option value="BERAKHIR">Berakhir</option><option value="MENUNGGU_AKTIVASI">Menunggu aktivasi</option><option value="MENUNGGU_PEMENUHAN">Menunggu pemenuhan</option><option value="PERLU_REKONSILIASI">Perlu rekonsiliasi</option><option value="KREDIT_TERCATAT">Kredit tercatat</option><option value="TERVERIFIKASI">Terverifikasi</option></select></div>'+
+    '<option value="AKTIF">Aktif</option><option value="BERAKHIR">Berakhir</option><option value="MENUNGGU_AKTIVASI">Menunggu aktivasi</option><option value="MENUNGGU_PEMENUHAN">Menunggu produk diberikan</option><option value="PERLU_REKONSILIASI">Perlu pemeriksaan ulang</option><option value="KREDIT_TERCATAT">Kredit tercatat</option><option value="TERVERIFIKASI">Terverifikasi</option></select></div>'+
     '<button class="btn btn-primary" type="submit">Cari member '+icon('arrow')+'</button></div></form>'+
     '<div class="section-gap">'+title('Hasil pencarian','PROFIL ANGGOTA',
       results?'Menampilkan hingga 50 hasil dari '+results.total+' kecocokan.':'Masukkan kata kunci minimal dua karakter atau gunakan filter.')+
