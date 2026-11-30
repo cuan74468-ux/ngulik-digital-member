@@ -306,12 +306,18 @@ const qrisUrl=()=>{try{const u=new URL(String(config.qrisImageUrl||''),location.
 const logged=()=>Boolean(state.me&&state.token);
 const stagingPaywall_ = ()=>String(location.pathname||'').includes('/staging/');
 const stagingPaywallLocked_ = ()=>stagingPaywall_()&&logged()&&!isAdmin()&&state.me?.member_access_paid!==true;
-const paywallSafeRoutes_=new Set(['checkout','pesanan','akun']);
+const paywallSafeRoutes_=new Set(['beranda','checkout','pesanan','akun']);
+const paywallNavRoutes_=['beranda','pesanan','akun'];
 function paywallRoute_(route){
-  if(!stagingPaywallLocked_()||paywallSafeRoutes_.has(route)&&route!=='checkout')return route;
-  if(state.lastOrder?.product_id!=='P-STARTER-49K')state.lastOrder=null;
-  state.checkoutProductId='P-STARTER-49K';
-  return 'checkout';
+  if(!stagingPaywallLocked_())return route;
+  if(route==='checkout'){
+    // Historical order details are read-only and remain accessible.
+    // A new checkout can only be for the active membership ticket.
+    if(!state.lastOrder)state.checkoutProductId='P-STARTER-49K';
+    state.checkoutReturnRoute=state.lastOrder?'pesanan':'beranda';
+    return route;
+  }
+  return paywallSafeRoutes_.has(route)?route:'beranda';
 }
 const title=(heading,eyebrow,detail)=>'<div class="section-head"><div><p class="eyebrow">'+esc(eyebrow)+'</p><h2>'+esc(heading)+'</h2>'+(detail?'<p>'+esc(detail)+'</p>':'')+'</div></div>';
 function toast(message,error=false){
@@ -346,9 +352,10 @@ const mobileNavRoute=(route)=>({
 function renderNav(){
   const tagline=String(state.publicSettings?.tagline_brand||'');
   document.querySelectorAll?.('.guest-brand small,.brand-copy small').forEach(el=>{el.textContent=tagline;});
-  const items=isAdmin()?adminNav:stagingPaywallLocked_()?['checkout','pesanan','akun']:logged()?memberNav:guestNav;
+  const items=isAdmin()?adminNav:stagingPaywallLocked_()?paywallNavRoutes_:logged()?memberNav:guestNav;
+  const navLabel=(route)=>stagingPaywallLocked_()&&route==='beranda'?'Aktivasi':screens[route][0];
   const navIcon=(route)=>window.NGD_CONTENT_UI?.media(state.siteContent,'NAV_ICON',route,'nav-custom-icon','')||icon(screens[route][1]);
-  const button=(route)=>'<button type="button" class="nav-item" data-route="'+route+'" '+(state.route===route?'aria-current="page"':'')+'>'+navIcon(route)+'<span>'+esc(screens[route][0])+'</span></button>';
+  const button=(route)=>'<button type="button" class="nav-item" data-route="'+route+'" '+(state.route===route?'aria-current="page"':'')+'>'+navIcon(route)+'<span>'+esc(navLabel(route))+'</span></button>';
   by('desktop-nav').innerHTML=items.map(button).join('');
   // V16: one header navigation on all viewports. Drawer is a real dialog-like
   // navigation surface, never a fixed bottom bar or a duplicated Menu page.
@@ -364,15 +371,15 @@ function renderNav(){
       '<nav aria-label="Navigasi utama">'+(isAdmin()?adminMenuMarkup_():routes.map(route=>
         '<button type="button" data-route="'+route+'"'+
         (route===state.route?' aria-current="page"':'')+'>'+
-        (names[route]||screens[route][0])+icon('arrow')+'</button>').join(''))+
+        (stagingPaywallLocked_()&&route==='beranda'?'Aktivasi':names[route]||screens[route][0])+icon('arrow')+'</button>').join(''))+
       '</nav>'+(logged()?'<button type="button" class="top-nav-drawer-signout" data-action="logout">Keluar</button>':
       '<button type="button" class="top-nav-drawer-signout" data-route="login">Masuk / Daftar Member</button>')+
       '</div>';
   }
   const tokenBadge=by('header-token');
   if(tokenBadge){
-    tokenBadge.hidden=!logged()||isAdmin();
-    tokenBadge.textContent=logged()&&!isAdmin()?
+    tokenBadge.hidden=!logged()||isAdmin()||stagingPaywallLocked_();
+    tokenBadge.textContent=logged()&&!isAdmin()&&!stagingPaywallLocked_()?
       Math.max(0,Number(state.home?.saldo_kredit??state.me?.saldo_kredit??0)||0).toLocaleString('id-ID')+' Token':'';
   }
   const orderLink=by('header-order');
@@ -395,12 +402,12 @@ function renderNav(){
   // continues using its private workspace and does not expose these routes.
   const publicNav=by('guest-nav');
   if(publicNav){
-    const navRoutes=isAdmin()?[]:stagingPaywallLocked_()?['checkout','pesanan','akun']:logged()?memberDesktopNav:guestNav;
+    const navRoutes=isAdmin()?[]:stagingPaywallLocked_()?paywallNavRoutes_:logged()?memberDesktopNav:guestNav;
     const navNames={beranda:'Beranda',katalog:'Katalog',belajar:'Kelas',
       ai:'Studio AI',pesanan:'Pesanan',affiliate:'Ajak Teman',jasa:'Jasa',
       dukungan:'Bantuan',checkout:'Pembayaran',akun:'Akun'};
     publicNav.innerHTML=navRoutes.map(route=>
-      '<button type="button" data-route="'+route+'">'+esc(navNames[route])+'</button>'
+      '<button type="button" data-route="'+route+'">'+esc(stagingPaywallLocked_()&&route==='beranda'?'Aktivasi':navNames[route])+'</button>'
     ).join('');
   }
   const publicLinks=typeof document.querySelectorAll==='function'
@@ -414,11 +421,11 @@ function renderNav(){
     const active=logged()&&!isAdmin();
     memberDock.hidden=!active;
     memberDock.innerHTML=active?
-      (stagingPaywallLocked_()?['checkout','pesanan','akun']:memberDockRoutes).map(route=>
+      (stagingPaywallLocked_()?paywallNavRoutes_:memberDockRoutes).map(route=>
         '<button type="button" class="ngdm-dock-button" data-route="'+route+'" '+
         (state.route===route||route==='ai'&&state.route==='ai-tool'?
           'aria-current="page"':'')+'>'+
-        icon(screens[route][1])+'<span>'+esc(route==='beranda'?'Dashboard':route==='ai'?'Studio AI':screens[route][0])+'</span></button>'
+        icon(screens[route][1])+'<span>'+esc(route==='beranda'?(stagingPaywallLocked_()?'Aktivasi':'Dashboard'):route==='ai'?'Studio AI':screens[route][0])+'</span></button>'
       ) .join('')+(stagingPaywallLocked_()?'':
       '<button type="button" id="member-more-toggle" class="ngdm-dock-button" '+
         'aria-controls="top-nav-drawer" aria-expanded="'+
@@ -531,8 +538,32 @@ function memberTokenTrend_(history,balance){
     '</svg>'+
     '</div>';
 }
+function viewMembershipActivation_(){
+  const ticket=state.catalog.find(p=>p.product_id==='P-STARTER-49K'&&!isPublicQaOffer_(p));
+  const valid=!!ticket&&moneyValue(ticket.harga)===49000&&ticket.tipe==='PRODUK_DIGITAL';
+  const ready=valid&&checkoutQrReady_();
+  return '<section class="ngd-activation" aria-labelledby="activation-title">'+
+    '<header class="ngd-activation-header"><p class="eyebrow">RUANG MEMBER</p><h1 id="activation-title">Selamat datang, '+esc(String(state.me?.nama||'Member').trim().split(/\s+/)[0])+'!</h1>'+
+    '<p>Akun Anda sudah terdaftar. Aktifkan membership untuk menggunakan fasilitas member.</p></header>'+
+    '<div class="ngd-activation-grid"><section class="surface ngd-activation-ticket">'+
+    '<p class="ngd-activation-status" role="status">'+(ready?'Membership belum lunas':'Membership belum aktif · Pembayaran belum dibuka')+'</p>'+
+    '<h2>'+esc(valid?offerUiTitle_(ticket):'Tiket Masuk Gelombang Awal')+'</h2>'+
+    '<strong class="ngd-activation-price">'+esc(valid?rupiah(ticket.harga):'Harga tiket sedang diperiksa')+'</strong>'+
+    '<p>Sekali bayar. Akses fasilitas terbuka setelah pembayaran sah terverifikasi.</p>'+
+    (valid?'<button type="button" class="btn btn-primary btn-wide" data-checkout-product="P-STARTER-49K">'+(ready?'Lanjutkan ke pembayaran':'Lihat rincian tiket')+'</button>':
+      '<p role="status">'+(state.catalogLoaded?'Tiket belum tersedia. Coba muat ulang halaman.':'Sedang memuat tiket...')+'</p>')+
+    (!ready?'<p class="ngd-activation-note">Jangan transfer dana sebelum pembayaran resmi dibuka.</p>':'')+
+    '</section><section class="surface ngd-activation-benefits"><h2>Fasilitas setelah aktivasi</h2>'+
+    [['spark','Studio AI'],['book','Materi Ngulik'],['users','Program Komisi']].map(([symbol,label])=>
+      '<div class="ngd-activation-feature">'+icon(symbol)+'<strong>'+esc(label)+'</strong><span>Terkunci</span></div>').join('')+
+    '<p class="card-desc">Ketersediaan fitur mengikuti rilis dan hasil pengujian.</p></section></div>'+
+    '<div class="ngd-activation-actions"><button type="button" class="btn btn-secondary" data-route="pesanan">Riwayat pesanan</button>'+
+    '<button type="button" class="btn btn-secondary" data-route="akun">Akun saya</button>'+
+    '<button type="button" class="btn btn-ghost" data-action="logout">Keluar</button></div></section>';
+}
 function viewHome(){
   if(isAdmin())return viewAdmin();
+  if(stagingPaywallLocked_())return viewMembershipActivation_();
   if(logged()){
     const first=String(state.me?.nama||'Member').trim().split(/\s+/)[0];
     const d=state.home||{};
@@ -698,6 +729,7 @@ function offerCategory(p){
   }
 }
 const offerCategoryLabel=p=>{
+  if(String(p?.product_id||'')==='P-STARTER-49K')return 'Membership';
   const category=offerCategory(p);
   return offerCategories.find(x=>x[0]===category)?.[1]||'Produk digital';
 };
@@ -1477,6 +1509,17 @@ function viewAccount(){
       '<div class="field"><label for="admin-pin-confirm">Ulangi PIN baru</label><input class="input" type="password" id="admin-pin-confirm" name="pin_konfirmasi" pattern="[0-9]{6}" inputmode="numeric" autocomplete="new-password" maxlength="6" required></div>'+
       '<button type="submit" class="btn btn-primary" '+(!adminLoginEnabled()?'disabled':'')+'>Ganti PIN</button></form></section></div>';
   }
+  if(stagingPaywallLocked_()){
+    const m=state.me;
+    return title('Akun Anda','PROFIL MEMBER','Akun sudah terdaftar, membership belum aktif.')+
+      '<section class="surface ngd-activation-account"><div class="list-rows">'+
+      [['Nama',m.nama],['Nama usaha',m.nama_usaha],['WhatsApp',m.wa],['Status akun',m.status]].map(([k,v])=>
+        '<div class="list-row"><div class="left"><small>'+esc(k)+'</small><strong>'+esc(v||'-')+'</strong></div></div>').join('')+
+      '</div><p>Fasilitas member tersedia setelah tiket lunas. Jaga kerahasiaan OTP Anda.</p>'+
+      '<div class="ngd-activation-actions"><button class="btn btn-primary" data-route="beranda">Status aktivasi</button>'+
+      '<button class="btn btn-secondary" data-route="pesanan">Riwayat pesanan</button>'+
+      '<button class="btn btn-ghost" data-action="logout">Keluar dari akun</button></div></section>';
+  }
   const m=state.me;return title('Akun Anda','PROFIL MEMBER','Periksa detail akun Anda.')+
     '<div class="grid-2"><div class="surface"><p class="card-kicker">INFORMASI AKUN</p>'+
     '<div class="list-rows">'+[
@@ -1574,7 +1617,7 @@ function viewMyOrders(){
     '<p>Masuk menggunakan WhatsApp dan OTP untuk memeriksa status pembayaran, akses produk, dan riwayat belanja.</p>'+
     '<button type="button" class="btn btn-primary" data-route="login">Masuk sebagai Member '+icon('arrow')+'</button></section>';
   return title('Pesanan saya','RIWAYAT PESANAN','Lihat status dan rincian pesanan Anda.')+
-    (!state.orders.length?empty('Belum ada pesanan','Pesanan Anda akan muncul di sini.','katalog','Lihat katalog'):
+    (!state.orders.length?empty('Belum ada pesanan','Pesanan Anda akan muncul di sini.',stagingPaywallLocked_()?'beranda':'katalog',stagingPaywallLocked_()?'Status aktivasi':'Lihat katalog'):
     '<div class="stack order-history-list">'+state.orders.map(o=>{
       const status=String(o.status||'');
       const due=new Date(o.expires_at).getTime();
@@ -1632,6 +1675,16 @@ function openProductCheckout_(id){
   state.orderDetailLoading=false;
   go('checkout');
 }
+function checkoutInline_(){return String(config.brand||'').includes('STAGING');}
+function checkoutShell_(preview){
+  const inline=checkoutInline_();
+  return '<div class="'+(inline?'checkout-inline':'checkout-backdrop')+'"><section class="checkout-dialog'+(preview?' checkout-product-preview':'')+'" role="'+(inline?'region':'dialog')+'" '+(inline?'':'aria-modal="true" ')+'aria-labelledby="checkout-title">';
+}
+function checkoutBackRoute_(){
+  if(checkoutInline_()&&state.me?.role==='MEMBER'&&state.me.member_access_paid!==true)
+    return state.lastOrder?'pesanan':'beranda';
+  return state.checkoutReturnRoute||(state.lastOrder?'pesanan':'katalog');
+}
 function viewCheckoutDraft_(){
   // Defense in depth: deep links must not expose member-only free resources.
   if(!logged()||isAdmin())return '<section class="surface checkout-access-gate" role="status">'+
@@ -1640,7 +1693,7 @@ function viewCheckoutDraft_(){
     '<button type="button" class="btn btn-primary" data-route="login">Masuk / Daftar Member</button></section>';
   const p=state.catalog.find(x=>String(x.product_id)===state.checkoutProductId&&!isPublicQaOffer_(x));
   if(!p)return title('Checkout','PRODUK & JASA','')+
-    empty('Produk tidak ditemukan','Kembali ke katalog untuk memilih produk.','katalog','Katalog');
+    empty('Produk tidak ditemukan','Kembali atau muat ulang halaman.',checkoutBackRoute_(),'Kembali');
   const price=moneyValue(p.harga);
   const free=price===0;
   const freeUrl=checkoutFreeUrl_(p);
@@ -1659,10 +1712,10 @@ function viewCheckoutDraft_(){
   const reason=hold||(!free&&(!orderable?
     'Produk belum memenuhi persyaratan checkout (jenis atau harga). Tidak ada tagihan yang dibuat.':
     !ready?'QRIS DANA Bisnis masih menunggu verifikasi merchant dan aktivasi pembayaran. Jangan mentransfer dana sekarang.':''));
-  return '<div class="checkout-backdrop"><section class="checkout-dialog checkout-product-preview" role="dialog" aria-modal="true" aria-labelledby="checkout-title">'+
+  return checkoutShell_(true)+
     '<header class="checkout-heading"><div><p class="eyebrow">NGULIK DIGITAL / CHECKOUT</p>'+
       '<h1 id="checkout-title">Rincian Checkout</h1><p>Periksa produk sebelum membuat pesanan.</p></div>'+
-      '<button type="button" class="checkout-close" data-route="'+esc(state.checkoutReturnRoute||'katalog')+'" aria-label="Kembali ke halaman sebelumnya">×</button></header>'+
+      '<button type="button" class="checkout-close" data-route="'+esc(checkoutBackRoute_())+'" aria-label="Kembali ke halaman sebelumnya">'+(checkoutInline_()?'Kembali':'×')+'</button></header>'+
     '<div class="checkout-summary"><section><h2>Produk pilihan</h2>'+
       '<div class="price-line"><span>Nama produk</span><strong>'+esc(offerUiTitle_(p))+'</strong></div>'+
       '<p class="checkout-note">'+esc(offerUiDescription_(p))+'</p>'+
@@ -1681,7 +1734,7 @@ function viewCheckoutDraft_(){
          'Pembayaran belum aktif. QRIS tidak ditampilkan sampai diverifikasi.')+'</p></div>')+
       (reason?'<p class="checkout-note" role="status">'+esc(reason)+'</p>':'')+
       cta+
-      '<button type="button" class="btn btn-ghost btn-wide" data-route="'+esc(state.checkoutReturnRoute||'katalog')+'">Kembali ke produk</button>'+
+      '<button type="button" class="btn btn-ghost btn-wide" data-route="'+esc(checkoutBackRoute_())+'">'+(checkoutInline_()&&state.me?.role==='MEMBER'&&state.me.member_access_paid!==true?'Kembali ke aktivasi':'Kembali ke produk')+'</button>'+
     '</section></div></section></div>';
 }
 // Payment proof is a user-initiated WhatsApp handoff, NOT payment verification.
@@ -1760,10 +1813,10 @@ function viewCheckout(){
   const financeBlocked=state.workspaceInfo&&(state.workspaceInfo.finance_enabled===false||state.workspaceInfo.mutations_enabled===false);
   const canConfirm=open&&paymentEnabled()&&!financeBlocked&&officialQr;
   const proofWaUrl=canConfirm?ngdPaymentProofWaUrl_(o,o.wa_admin||state.info?.wa_admin):'';
-  return '<div class="checkout-backdrop"><section class="checkout-dialog" role="dialog" aria-modal="true" aria-labelledby="checkout-title">'+
+  return checkoutShell_(false)+
     '<header class="checkout-heading"><div><p class="eyebrow">NGULIK DIGITAL / PESANAN</p>'+
     '<h1 id="checkout-title">Detail Pesanan</h1><p>Order '+esc(o.order_id)+'</p></div>'+
-    '<button type="button" class="checkout-close" data-route="'+esc(state.checkoutReturnRoute||'pesanan')+'" aria-label="Kembali ke riwayat">×</button></header>'+
+    '<button type="button" class="checkout-close" data-route="'+esc(checkoutBackRoute_())+'" aria-label="Kembali ke riwayat">'+(checkoutInline_()?'Kembali':'×')+'</button></header>'+
     '<div class="checkout-summary"><section><h2>Rincian Pesanan</h2>'+
     '<div class="price-line"><span>Produk</span><strong>'+esc(o.nama_produk||'—')+'</strong></div>'+
     '<div class="price-line"><span>Harga</span><strong>'+rupiah(o.harga_dasar)+'</strong></div>'+
@@ -2839,7 +2892,7 @@ async function refreshStagingReadiness_(){
     state.workspaceInfo=null;
   }
   // Re-evaluate login/registration independently of catalog or member session.
-  if(['daftar','login','konten'].includes(state.route))render();
+  if(['daftar','login','konten','checkout'].includes(state.route)||stagingPaywallLocked_()&&state.route==='beranda')render();
 }
 async function refreshPublic(){
   // Offline/QA previews have no real CMS endpoint. Keep their neutral loading
@@ -3026,7 +3079,7 @@ async function loadPublic_(){
   const [contentR]=await Promise.all([content,settings,info,catalog,tools]);
   // An error preserves the last valid data; a successful empty response revokes it.
   if(!state.cmsReadError&&contentR.status==='fulfilled'&&!publicSnapWrite_())publicSnapClear_();
-  if(otherChanged&&state.route!=='beranda')render();
+  if(otherChanged&&(state.route!=='beranda'||stagingPaywallLocked_()))render();
 }
 // Near-real-time sync: two read-only GAS calls while the catalogue is visible.
 // No order creation, member data access, or mutations.
@@ -3109,7 +3162,7 @@ async function restoreSession(){
     // An old response must never log in a previous account over a new one.
     if(state.token!==restoringToken)return;
     state.me=profile;
-    if(stagingPaywallLocked_()){go('checkout');return;}
+    if(stagingPaywallLocked_())state.route=paywallRoute_(state.route);
     render();
   }catch(e){
     if(state.token!==restoringToken)return;
@@ -3141,7 +3194,17 @@ async function loadRoute(route){
       const profile=await sessionApi('getMe',{},token);
       if(!sameSession())return;
       state.me=profile;
-      if(profile?.member_access_paid===true&&state.route==='checkout'){go('beranda');return;}
+      if(stagingPaywallLocked_()){
+        // Only pre-payment reads are allowed. Never fetch paid content here.
+        if(route==='pesanan')state.orders=await sessionApi('listMyOrders',{},token);
+        if(route==='beranda'||route==='checkout'){
+          try{state.workspaceInfo=await sessionApi('getStagingWorkspaceInfo');}
+          catch{if(!sameSession())return;state.workspaceInfo=null;}
+        }
+        if(sameSession()&&state.route===route)render();
+        return;
+      }
+      if(state.route===route&&route==='checkout'&&!state.lastOrder&&state.checkoutProductId==='P-STARTER-49K'){go('beranda');return;}
     }
     if(route==='ai'&&!isAdmin()){
       state.wrapperUrl='';
@@ -3449,7 +3512,7 @@ async function processLogin(form,register){
     const resume=(!isAdmin()&&state.pendingPurchaseId)?state.pendingPurchaseId:'';
     const resumeService=!isAdmin()&&state.pendingServiceRequest===true;
     state.pendingPurchaseId='';state.pendingServiceRequest=false;
-    if(stagingPaywallLocked_()){go('checkout');}
+    if(stagingPaywallLocked_()){go('beranda');}
     else if(resume){openProductCheckout_(resume);}
     else go(isAdmin()?'admin':resumeService?'jasa':'beranda');
   }catch(e){toast(e.message,true);}finally{btn.disabled=false;}
@@ -3457,7 +3520,7 @@ async function processLogin(form,register){
 function clearPrivateCommandCenter_(){
   // Remove all sensitive snapshots; keep only public data and pending login intent.
   state.home=null;state.orders=[];state.lastOrder=null;state.checkoutProductId='';state.wrapperUrl='';
-  state.checkoutRequestId=null;state.orderDetailLoading=false;
+  state.checkoutRequestId=null;state.orderDetailLoading=false;state.checkoutReturnRoute='katalog';
   state.creditHistory=[];state.affiliates=null;state.memberProducts=[];
   state.memberDashboardReads=null;state.notifications={enabled:false,items:[],unread:0};
   state.modules=[];state.tools=[];state.partnerShelf=[];state.partnerShelfLoaded=false;
@@ -3511,6 +3574,7 @@ async function buy(productId){
     state.pendingPurchaseId=productId;
     go('login');return;
   }
+  if(stagingPaywallLocked_()&&productId!=='P-STARTER-49K')return toast('Aktifkan membership terlebih dahulu.',true);
   if(!checkoutQrReady_()){toast('QRIS belum diverifikasi atau pembayaran belum aktif.',true);return;}
   if(isAdmin())return toast('Checkout hanya untuk member.',true);
   const product=state.catalog.find(p=>p.product_id===productId);
@@ -4695,7 +4759,7 @@ document.addEventListener('submit',(e)=>{
 by('mobile-back').addEventListener('click',()=>{
   const back={
     'lms-course':'belajar','lms-complete':'lms-course',
-    tiket:'dukungan',checkout:state.checkoutReturnRoute||'katalog',
+    tiket:'dukungan',checkout:checkoutBackRoute_(),
     'detail-produk':state.productDetailReturnRoute||'katalog',
     'lms-editor':'lms','lms-lesson':'lms-editor','lms-ai':'lms-editor',
     'ai-tool':'ai-premium',
@@ -4742,7 +4806,7 @@ async function init(){
       go(requestedRoute);
     }else if(logged()&&isAdmin()&&['ai-premium','ai-tool'].includes(requestedRoute)){
       go(requestedRoute);
-    }else if(logged())void loadRoute(state.route);
+    }else if(logged())go(state.route);
     await Promise.all([publicLoad,readinessLoad]);
   }else render();
 }

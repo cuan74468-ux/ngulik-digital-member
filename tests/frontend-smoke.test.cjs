@@ -12,7 +12,7 @@ const QA_CATALOG=require('./fixtures/catalog.cjs');
 function stripModule(text){
   return text.replace(/^import .*?;\s*$/gm,'').replace(/^export /gm,'');
 }
-function renderPreview(search=''){
+function renderPreview(search='',stage=false){
   const nodes=Object.create(null);
   function el(id){return nodes[id]||(nodes[id]={
     innerHTML:'',textContent:'',append(){},addEventListener(){},
@@ -20,8 +20,8 @@ function renderPreview(search=''){
   });}
   const document={getElementById:el,addEventListener(){},title:''};
   const window={NGD_CONFIG:{demoMode:true,apiUrl:'',paymentsEnabled:false,
-    qrisImageUrl:'',qrisMerchant:''},addEventListener(){},scrollTo(){}};
-  const location={href:'https://example.invalid/',origin:'https://example.invalid',hash:'',search};
+    qrisImageUrl:'',qrisMerchant:'',brand:stage?'Ngulik Digital — STAGING':'Ngulik Digital'},addEventListener(){},scrollTo(){}};
+  const location={href:stage?'https://example.invalid/staging/member.html':'https://example.invalid/',pathname:stage?'/staging/member.html':'/',origin:'https://example.invalid',hash:'',search};
   const sessionStorage={getItem(){return null;},setItem(){},removeItem(){}};
   const context=vm.createContext({
     window,document,location,sessionStorage,history:{replaceState(){}},
@@ -292,4 +292,38 @@ test('learning links require official HTTPS Google Classroom host',()=>{
     'javascript:alert(1)',
     'https://user:pass@classroom.google.com/c/123'
   ])assert.equal(call(candidate),'');
+});
+
+test('unpaid STAGING member with finance OFF has a usable activation page and can leave checkout',()=>{
+  const {nodes,context}=renderPreview('?preview=member',true);
+  const run=code=>vm.runInContext(code,context,{timeout:2000});
+  run("state.me.member_access_paid=false;state.catalog=[{product_id:'P-STARTER-49K',nama:'Tiket Masuk Gelombang Awal',harga:49000,tipe:'PRODUK_DIGITAL'}];go('beranda')");
+  assert.match(nodes.screen.innerHTML,/id="activation-title"/);
+  assert.match(nodes.screen.innerHTML,/Pembayaran belum dibuka/i);
+  assert.doesNotMatch(nodes.screen.innerHTML,/checkout-backdrop|data-checkout-create/);
+  assert.equal(nodes['header-token'].hidden,true);
+  run("openProductCheckout_('P-STARTER-49K')");
+  assert.equal(run('state.route'),'checkout');
+  assert.match(nodes.screen.innerHTML,/checkout-inline/);
+  assert.doesNotMatch(nodes.screen.innerHTML,/aria-modal="true"|checkout-backdrop|data-checkout-create|data-qris-image/);
+  assert.match(nodes.screen.innerHTML,/data-route="beranda"[^>]*>Kembali ke aktivasi/);
+  run("go(checkoutBackRoute_())");
+  assert.equal(run('state.route'),'beranda');
+  assert.match(nodes.screen.innerHTML,/id="activation-title"/);
+  run("go('akun')");
+  assert.match(nodes.screen.innerHTML,/Keluar dari akun/);
+  assert.doesNotMatch(nodes.screen.innerHTML,/data-route="affiliate"|data-route="dukungan"|profile-form/);
+  run("go('pesanan')");
+  assert.equal(run('state.route'),'pesanan');
+  run("go('ai')");
+  assert.equal(run('state.route'),'beranda');
+  run("state.lastOrder={product_id:'P-LEGACY',order_id:'HISTORY'};paywallRoute_('checkout')");
+  assert.equal(run('state.lastOrder.order_id'),'HISTORY');
+  assert.equal(run('checkoutBackRoute_()'),'pesanan');
+  run("state.me.member_access_paid=true;state.lastOrder=null;go('beranda')");
+  assert.doesNotMatch(nodes.screen.innerHTML,/id="activation-title"/);
+  assert.equal(nodes['header-token'].hidden,false);
+  run("state.me.role='ADMIN';go('admin')");
+  assert.equal(run('state.route'),'admin');
+  assert.doesNotMatch(nodes.screen.innerHTML,/id="activation-title"/);
 });
