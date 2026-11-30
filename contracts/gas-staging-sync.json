@@ -62,20 +62,20 @@
     "VisualSetupSekali.js"
   ],
   "approval": {
-    "status": "APPROVED",
-    "reviewReference": "Owner approved existing GAS STAGING membership deployment on 2026-11-29 following audit #46262021455 attempt 2 (job 141347814732). Owner supplied trigger inventory showing one time-driven ngdDailyExecutiveReportTask on HEAD. Candidate and rollback fingerprints bound to v35, mutating and financial flags OFF; final protected audit on exact main required.",
-    "baselineDigest": "a32ac953583a0b9f7a36c6ba045716a7000ab41759b23bcd21f2a1031f1824b0",
-    "candidateDigest": "fe12c4a94b24c4d43c9cc9788e247f0b825da757744875fdc3f1dc7e6abf2322",
-    "baselineVersion": 35,
+    "status": "PENDING",
+    "reviewReference": "PR #88: Owner UAT read-only, no synthetic payment or commercial release. Protected audit must verify deployed v37 and exact candidate fingerprint; fresh scoped approval required.",
+    "baselineDigest": "fe12c4a94b24c4d43c9cc9788e247f0b825da757744875fdc3f1dc7e6abf2322",
+    "candidateDigest": null,
+    "baselineVersion": 37,
     "triggerHandlers": [
       "ngdDailyExecutiveReportTask"
     ],
-    "triggerAuditComplete": true,
-    "sideEffectsReviewed": true
+    "triggerAuditComplete": false,
+    "sideEffectsReviewed": false
   },
   "releaseProfile": {
     "mode": "membership-49k-legacy-inventory",
-    "scope": "Existing STAGING deployment, preserve legacy bundle and private editor files; read-only audit before new approval."
+    "scope": "Existing STAGING deployment v37, Owner-only read-only UAT candidate. Preserve legacy bundle and private editor files; do not deploy before protected audit and fresh fingerprint approval."
   },
   "previousRelease": {
     "releaseProfile": {
@@ -94,5 +94,25 @@
       "triggerAuditComplete": true,
       "sideEffectsReviewed": true
     }
+  },
+  "attestedMembershipRelease": {
+    "releaseProfile": {
+      "mode": "membership-49k-legacy-inventory",
+      "scope": "Existing STAGING deployment, preserve legacy bundle and private editor files; read-only audit before new approval."
+    },
+    "approval": {
+      "status": "APPROVED",
+      "reviewReference": "Owner approved existing GAS STAGING membership deployment on 2026-11-29 following audit #46262021455 attempt 2 (job 141347814732). Owner supplied trigger inventory showing one time-driven ngdDailyExecutiveReportTask on HEAD. Candidate and rollback fingerprints bound to v35, mutating and financial flags OFF; final protected audit on exact main required.",
+      "baselineDigest": "a32ac953583a0b9f7a36c6ba045716a7000ab41759b23bcd21f2a1031f1824b0",
+      "candidateDigest": "fe12c4a94b24c4d43c9cc9788e247f0b825da757744875fdc3f1dc7e6abf2322",
+      "baselineVersion": 35,
+      "triggerHandlers": [
+        "ngdDailyExecutiveReportTask"
+      ],
+      "triggerAuditComplete": true,
+      "sideEffectsReviewed": true
+    },
+    "deployedVersion": 37,
+    "attestationRunId": 46267615991
   }
 }
