@@ -64,3 +64,21 @@ test('catalogue UX is responsive and follows global Slate & Ink design',()=>{
   assert.match(style,/@media\(max-width:760px\)[\s\S]*?\.catalog-admin-layout\{grid-template-columns:1fr/);
   assert.match(style,/@media\(max-width:360px\)[\s\S]*?\.catalog-form-grid\{grid-template-columns:1fr/);
 });
+
+test('catalog workspace opens list first and keeps search and editor separate',()=>{
+ const h=makePreview();
+ let html=h.nodes.screen.innerHTML;
+ assert.match(html,/id="admin-catalog-search"/);
+ assert.match(html,/class="catalog-admin-editor" hidden/);
+ assert.match(html,/8 dari 8 produk/);
+ vm.runInContext("state.adminCatalogFilters={query:'Bundel Ebook',status:'ALL'};render()",h.ctx);
+ html=h.nodes.screen.innerHTML;
+ assert.match(html,/1 dari 8 produk/);
+ assert.match(html,/data-product-search="[^"]*Jasa Video Iklan AI[^"]*"[^>]*hidden/);
+ vm.runInContext("state.catalogEditId='P-EBOOK';render()",h.ctx);
+ html=h.nodes.screen.innerHTML;
+ assert.match(html,/class="admin-catalog-browse" hidden/);
+ assert.doesNotMatch(html,/class="catalog-admin-editor" hidden/);
+ assert.match(html,/Kembali ke daftar/);
+ assert.equal(h.apiCalls.length,0);
+});

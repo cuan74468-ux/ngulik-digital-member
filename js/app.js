@@ -274,7 +274,7 @@ const state={
   lmsCourseDetail:null,lmsAdminCourse:null,lmsSelectedCourseId:null,
   lmsSelectedLessonId:null,lmsJobs:[],lmsSelectedAIJobId:null,
   lmsCompletion:null,notifications:{enabled:false,items:[],unread:0},catalogFilter:'semua',marketplaceSearch:'',marketplaceSort:'default',
-  adminCatalog:[],catalogEditId:'',catalogRequestId:null,
+  adminCatalog:[],catalogEditId:'',catalogRequestId:null,catalogCreating:false,adminCatalogFilters:{query:'',status:'ALL'},
   adminRuntime:null,adminRuntimeError:'',adminSettings:null,adminSettingsError:'',adminPaymentReviewId:'',workspaceInfo:null,
   services:[],selectedServiceId:'',serviceKind:'VIDEO_AI',serviceRequestId:null,
   registrationOtpVerifiedWa:'',registrationWaitlist:null,stagingPinLogin:false,publicStep:0,selectedAiToolId:'',aiCategory:'semua',aiSearch:'',pendingPurchaseId:'',pendingServiceRequest:false
@@ -2012,6 +2012,9 @@ function viewAdminCatalog(){
   if(!isAdmin())return needLogin('katalog admin');
   const items=adminCatalogItems(),canWrite=catalogWriteEnabled();
   const selected=items.find(p=>p.product_id===state.catalogEditId)||null;
+  const editing=!!(selected||state.catalogCreating),filters=state.adminCatalogFilters;
+  const matches=p=>(!filters.query||[p.nama,p.product_id].join(' ').toLocaleLowerCase('id-ID').includes(filters.query.trim().toLocaleLowerCase('id-ID')))&&(filters.status==='ALL'||(filters.status==='ACTIVE'?!!p.aktif:!p.aktif));
+  const visible=items.filter(matches).length;
   const types=[
     ['LANGGANAN_30H','Langganan 30 hari'],['LISENSI_SEKALI','Lisensi sekali bayar'],
     ['SEAT_30H','Akses akun 30 hari'],['TOPUP_TOKEN','Isi ulang token'],['TOPUP_KREDIT','Isi ulang kredit'],
@@ -2037,7 +2040,8 @@ function viewAdminCatalog(){
     '<p>Periksa detail produk sebelum menayangkannya.</p></div>'+
     '<span class="chip orange">'+(canWrite?'EDIT PRODUK':'TIDAK DAPAT DIEDIT')+'</span></div>';
   const entries='<section class="catalog-admin-list" aria-label="Daftar Produk">'+
-    items.map(p=>'<article class="catalog-admin-row">'+
+    '<div class="surface"><div class="actions"><button type="button" class="btn btn-primary" data-action="catalog-new" '+(!canWrite?'disabled':'')+'>Tambah produk</button></div><div class="field"><label for="admin-catalog-search">Cari nama atau ID produk</label><input class="input" type="search" id="admin-catalog-search" value="'+esc(filters.query)+'" placeholder="Cari produk…"></div><div class="field"><label for="admin-catalog-status">Status tayang</label><select class="input" id="admin-catalog-status">'+[['ALL','Semua produk'],['ACTIVE','Tampil di publik'],['INACTIVE','Disembunyikan']].map(([v,l])=>'<option value="'+v+'"'+(filters.status===v?' selected':'')+'>'+l+'</option>').join('')+'</select></div><p id="admin-catalog-count" role="status">'+visible+' dari '+items.length+' produk</p><p id="admin-catalog-empty" '+(visible?'hidden':'')+'>Tidak ada produk yang cocok.</p></div>'+
+    items.map(p=>'<article class="catalog-admin-row" data-admin-catalog-row data-product-search="'+esc([p.nama,p.product_id].join(' '))+'" data-product-active="'+(p.aktif?'true':'false')+'" '+(matches(p)?'':'hidden')+'> '+
       '<div class="catalog-admin-badge">'+icon(p.tipe==='TOPUP_KREDIT'?'spark':'store')+'</div>'+
       '<div class="catalog-admin-row-info"><h3>'+esc(p.nama)+'</h3>'+
       '<p>'+esc(offerCategoryLabel(p))+' · '+rupiah(p.harga)+' · '+
@@ -2052,11 +2056,11 @@ function viewAdminCatalog(){
       (p.aktif?'Nonaktifkan':'Aktifkan')+'</button></div></article>').join('')+
     (!items.length?'<div class="empty"><h3>Belum Ada Produk</h3><p>Produk yang ditambahkan akan muncul di sini.</p></div>':'')+
     '</section>';
-  const form='<section class="catalog-admin-editor" aria-label="Editor katalog">'+
+  const form='<section class="catalog-admin-editor" '+(editing?'':'hidden')+' aria-label="Editor katalog">'+
     '<div class="catalog-admin-editor-head"><div><p class="card-kicker">EDIT PRODUK</p><h2>'+
     (selected?'Ubah produk':'Tambah produk')+'</h2>'+
     '<p class="card-desc">Produk baru disimpan tanpa ditayangkan.</p></div>'+
-    (selected?'<button type="button" class="btn btn-secondary btn-sm" data-action="catalog-new">Buat baru</button>':'')+'</div>'+
+    '<button type="button" class="btn btn-secondary btn-sm" data-action="catalog-back">Kembali ke daftar</button>'+(selected?'<button type="button" class="btn btn-secondary btn-sm" data-action="catalog-new">Buat baru</button>':'')+'</div>'+
     '<form id="admin-catalog-form" class="catalog-admin-form" data-product-id="'+esc(selected?.product_id||'')+'">'+
     '<div class="catalog-form-grid">'+
     input('nama','Nama produk','text',120)+input('harga','Harga (Rp)','number',0)+
@@ -2083,8 +2087,19 @@ function viewAdminCatalog(){
     (selected?'Simpan perubahan':'Simpan produk tanpa ditayangkan')+' '+icon('arrow')+'</button>'+
     (!canWrite?'<span class="form-hint">Penyuntingan produk belum dapat dilakukan saat ini.</span>':'')+
     '</div></form></section>';
-  return intro+'<div class="catalog-admin-layout"><div>'+entries+'</div>'+form+'</div>';
+  return intro+'<div class="catalog-admin-layout admin-catalog-workspace"><div class="admin-catalog-browse" '+(editing?'hidden':'')+'>'+entries+'</div>'+form+'</div>';
 }
+function filterAdminCatalog_(){
+  if(!isAdmin()||state.route!=='produk')return;
+  const query=String(by('admin-catalog-search')?.value||''),status=String(by('admin-catalog-status')?.value||'ALL');
+  state.adminCatalogFilters={query,status};
+  const rows=[...document.querySelectorAll('[data-admin-catalog-row]')];let visible=0;
+  rows.forEach(row=>{const match=(!query||String(row.dataset.productSearch||'').toLocaleLowerCase('id-ID').includes(query.trim().toLocaleLowerCase('id-ID')))&&(status==='ALL'||(status==='ACTIVE'?row.dataset.productActive==='true':row.dataset.productActive==='false'));row.hidden=!match;if(match)visible++;});
+  const count=by('admin-catalog-count');if(count)count.textContent=visible+' dari '+rows.length+' produk';
+  const empty=by('admin-catalog-empty');if(empty)empty.hidden=visible!==0;
+}
+document.addEventListener('input',e=>{if(e.target?.id==='admin-catalog-search')filterAdminCatalog_();});
+document.addEventListener('change',e=>{if(e.target?.id==='admin-catalog-status')filterAdminCatalog_();});
 const contentWriteEnabled=()=>isAdmin()&&!state.qa&&!!state.token&&isWriteEnabled()&&config.contentEnabled===true&&
   state.workspaceInfo?.workspace==='NGD_STAGING'&&state.workspaceInfo?.environment==='STAGING'&&state.workspaceInfo?.content_enabled===true;
 const ngdTextContentKinds_=new Set(['HIGHLIGHT_PILL','USECASE_CARD','FEATURE_CARD',
@@ -3652,6 +3667,7 @@ function clearPrivateCommandCenter_(){
   state.supportOverview=null;state.adminSupportTickets=[];state.ticketDetail=null;
   state.services=[];state.waitlist=[];state.members=[];state.adminOrders=[];
   state.adminSummary=null;state.reconciliation=null;state.adminRuntime=null;
+  state.catalogEditId='';state.catalogCreating=false;state.catalogRequestId=null;state.adminCatalogFilters={query:'',status:'ALL'};
   state.adminSettings=null;state.adminContent=[];state.cmsMediaFiles=[];state.cmsWrapper=null;state.adminCatalog=[];state.contentEditId='';state.contentPresetProductId='';state.contentRequestId=null;state.cmsFilters={query:'',place:'',status:'ACTIVE',media:''};
   state.legacyCmsItems={};state.legacyCmsSelectedId='';state.legacyCmsError='';state.legacyCmsLoading=false;
   state.memberSearch=null;state.member360=null;state.selectedMemberId=null;
@@ -4198,7 +4214,7 @@ async function submitCatalogForm(form){
   }
   // A committed write must not be reported as failed just because refresh failed.
   state.catalogRequestId=null;
-  state.catalogEditId=saved.item.product_id;
+  state.catalogEditId=saved.item.product_id;state.catalogCreating=false;
   toast(current?'Penawaran diperbarui.':'Produk dibuat nonaktif. Periksa sebelum mengaktifkan.');
   try{
     state.adminCatalog=await api('adminListCatalog',{},state.token);
@@ -4738,15 +4754,22 @@ document.addEventListener('click',async(e)=>{
   }
   else if(target.hasAttribute('data-catalog-edit')){
     if(!isAdmin())return;
-    state.catalogEditId=target.dataset.catalogEdit;
+    state.catalogEditId=target.dataset.catalogEdit;state.catalogCreating=false;
     state.catalogRequestId=null;
     render();
     document.getElementById('admin-catalog-form')?.scrollIntoView({block:'nearest'});
   }
   else if(target.hasAttribute('data-catalog-active'))await toggleCatalogItem(target.dataset.catalogActive);
+  else if(target.dataset.action==='catalog-back'){
+    if(!isAdmin()||!window.confirm('Kembali ke daftar? Perubahan yang belum disimpan tidak akan diterapkan.'))return;
+    state.catalogEditId='';state.catalogCreating=false;state.catalogRequestId=null;render();
+    document.querySelector('.catalog-admin-intro')?.scrollIntoView?.({block:'start'});
+  }
   else if(target.dataset.action==='catalog-new'){
-    if(!isAdmin())return;
-    state.catalogEditId='';state.catalogRequestId=null;render();
+    if(!isAdmin()||!catalogWriteEnabled())return;
+    if(state.catalogEditId&&!window.confirm('Buat produk baru? Perubahan yang belum disimpan tidak akan diterapkan.'))return;
+    state.catalogEditId='';state.catalogCreating=true;state.catalogRequestId=null;render();
+    document.getElementById('admin-catalog-form')?.scrollIntoView?.({block:'start'});
   }
   else if(target.hasAttribute('data-lms-filter')){
     const group=target.closest('.learning-filter-group');

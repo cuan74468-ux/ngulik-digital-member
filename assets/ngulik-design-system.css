@@ -1166,3 +1166,8 @@ grid-template-columns:minmax(0,1fr)!important;padding:24px 20px!important;gap:22
 }
 html body.ngd-public-app[data-app-role="guest"]:not(#ngd) #screen .ngdl-hero .ngd-cms-hero-art:not([hidden]){aspect-ratio:4/3}
 }
+
+/* Admin catalogue: one workspace at a time; preserve native hidden semantics. */
+html body[data-app-role=admin]:not(#ngd) #screen .admin-catalog-workspace{grid-template-columns:minmax(0,1fr)}
+html body[data-app-role=admin]:not(#ngd) #screen .admin-catalog-workspace [hidden]{display:none!important}
+html body[data-app-role=admin]:not(#ngd) #screen .admin-catalog-workspace .catalog-admin-editor-head{flex-wrap:wrap}
