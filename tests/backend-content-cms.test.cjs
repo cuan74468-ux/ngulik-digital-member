@@ -105,7 +105,7 @@ test('scheduled campaigns honor Jakarta-local start and end date inclusively',()
   h.status({content_id:c.content_id,status:'PUBLISHED',revision:c.revision});
   assert.equal(h.ctx.contentPublicList_().length,1);
 });
-test('CMS endpoints remain admin-only with master mutation switch; no external requests',()=>{
+test('CMS editorial endpoints remain admin-only; external storage is isolated to media helper',()=>{
   const h=fixture();
   h.ctx.activeMember_=()=>({member_id:'M1',role:'MEMBER',status:'AKTIF'});
   h.ctx.admin_=()=>{throw h.ctx.ngdError_('FORBIDDEN','Admin required');};
@@ -117,7 +117,13 @@ test('CMS endpoints remain admin-only with master mutation switch; no external r
     assert.ok(code.includes("'"+action+"'"),action);
   assert.ok(code.includes("case 'getPublicContent':return contentPublicList_()"));
   assert.ok(read('config.js').includes('contentEnabled: true'));
-  assert.doesNotMatch(content,/UrlFetchApp|MailApp|GmailApp|DriveApp/);
+  const editorial=content.slice(content.indexOf('function contentImagePath_'));
+  assert.doesNotMatch(editorial,/UrlFetchApp|MailApp|GmailApp|DriveApp/);
+  assert.equal((content.match(/UrlFetchApp\.fetch\(/g)||[]).length,1);
+  assert.match(content,/https:\/\/api\.github\.com\/repos\/cuan74468-ux\/ngulik-digital-member\/contents\//);
+  assert.throws(()=>h.ctx.apiRouter_('adminListCmsMedia','USER',{},''),/Admin required/);
+  assert.throws(()=>h.ctx.apiRouter_('adminSetCmsWrapper','USER',{url:'https://share.gemini.google/Test'},''),/Admin required/);
+  assert.equal(h.writes,0);
 });
 
 test('schema migration is staging-only, id-confirmed, forward-only, and idempotent',()=>{
@@ -197,4 +203,13 @@ test('CMS portfolio accepts owned direct video, rejects embeds and unsafe paths;
  for(const url of ['https://youtube.com/watch?v=1','https://example.org/clip.mp4','assets/../private.mp4','data:video/mp4;base64,AAA','assets/media/a//b.mp4'])assert.throws(()=>h.create({...p,image_path:url},'OTHER_REQUEST_123456789'),/MP4/);
  assert.equal(h.ctx.contentAdminView_({...p,start_date:46350,end_date:46752}).start_date,'2026-11-24');
  assert.equal(h.ctx.contentPayload_(sample({kind:'WA_TEMPLATE',placement:'checkout',image_path:'',cta_route:'',cta_label:'Kirim bukti'}),null).cta_label,'Kirim bukti');
+});
+
+test('explicit live replacement preserves status and rejects stale revision',()=>{
+ const h=fixture(),one=h.create().item,live=h.status({content_id:one.content_id,revision:one.revision,status:'PUBLISHED'}).item;
+ const payload={...sample({title:'New live title'}),content_id:one.content_id,revision:live.revision};
+ const out=h.ctx.contentUpdate_({member_id:'M-ADMIN',role:'ADMIN'},payload,true);
+ assert.equal(out.item.status,'PUBLISHED');assert.equal(h.rows[0].title,'New live title');
+ assert.equal(h.ctx.contentPublicList_()[0].title,'New live title');
+ assert.throws(()=>h.ctx.contentUpdate_({member_id:'M-ADMIN',role:'ADMIN'},{...payload,title:'Stale edit'},true),/diubah/);
 });

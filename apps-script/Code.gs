@@ -10,7 +10,7 @@ const NGD = Object.freeze({
   VERSION: '1.0.3',
   // Manually bumped for each GAS bundle release. Not a source hash: the
   // identifier is also exposed by doGet and cannot self-reference.
-  SOURCE_REVISION: 'ngd-gas-staging-20261130-owner-uat-candidate',
+  SOURCE_REVISION: 'ngd-gas-staging-20261130-admin-cms-candidate',
   // Spreadsheet ID is read from Script Properties, not committed in source.
   DB_ID: '',
   TZ: 'Asia/Jakarta',
@@ -2480,7 +2480,9 @@ function ngdStagingWorkspaceInfo_() {
     finance_enabled:financeEnabled_(),
     manual_payment_direct_enabled:mutationsEnabled_()&&financeEnabled_(),
     catalog_enabled:mutationsEnabled_(),
-    content_enabled:mutationsEnabled_(),
+    content_enabled:typeof ngdCmsWriteAllowed_==='function'?ngdCmsWriteAllowed_():mutationsEnabled_(),
+    cms_live_replace_enabled:typeof ngdCmsWriteAllowed_==='function'&&ngdCmsWriteAllowed_(),
+    cms_media_upload_enabled:typeof ngdCmsWriteAllowed_==='function'&&typeof ngdCmsMediaReady_==='function'&&ngdCmsWriteAllowed_()&&ngdCmsMediaReady_(),
     lms_enabled:mutationsEnabled_()
   };
 }
@@ -2865,10 +2867,14 @@ function apiRouter_(action,token,p,requestId) {
   admin=admin_(token);
   switch(action){
     case 'adminListContent':return contentAdminList_();
+    case 'adminListCmsMedia':return ngdCmsListMedia_(admin);
+    case 'adminGetCmsWrapper':return ngdCmsWrapperConfig_(admin);
+    case 'adminSetCmsWrapper':return ngdCmsSaveWrapper_(admin,p);
     case 'adminListLegacyCms':return ngdLegacyCmsList_(p);
     case 'adminSaveLegacyCms':return ngdLegacyCmsSave_(admin,p,requestId);
     case 'adminCreateContent':return contentCreate_(admin,p,requestId);
     case 'adminUpdateContent':return contentUpdate_(admin,p);
+    case 'adminReplacePublishedContent':return contentUpdate_(admin,p,true);
     case 'adminSetContentStatus':return contentSetStatus_(admin,p);
     case 'adminListCatalog':return catalogAdminList_();
     case 'adminListServiceRequests':return serviceListAdmin_(p);
@@ -3038,7 +3044,7 @@ function apiReadActions_() {
     'getOrder','listMyOrders','getTools','getKreditRiwayat','getEtalase',
     'getAffiliateDashboard','getMyNotifications','getMyServiceRequests',
     'adminListServiceRequests','adminGetDashboard','adminGetRuntimeStatus','adminListOrders','adminListMembers',
-    'adminListWaitingList','adminListCommissions','adminGetSettings','adminListCatalog','adminListContent','adminListLegacyCms',
+    'adminListWaitingList','adminListCommissions','adminGetSettings','adminListCatalog','adminListContent','adminListLegacyCms','adminListCmsMedia','adminGetCmsWrapper',
     'adminGetReconciliation',
     'getMyProducts','getMyTickets','getTicket','getMyProductReleases',
     'adminSearchMembers','adminGetMember360','adminGetProductImpact','adminGetSupportOverview',
@@ -3212,6 +3218,13 @@ function doPost(e) {
   }
   try {
     var raw=e&&e.postData&&e.postData.contents;
+    // A separately bounded, authenticated media route; ordinary API payload cap remains unchanged.
+    if(typeof raw==='string'&&raw.indexOf('{"action":"adminUploadCmsMedia",')===0&&raw.length<=11200000){
+      var uploadBody=JSON.parse(raw);
+      require_(uploadBody.action==='adminUploadCmsMedia'&&/^[A-Za-z0-9_-]{16,80}$/.test(String(uploadBody.request_id||'')),'VALIDATION','Permintaan unggah tidak valid.');
+      var uploaded=ngdCmsUploadMedia_(admin_(String(uploadBody.token||'')),uploadBody.payload);
+      return apiOutput_({ok:true,data:uploaded,server_time:isoWib_(now_())});
+    }
     require_(typeof raw==='string'&&raw.length<56000,'BAD_REQUEST','Permintaan tidak valid.');
     var body=JSON.parse(raw),action=String(body.action||'').trim(),payload=body.payload||{};
     require_(/^[A-Za-z][A-Za-z0-9]{1,45}$/.test(action),'BAD_REQUEST','Nama aksi tidak valid.');
@@ -3270,6 +3283,9 @@ function doPost(e) {
       require_(typeof ngdMemberOtpLoginGuard_==='function','MAINTENANCE',
         'Login OTP Member STAGING belum tersedia.');
       ngdMemberOtpLoginGuard_();
+      require_(/^[a-zA-Z0-9_-]{16,80}$/.test(id),'VALIDATION','ID permintaan tidak valid.');
+    }else if(['adminCreateContent','adminUpdateContent','adminReplacePublishedContent','adminSetContentStatus','adminSetCmsWrapper'].indexOf(action)>=0){
+      require_(typeof ngdCmsWriteAllowed_==='function'?ngdCmsWriteAllowed_():mutationsEnabled_(),'MAINTENANCE','Pengelolaan konten belum diaktifkan.');
       require_(/^[a-zA-Z0-9_-]{16,80}$/.test(id),'VALIDATION','ID permintaan tidak valid.');
     }else if(reads.indexOf(action)<0){
       requireMutationsEnabled_();

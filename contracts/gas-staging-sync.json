@@ -62,20 +62,20 @@
     "VisualSetupSekali.js"
   ],
   "approval": {
-    "status": "APPROVED",
-    "reviewReference": "Owner authorization 2026-11-30 for all steps required toward GO LIVE, including scoped STAGING UAT deployment with rollback v37. Protected read-only audit #19 run 46375242127 job 141701125368 at 2c59c7e verified exact 28-file v37 baseline, Kode.js-only candidate, finance/mutations OFF. Trigger inventory basis: last Owner-supplied audit 2026-11-29 (one ngdDailyExecutiveReportTask); current candidate neither adds nor changes trigger code. No fresh independent live trigger inventory is claimed; Owner must stop protected deployment if inventory has changed. Code diff reviewed: temporary authenticated read-only UAT, no payment/ledger/commission or trigger changes. Final protected audit must pass at exact approved main SHA. No production or financial activation authorized by this contract.",
-    "baselineDigest": "fe12c4a94b24c4d43c9cc9788e247f0b825da757744875fdc3f1dc7e6abf2322",
-    "candidateDigest": "1b2803970ad8f7bf72aa1387f5a4c45fa030906abe9cc174807a15aa9b18eac1",
-    "baselineVersion": 37,
+    "status": "PENDING",
+    "baselineVersion": 38,
+    "baselineDigest": "1b2803970ad8f7bf72aa1387f5a4c45fa030906abe9cc174807a15aa9b18eac1",
+    "candidateDigest": null,
     "triggerHandlers": [
       "ngdDailyExecutiveReportTask"
     ],
-    "triggerAuditComplete": true,
-    "sideEffectsReviewed": true
+    "triggerAuditComplete": false,
+    "sideEffectsReviewed": false,
+    "reviewReference": "Admin CMS candidate only. v38 full fingerprint attestation and exact protected audit required. Upload credentials remain absent/OFF until separately configured. Prior approval cannot authorize this candidate."
   },
   "releaseProfile": {
     "mode": "membership-49k-legacy-inventory",
-    "scope": "Existing STAGING deployment v37, Owner-only read-only UAT candidate. Preserve legacy bundle and private editor files; do not deploy before protected audit and fresh fingerprint approval."
+    "scope": "Admin CMS workspace candidate, two existing managed files only. Require exact v38 baseline fingerprint, protected audit, new approval and v38 rollback; no new deployment or database."
   },
   "previousRelease": {
     "releaseProfile": {
@@ -114,5 +114,25 @@
     },
     "deployedVersion": 37,
     "attestationRunId": 46267615991
+  },
+  "ownerUatRelease": {
+    "releaseProfile": {
+      "mode": "membership-49k-legacy-inventory",
+      "scope": "Existing STAGING deployment v37, Owner-only read-only UAT candidate. Preserve legacy bundle and private editor files; do not deploy before protected audit and fresh fingerprint approval."
+    },
+    "approval": {
+      "status": "APPROVED",
+      "reviewReference": "Owner authorization 2026-11-30 for all steps required toward GO LIVE, including scoped STAGING UAT deployment with rollback v37. Protected read-only audit #19 run 46375242127 job 141701125368 at 2c59c7e verified exact 28-file v37 baseline, Kode.js-only candidate, finance/mutations OFF. Trigger inventory basis: last Owner-supplied audit 2026-11-29 (one ngdDailyExecutiveReportTask); current candidate neither adds nor changes trigger code. No fresh independent live trigger inventory is claimed; Owner must stop protected deployment if inventory has changed. Code diff reviewed: temporary authenticated read-only UAT, no payment/ledger/commission or trigger changes. Final protected audit must pass at exact approved main SHA. No production or financial activation authorized by this contract.",
+      "baselineDigest": "fe12c4a94b24c4d43c9cc9788e247f0b825da757744875fdc3f1dc7e6abf2322",
+      "candidateDigest": "1b2803970ad8f7bf72aa1387f5a4c45fa030906abe9cc174807a15aa9b18eac1",
+      "baselineVersion": 37,
+      "triggerHandlers": [
+        "ngdDailyExecutiveReportTask"
+      ],
+      "triggerAuditComplete": true,
+      "sideEffectsReviewed": true
+    },
+    "deployedVersion": 38,
+    "verification": "Owner UI showed version 38 and endpoint source marker ngd-gas-staging-20261130-owner-uat-candidate; complete editor/deployment fingerprint attestation pending."
   }
 }

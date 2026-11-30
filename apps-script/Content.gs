@@ -1,7 +1,7 @@
 /**
  * Ngulik Digital — editorial content for GitHub Pages, backed by Google Sheets.
  * Public reads expose published assets only. All mutations require an ADMIN
- * session and NGD_MUTATIONS_ENABLED. No binary uploads.
+ * session and an explicit CMS write gate; public media uploads are separately gated.
  * Image paths may use assets/, external HTTPS, or small raster data URIs.
  */
 var NGD_CONTENT_KINDS_=['HERO','FEATURE_ICON','PRODUCT_IMAGE','PAGE_COVER','NAV_ICON','BRAND_LOGO','PROMO','ANNOUNCEMENT',
@@ -15,6 +15,107 @@ var NGD_CONTENT_FIELDS_=[
   'kind','placement','title','description','image_path','cta_label','cta_route',
   'sort_order','start_date','end_date'
 ];
+// Separate CMS-only writes; never release checkout, credit, member or finance mutations.
+function ngdCmsWriteAllowed_(){
+  if(mutationsEnabled_())return true;
+  var p=PropertiesService.getScriptProperties();
+  if(p.getProperty('NGD_CMS_EDITOR_ENABLED')!=='true')return false;
+  // Mirror the workspace identity invariant without calling the workspace
+  // response builder (which itself reports the CMS flag).
+  try{var id=String(p.getProperty('NGD_DB_ID')||'').trim();var otp=String(p.getProperty('NGD_OTP_STAGING_DB_ID')||'').trim();return p.getProperty('NGD_ENVIRONMENT')==='STAGING'&&!!id&&String(p.getProperty('NGD_ADMIN_LOGIN_DB_ID')||'').trim()===id&&(!otp||otp===id)&&p.getProperty('NGD_ADMIN_LOGIN_ENABLED')==='true'&&String(db_().getId())===id;}
+  catch(ignore){return false;}
+}
+function ngdCmsMediaReady_(){
+  var p=PropertiesService.getScriptProperties();
+  return p.getProperty('NGD_CMS_MEDIA_UPLOAD_ENABLED')==='true'&&
+    !!String(p.getProperty('NGD_CMS_GITHUB_TOKEN')||'').trim();
+}
+function ngdCmsMediaGuard_(admin){
+  require_(admin&&admin.role==='ADMIN'&&admin.status==='AKTIF','FORBIDDEN','Khusus pengelola aktif.');
+  require_(ngdStagingWorkspaceInfo_().workspace==='NGD_STAGING','FORBIDDEN','Workspace tidak sesuai.');
+  require_(ngdCmsWriteAllowed_()&&ngdCmsMediaReady_(),'MAINTENANCE','Penyimpanan media belum diaktifkan.');
+}
+function ngdCmsMediaType_(bytes,mime){
+  var b=bytes.map(function(x){return x&255;});
+  var ascii=function(i,s){return s.split('').every(function(c,j){return b[i+j]===c.charCodeAt(0);});};
+  if(mime==='image/jpeg'&&b[0]===255&&b[1]===216&&b[2]===255)return 'jpg';
+  if(mime==='image/png'&&b[0]===137&&ascii(1,'PNG')&&b[4]===13&&b[5]===10&&b[6]===26&&b[7]===10)return 'png';
+  if(mime==='image/webp'&&ascii(0,'RIFF')&&ascii(8,'WEBP'))return 'webp';
+  if(mime==='video/mp4'&&ascii(4,'ftyp'))return 'mp4';
+  if(mime==='video/webm'&&b[0]===26&&b[1]===69&&b[2]===223&&b[3]===163)return 'webm';
+  return '';
+}
+function ngdCmsHex_(bytes){return bytes.map(function(b){return ('0'+(b&255).toString(16)).slice(-2);}).join('');}
+function ngdCmsGithub_(method,path,body){
+  // Fixed repository, branch and directory. No client-supplied URLs, paths or tokens.
+  require_(/^assets\/media\/cms(?:\/[a-f0-9]{64}\.(?:jpg|png|webp|mp4|webm))?$/.test(path),'VALIDATION','Path media tidak valid.');
+  var token=String(PropertiesService.getScriptProperties().getProperty('NGD_CMS_GITHUB_TOKEN')||'').trim();
+  require_(!!token,'MAINTENANCE','Penyimpanan media belum dikonfigurasi.');
+  var res;
+  try{
+    var opt={method:method,headers:{Authorization:'Bearer '+token,Accept:method==='get'&&path!=='assets/media/cms'?'application/vnd.github.object+json':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},muteHttpExceptions:true,followRedirects:false};
+    if(body){opt.contentType='application/json';opt.payload=JSON.stringify(body);}
+    res=UrlFetchApp.fetch('https://api.github.com/repos/cuan74468-ux/ngulik-digital-member/contents/'+path+(method==='get'?'?ref=main':''),opt);
+    var code=res.getResponseCode();
+    return {code:code,data:(code===200||code===201)?JSON.parse(res.getContentText()):null};
+  }catch(ignore){throw ngdError_('MEDIA_UNAVAILABLE','Penyimpanan media tidak dapat diakses. Coba lagi.');}
+}
+function ngdCmsUploadMedia_(admin,p){
+  ngdCmsMediaGuard_(admin);
+  require_(p&&Object.keys(p).length===2&&typeof p.mime==='string'&&typeof p.base64==='string','VALIDATION','Format unggahan tidak valid.');
+  var video=['video/mp4','video/webm'].indexOf(p.mime)>=0,limit=video?8*1024*1024:2*1024*1024;
+  require_(['image/jpeg','image/png','image/webp','video/mp4','video/webm'].indexOf(p.mime)>=0&&p.base64.length<=Math.ceil(limit/3)*4&&/^[A-Za-z0-9+/]+={0,2}$/.test(p.base64),'VALIDATION','Foto maksimal 2 MB; video maksimal 8 MB. Pilih JPG, PNG, WebP, MP4 atau WebM.');
+  var bytes;
+  try{bytes=Utilities.base64Decode(p.base64);}catch(ignore){throw ngdError_('VALIDATION','Isi file tidak valid.');}
+  require_(bytes.length>0&&bytes.length<=limit,'VALIDATION','Ukuran file tidak diizinkan.');
+  var ext=ngdCmsMediaType_(bytes,p.mime);
+  require_(!!ext,'VALIDATION','Isi file tidak cocok dengan jenis media.');
+  var hash=ngdCmsHex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,bytes));
+  var path='assets/media/cms/'+hash+'.'+ext;
+  // Idempotent immutable URL; verify existing bytes, never overwrite.
+  var gitSha=ngdCmsHex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_1,Utilities.newBlob('blob '+bytes.length+'\x00').getBytes().concat(bytes)));
+  var existing=ngdCmsGithub_('get',path);
+  if(existing.code===200){
+    require_(existing.data&&existing.data.sha===gitSha,'CONFLICT','Media dengan identitas ini tidak cocok.');
+    return {path:path,reused:true};
+  }
+  require_(existing.code===404,'MEDIA_UNAVAILABLE','Penyimpanan media tidak tersedia.');
+  var result=ngdCmsGithub_('put',path,{message:'CMS public media '+hash.slice(0,12),content:p.base64,branch:'main'});
+  if(result.code!==201){
+    // A concurrent upload may already have created the identical immutable asset.
+    existing=ngdCmsGithub_('get',path);
+    require_(existing.code===200&&existing.data&&existing.data.sha===gitSha,'MEDIA_UNAVAILABLE','Unggah belum terkonfirmasi; coba lagi dengan file yang sama.');
+    return {path:path,reused:true};
+  }
+  require_(result.data&&result.data.content&&result.data.content.sha===gitSha,'MEDIA_UNAVAILABLE','Unggah belum terkonfirmasi; coba lagi.');
+  return {path:path,reused:false};
+}
+function ngdCmsListMedia_(admin){
+  ngdCmsMediaGuard_(admin);
+  var r=ngdCmsGithub_('get','assets/media/cms');
+  if(r.code===404)return [];
+  require_(r.code===200&&Array.isArray(r.data),'MEDIA_UNAVAILABLE','Pustaka media tidak tersedia.');
+  return r.data.filter(function(x){return x.type==='file'&&/^assets\/media\/cms\/[a-f0-9]{64}\.(?:jpg|png|webp|mp4|webm)$/.test(x.path);})
+    .map(function(x){return {path:x.path,size:x.size};});
+}
+function ngdCmsWrapperConfig_(admin){
+  require_(admin&&admin.role==='ADMIN'&&admin.status==='AKTIF','FORBIDDEN','Khusus pengelola aktif.');
+  ngdStagingWorkspaceInfo_();
+  var url=String(PropertiesService.getScriptProperties().getProperty('NGD_MEMBER_WRAPPER_URL')||'').trim();
+  return {url:/^https:\/\/share\.gemini\.google\/[A-Za-z0-9_-]+$/.test(url)?url:''};
+}
+function ngdCmsSaveWrapper_(admin,p){
+  ngdCmsWrapperConfig_(admin);
+  require_(ngdCmsWriteAllowed_(),'MAINTENANCE','Pengelolaan konten belum diaktifkan.');
+  require_(p&&Object.keys(p).length===1&&typeof p.url==='string','VALIDATION','Tautan tidak valid.');
+  var url=p.url.trim();
+  require_(url.length<=200&&/^https:\/\/share\.gemini\.google\/[A-Za-z0-9_-]+$/.test(url),'VALIDATION','Gunakan tautan Gemini Canvas yang dibagikan.');
+  return withLock_(function(){
+    PropertiesService.getScriptProperties().setProperty('NGD_MEMBER_WRAPPER_URL',url);
+    logAudit_(admin.member_id,'ADMIN','CMS_WRAPPER_UPDATED','settings','NGD_MEMBER_WRAPPER_URL','','CONFIGURED',{});
+    return {url:url};
+  });
+}
 function contentImagePath_(value,optional) {
   var path=String(value==null?'':value).trim();
   // Allow safe repository assets, HTTPS image links, and raster data URIs.
@@ -192,22 +293,22 @@ function contentCreate_(admin,p,requestId) {
     return {item:contentAdminView_(record),already_created:false};
   });
 }
-function contentUpdate_(admin,p) {
+function contentUpdate_(admin,p,replacePublished) {
   return withLock_(function(){
     var id=String(p.content_id||'');
     require_(/^(?:C-[A-F0-9]{14}|CNT-[A-Za-z0-9_-]{2,60})$/.test(id),'VALIDATION','ID konten tidak valid.');
     var old=byId_('site_content','content_id',id);
     require_(old,'NOT_FOUND','Konten tidak ditemukan.');
     require_(old.status!=='ARCHIVED','CONFLICT','Pulihkan arsip sebelum menyunting.');
-    require_(old.status!=='PUBLISHED','CONFLICT',
-      'Tarik tayang konten sebagai DRAFT sebelum mengedit. Publikasikan ulang setelah diperiksa.');
+    require_(replacePublished===true?old.status==='PUBLISHED':old.status!=='PUBLISHED','CONFLICT',
+      replacePublished===true?'Konten tidak lagi tayang. Muat ulang.':'Tarik tayang konten sebagai DRAFT sebelum mengedit. Publikasikan ulang setelah diperiksa.');
     var patch=contentPayload_(p,old);
     if(contentSame_(old,patch))return {item:contentAdminView_(old),updated:false};
     require_(String(p.revision||'')===contentRevision_(old),
       'CONFLICT','Konten sudah diubah dari perangkat lain. Muat ulang.');
     updateRow_('site_content',old._row,Object.assign({updated_at:now_()},patch));
-    logAudit_(admin.member_id,'ADMIN','CONTENT_UPDATED','site_content',id,
-      '','UPDATED',{kind:patch.kind,placement:patch.placement});
+    logAudit_(admin.member_id,'ADMIN',replacePublished===true?'CONTENT_LIVE_REPLACED':'CONTENT_UPDATED','site_content',id,
+      old.status,old.status,{kind:patch.kind,placement:patch.placement});
     NGD_CONTENT_FIELDS_.forEach(function(key){old[key]=patch[key];});
     return {item:contentAdminView_(old),updated:true};
   });
