@@ -99,3 +99,16 @@ test('signed-in Admin dashboard prioritizes editable modules, not repeated disab
  assert.match(html,/<h2>Operasional<\/h2>/);
  assert.doesNotMatch(html,/Kesiapan operasional backend|Mode baca-saja|Perubahan data.*Nonaktif/);
 });
+
+test('admin dashboard prioritizes everyday actions before metrics and keeps navigation labels consistent',()=>{
+ const p=preview('admin');
+ vm.runInContext("state.token='TEST_ONLY_TOKEN';state.me={role:'ADMIN',member_id:'TEST',nama:'Owner'};render()",p.ctx,{timeout:3000});
+ const html=p.elements.screen.innerHTML;
+ assert.ok(html.indexOf('Pintasan pengelolaan') < html.indexOf('Angka dari database yang terhubung'));
+ for(const route of ['konten','produk','pesanan','member','lms','ai-premium','layanan','dukungan'])
+   assert.match(html,new RegExp('data-route="'+route+'"'));
+ const menu=vm.runInContext('adminMenuMarkup_()',p.ctx);
+ for(const label of ['Website &amp; katalog','Pelanggan &amp; pesanan','Fasilitas member','Pengaturan akun','Kelola website','Portal belajar'])
+   assert.ok(menu.includes(label),label);
+ assert.equal((menu.match(/aria-current="page"/g)||[]).length,1);
+});
