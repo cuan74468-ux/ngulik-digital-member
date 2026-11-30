@@ -1,5 +1,18 @@
 # PROJECT CONTROL — NGULIK DIGITAL MEMBER
 
+## Current checkpoint — repository finalization, 30 November 2026 (WIB)
+- PR #93 replaces #86 (merged 50b3ed2; Pages 46400988614 SUCCESS). PR #94 replaces #63/#74 (merged 8742918; CI 46401797047, Pages 46401795751, identity 46401796925 SUCCESS). No open PRs. README public copy retains the public root link; the actual test entry remains /staging/member.html. This checkpoint supersedes stale deployment and open-PR statements below.
+- GAS v39 exact attestation 46392683398 remains active. New candidate contract PENDING against v39; no old approval reuse. Identity verified mutations/registration/OTP/providers ON, finance OFF. Before fresh deployment audit, Owner must temporarily close mutations; finance and internal AI pilot stay OFF. Real UAT still pending.
+- Branch cleanup inventory: all eight heads below exactly match closed historical PR heads. Preserve PR references; archive unique old pilot/Visual contracts with immutable-intent tags before deletion. Do not delete main, open work, or a changed head. No production/DB mutation.
+  - PR #26: `feat/p1-bfl-async-provider-pilot-20261123` → `725cff1da841c70fbdb2e80ad3542592d89f17ad`; archive tag `archive/20261130-pr26-bfl-pilot`.
+  - PR #29: `feat/p1-visual-private-media-img2img-contract-20261123` → `e713fa9090dd7834e4b654f63c2ad60a8a8c9940`; archive tag `archive/20261130-pr29-private-media`.
+  - PR #30: `feat/p1-visual-12-layer-safe-recipe-20261123` → `67d17b6f12d7550eb4cc3dfc5e2346c16e49d5db`; archive tag `archive/20261130-pr30-safe-recipe`.
+  - PR #63: `fix/p0-explicit-initial-credit-policy` → `7ec2b3c4f123c2f24aedcd398f22f5a753f45386` (superseded/obsolete; closed PR retains diff).
+  - PR #65: `fix/kb-editorial-snapshot-parity` → `3f1758a45e7afb09ecfc1b4c201553ef50b34e5a` (superseded/obsolete; closed PR retains diff).
+  - PR #67: `fix/commission-editorial-cleanup` → `7a9a15aec1242c64c98c7a6303748a5c912a8c22` (superseded/obsolete; closed PR retains diff).
+  - PR #74: `feat/bakso-len-portfolio` → `620ab8863a1b8fa2b653b52fae97a5a73131ae68` (superseded/obsolete; closed PR retains diff).
+  - PR #86: `fix/cms-shared-refresh` → `ff9af6558b4339d96fd565d829687310fabf93f4` (superseded/obsolete; closed PR retains diff).
+
 ## Repository housekeeping — 30 November 2026 (WIB)
 - Branch inventory: 9 total (main + 8), after automatic deletion of merged PR #92 branch. Automatic deletion on merge is enabled. PRs #65 and #67 closed as obsolete editorial candidates; both encode superseded Rp15k/Rp5k policy. Current public copy still needs final audit of historical seed versus live CMS.
 - Retain open work: #63 strict initial-credit policy, #74 portfolio CMS/assets, #86 shared CMS refresh. Do not merge old branches blindly; reconcile against v39 and current main. Closed #26 BFL pilot is out of current feature-freeze scope; #29/#30 contain unmerged historical Visual contracts and explicit preservation notes. Preserve references before deleting these two branches; no provider activation.
