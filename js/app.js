@@ -308,13 +308,15 @@ const stagingPaywall_ = ()=>String(location.pathname||'').includes('/staging/');
 const ownerUatActive_ = ()=>stagingPaywall_()&&logged()&&!isAdmin()&&state.me?.member_access_paid!==true&&
   Number.isFinite(state.me?.member_access_uat_until)&&state.me.member_access_uat_until>Date.now();
 const stagingPaywallLocked_ = ()=>stagingPaywall_()&&logged()&&!isAdmin()&&state.me?.member_access_paid!==true&&!ownerUatActive_();
-const paywallSafeRoutes_=new Set(['beranda','checkout','pesanan','akun']);
-const paywallNavRoutes_=['beranda','pesanan','akun'];
+const paywallBrowseRoutes_=new Set(['katalog','detail-produk','jasa','dukungan']);
+const paywallSafeRoutes_=new Set(['beranda','checkout','pesanan','akun',...paywallBrowseRoutes_]);
+const paywallNavRoutes_=['beranda','katalog','jasa','dukungan','pesanan','akun'];
 function paywallRoute_(route){
   if(!stagingPaywallLocked_())return route;
   if(route==='checkout'){
     // Historical order details are read-only and remain accessible.
     // A new checkout can only be for the active membership ticket.
+    if(!state.lastOrder&&state.checkoutProductId&&state.checkoutProductId!=='P-STARTER-49K')return 'beranda';
     if(!state.lastOrder)state.checkoutProductId='P-STARTER-49K';
     state.checkoutReturnRoute=state.lastOrder?'pesanan':'beranda';
     return route;
@@ -546,7 +548,7 @@ function viewMembershipActivation_(){
   const ready=valid&&checkoutQrReady_();
   return '<section class="ngd-activation" aria-labelledby="activation-title">'+
     '<header class="ngd-activation-header"><p class="eyebrow">RUANG MEMBER</p><h1 id="activation-title">Selamat datang, '+esc(String(state.me?.nama||'Member').trim().split(/\s+/)[0])+'!</h1>'+
-    '<p>Akun Anda sudah terdaftar. Aktifkan membership untuk menggunakan fasilitas member.</p></header>'+
+    '<p>Akun Anda sudah terdaftar gratis. Silakan lihat produk dan jasa kapan saja. Untuk memesan atau menggunakan fasilitas member, aktifkan Starter Pack terlebih dahulu.</p></header>'+
     '<div class="ngd-activation-grid"><section class="surface ngd-activation-ticket">'+
     '<p class="ngd-activation-status" role="status">'+(ready?'Membership belum lunas':'Membership belum aktif · Pembayaran belum dibuka')+'</p>'+
     '<h2>'+esc(valid?offerUiTitle_(ticket):'Tiket Masuk Gelombang Awal')+'</h2>'+
@@ -559,7 +561,7 @@ function viewMembershipActivation_(){
     [['spark','Studio AI'],['book','Materi Ngulik'],['users','Program Komisi']].map(([symbol,label])=>
       '<div class="ngd-activation-feature">'+icon(symbol)+'<strong>'+esc(label)+'</strong><span>Terkunci</span></div>').join('')+
     '<p class="card-desc">Ketersediaan fitur mengikuti rilis dan hasil pengujian.</p></section></div>'+
-    '<div class="ngd-activation-actions"><button type="button" class="btn btn-secondary" data-route="pesanan">Riwayat pesanan</button>'+
+    '<div class="ngd-activation-actions"><button type="button" class="btn btn-secondary" data-route="katalog">Lihat produk</button><button type="button" class="btn btn-secondary" data-route="jasa">Lihat jasa</button><button type="button" class="btn btn-secondary" data-route="pesanan">Riwayat pesanan</button>'+
     '<button type="button" class="btn btn-secondary" data-route="akun">Akun saya</button>'+
     '<button type="button" class="btn btn-ghost" data-action="logout">Keluar</button></div></section>';
 }
@@ -849,7 +851,7 @@ function viewPublicMarketplace(list){
     const action='<div class="ngd-card-actions">'+detailAction+
       (held?'<button type="button" class="market-product-action" disabled>Belum dibuka</button>':
       '<button type="button" class="market-product-action" data-checkout-product="'+idSafe(p.product_id)+'">'+
-      (price===0?'Akses Gratis':'Beli Sekarang')+' '+icon('arrow')+'</button>')+'</div>';
+      (stagingPaywallLocked_()&&p.product_id!=='P-STARTER-49K'?'Aktifkan Starter Pack':price===0?'Akses Gratis':'Beli Sekarang')+' '+icon('arrow')+'</button>')+'</div>';
     // Optional short badge is owned by the published PRODUCT_IMAGE CMS entry.
     // Long descriptions are never converted into tiny marketing labels.
     const imageEntry=window.NGD_CONTENT_UI?.published(state.siteContent,'PRODUCT_IMAGE',p.product_id)?.[0];
@@ -997,7 +999,7 @@ function viewProductDetail(){
   const portalResource=catalogPortalResource_(product);
   const buyButton=portalResource?'<button type="button" class="ngdp-button ngdp-secondary" data-route="'+(logged()?'belajar':'login')+'">'+(logged()?'Buka ruang belajar':'Masuk untuk akses belajar')+'</button>':held?'<span class="ngdp-unavailable" role="status">'+esc(held)+'</span>':validPrice?
     '<button type="button" class="ngdp-button ngdp-primary" data-checkout-product="'+idSafe(id)+'">'+
-      (logged()?(price===0?'Lanjutkan Akses Gratis':'Lanjut ke Checkout'):(price===0?'Masuk untuk Akses':'Masuk untuk Membeli'))+
+      (stagingPaywallLocked_()&&id!=='P-STARTER-49K'?'Aktifkan Starter Pack':logged()?(price===0?'Lanjutkan Akses Gratis':'Lanjut ke Checkout'):(price===0?'Masuk untuk Akses':'Masuk untuk Membeli'))+
       ' '+icon('arrow')+'</button>':
     '<span class="ngdp-unavailable">Harga belum tersedia. Produk belum dapat dipesan.</span>';
   const shareLink=productCommissionLink_(product);
@@ -1057,7 +1059,7 @@ function viewCatalog(){
   // Existing server-side payment and role gates remain authoritative.
   const list=Array.isArray(state.catalog)?state.catalog.filter(p=>!isPublicQaOffer_(p)):[];
   const storefront=viewPublicMarketplace(list,{showCampaign:!logged()&&!isAdmin(),memberMode:logged()&&!isAdmin()});
-  if(!logged()||isAdmin())return storefront;
+  if(!logged()||isAdmin()||stagingPaywallLocked_())return (stagingPaywallLocked_()?'<section class="surface" role="status"><strong>Silakan jelajahi katalog</strong><p>Untuk memesan produk atau jasa, aktifkan Starter Pack terlebih dahulu.</p><button type="button" class="btn btn-primary" data-route="beranda">Lihat aktivasi Starter Pack</button></section>':'')+storefront;
   const access='<details class="market-member-access"><summary>Akses layanan saya</summary>'+
     '<div class="market-member-access-list">'+[
       ['POS Kasir',state.me?.status_pos||'Belum aktif'],
@@ -1665,6 +1667,8 @@ function openProductCheckout_(id){
     String(p.product_id)===String(id)&&!isPublicQaOffer_(p)):null;
   if(!product){toast('Produk belum tersedia. Muat ulang katalog.',true);return;}
   if(catalogSaleHold_(product)){toast(catalogSaleHold_(product),true);return;}
+  if(isAdmin()){toast('Pemesanan hanya untuk akun member.',true);return;}
+  if(stagingPaywallLocked_()&&product.product_id!=='P-STARTER-49K'){state.lastOrder=null;state.checkoutProductId='';go('beranda');toast('Aktifkan Starter Pack terlebih dahulu. Produk ini belum dipesan atau ditagihkan.');return;}
   if(catalogPortalResource_(product)){go(logged()?'belajar':'login');return;}
   state.checkoutProductId=String(product.product_id);
   if(state.route==='detail-produk')state.checkoutReturnRoute='detail-produk';
@@ -1689,6 +1693,7 @@ function checkoutBackRoute_(){
 }
 function viewCheckoutDraft_(){
   // Defense in depth: deep links must not expose member-only free resources.
+  if(stagingPaywallLocked_()&&state.checkoutProductId!=='P-STARTER-49K')return viewMembershipActivation_();
   if(!logged()||isAdmin())return '<section class="surface checkout-access-gate" role="status">'+
     '<h1>Akses khusus member</h1>'+
     '<p>Masuk atau daftar terlebih dahulu untuk membuka produk dan fasilitas gratis.</p>'+
@@ -1703,7 +1708,7 @@ function viewCheckoutDraft_(){
   const orderable=!hold&&!catalogPortalResource_(p)&&price!==null&&price>0&&Number.isSafeInteger(price)&&
     supportedSaleTypes.has(String(p.tipe));
   const ready=checkoutQrReady_();
-  const canCreate=orderable&&ready&&!isAdmin();
+  const canCreate=orderable&&ready&&!isAdmin()&&!ownerUatActive_()&&(!stagingPaywallLocked_()||p.product_id==='P-STARTER-49K');
   const cta=free?
     (freeUrl?'<a class="btn btn-primary btn-wide" href="'+esc(freeUrl)+'" target="_blank" rel="noopener noreferrer">Buka akses gratis '+icon('arrow')+'</a>':
       '<p class="checkout-note">Akses gratis ini belum tersedia. Tidak ada biaya yang harus dibayar.</p>'):
@@ -2150,7 +2155,7 @@ function servicePortfolio_(){
     '<div class="ngdb-package-list">'+configured+reusedPhoto+'</div></section>';
 }
 function viewServiceRequests(){
-  if(!logged()&&!isAdmin()){
+  if(!logged()&&!isAdmin()||stagingPaywallLocked_()){
     // A sales-facing page uses actual published catalogue items and backend prices.
     // No synthetic portfolio, fixed price, or guest order creation.
     const services=(Array.isArray(state.catalog)?state.catalog:[])
@@ -2173,11 +2178,11 @@ function viewServiceRequests(){
           '</details>'+
         '</div>'+
         '<div class="ngdb-package-buy">'+
-          '<span>Harga katalog</span><strong>'+rupiah(price)+'</strong>'+
+          '<span>Harga katalog</span><strong>'+esc(price===null&&String(p.harga)==='Sesuai Kebutuhan'?'Sesuai kebutuhan':rupiah(price))+'</strong>'+
           (price!==null&&price>0?
             '<button type="button" data-checkout-product="'+idSafe(p.product_id)+
-            '">Masuk untuk pesan '+icon('arrow')+'</button>':
-            '<span class="ngdb-unavailable">Belum dapat dipesan</span>')+
+            '">'+(stagingPaywallLocked_()?'Aktifkan Starter Pack':'Masuk untuk pesan')+' '+icon('arrow')+'</button>':
+            (price===null&&String(p.harga)==='Sesuai Kebutuhan'?'<button type="button" data-service-request>'+ (stagingPaywallLocked_()?'Aktifkan Starter Pack':'Ajukan kebutuhan')+' '+icon('arrow')+'</button>':'<span class="ngdb-unavailable">Belum dapat dipesan</span>'))+
         '</div></article>';
     }).join('');
     const serviceCopy=window.NGD_PUBLIC_CMS?.list(state.siteContent,'SERVICE_CARD','home').find(x=>x.content_id==='CNT-NEXT-02');
@@ -2209,7 +2214,7 @@ function viewServiceRequests(){
         '<div class="ngdb-heading"><p class="ngdb-overline">CARA PESAN</p><h2 id="ngdb-process-title">'+esc(processCopy.title||'Cara memesan')+'</h2></div>'+
         '<div class="ngdb-process-steps">'+
           stepCopy(1,"Pilih paket","Baca rincian layanan dan harga yang tersedia.")+
-          stepCopy(2,"Masuk sebagai member","Masuk atau daftar dengan WhatsApp. Periksa ketentuan Starter Pack sebelum membeli.")+
+          stepCopy(2,"Masuk sebagai member","Daftar gratis atau masuk dengan WhatsApp, lalu lunasi Starter Pack sebelum memesan jasa.")+
           stepCopy(3,"Bayar dan pantau","Bayar jika checkout tersedia, lalu pantau status melalui akun.")+
         '</div>'+
       '</section>'+
@@ -2346,19 +2351,19 @@ function viewSupport(){
   const helpHero=editorialPageCopy_('dukungan','CNT-HELP-HERO'),helpSteps=editorialPageCopy_('dukungan','CNT-HELP-STEPS'),helpFaq=editorialPageCopy_('dukungan','CNT-HELP-FAQ'),helpFinal=editorialPageCopy_('dukungan','CNT-HELP-FINAL');
   const faqRows=window.NGD_CONTENT_UI?.editorialRows?.(state.siteContent,'FAQ_ITEM','dukungan')||[];
   const helpStep=(i,title,desc)=>{const r=editorialPageCopy_('dukungan','CNT-HELP-STEP-0'+i);return '<div><span>0'+i+'</span><h3>'+esc(r.title||title)+'</h3><p>'+esc(r.description||desc)+'</p></div>';};
-  if(!logged())return '<div class="ngd-buyer-help">'+
+  if(!logged()||stagingPaywallLocked_())return '<div class="ngd-buyer-help">'+
     '<header class="ngdb-help-intro">'+
       '<p class="ngdb-overline">CARA KERJA & BANTUAN</p>'+
       '<h1>'+esc(helpHero.title||'Butuh bantuan memilih produk atau jasa?')+'</h1>'+
       '<p>'+esc(helpHero.description||'Cari jawaban tentang akun, cara pesan, pembayaran, dan kebutuhan khusus usaha Anda.')+'</p>'+
       '<div class="ngdb-actions"><button type="button" class="ngdb-button ngdb-primary" data-route="katalog">Lihat Katalog '+icon('arrow')+'</button>'+
-        '<button type="button" class="ngdb-button ngdb-outline" data-route="login">Masuk / Daftar Member</button></div>'+
+        '<button type="button" class="ngdb-button ngdb-outline" data-route="'+(stagingPaywallLocked_()?'beranda':'login')+'">'+(stagingPaywallLocked_()?'Aktifkan Starter Pack':'Masuk / Daftar Member')+'</button></div>'+
     '</header>'+
     '<section class="ngdb-help-steps" aria-labelledby="ngdb-help-steps-title">'+
       '<div class="ngdb-heading"><p class="ngdb-overline">TIGA LANGKAH</p><h2 id="ngdb-help-steps-title">'+esc(helpSteps.title||'Cara menggunakan Ngulik Digital')+'</h2></div>'+
       '<div class="ngdb-process-steps">'+
         helpStep(1,"Cek isi & harga","Katalog bisa dibuka tanpa akun. Baca detail sebelum memilih.")+
-        helpStep(2,"Masuk dengan WhatsApp","Akun member diperlukan untuk membuat pesanan dan menyimpan akses.")+
+        helpStep(2,"Masuk dengan WhatsApp","Daftar gratis. Starter Pack harus lunas sebelum memesan produk atau jasa dan menggunakan fasilitas member.")+
         helpStep(3,"Bayar, lalu cek status","Ikuti instruksi checkout yang tersedia. Akses mengikuti verifikasi pembayaran.")+
       '</div>'+
     '</section>'+
@@ -3578,7 +3583,7 @@ async function processLogin(form,register){
     const resume=(!isAdmin()&&state.pendingPurchaseId)?state.pendingPurchaseId:'';
     const resumeService=!isAdmin()&&state.pendingServiceRequest===true;
     state.pendingPurchaseId='';state.pendingServiceRequest=false;
-    if(stagingPaywallLocked_()){go('beranda');}
+    if(stagingPaywallLocked_()){go('beranda');if(resume&&resume!=='P-STARTER-49K'||resumeService)toast('Aktifkan Starter Pack terlebih dahulu. Belum ada pesanan produk atau jasa yang dibuat.');}
     else if(resume){openProductCheckout_(resume);}
     else go(isAdmin()?'admin':resumeService?'jasa':'beranda');
   }catch(e){toast(e.message,true);}finally{btn.disabled=false;}
@@ -4172,6 +4177,7 @@ async function toggleCatalogItem(id){
   }catch(error){toast(error.message,true);}
 }
 async function submitServiceBrief(form){
+  if(stagingPaywallLocked_()){go('beranda');return toast('Aktifkan Starter Pack sebelum mengajukan jasa.',true);}
   if(!logged()||isAdmin()||!serviceWriteEnabled())
     return toast('Permintaan jasa belum tersedia.',true);
   const fd=new FormData(form);
@@ -4485,7 +4491,8 @@ document.addEventListener('click',async(e)=>{
     if(!logged()){
       state.pendingServiceRequest=true;
       go('login');
-    }else go('jasa');
+    }else if(stagingPaywallLocked_()){go('beranda');toast('Aktifkan Starter Pack sebelum mengajukan jasa.');}
+    else go('jasa');
     return;
   }
   if(e.target.closest('[data-market-browse]')){
