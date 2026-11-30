@@ -2481,6 +2481,7 @@ function ngdStagingWorkspaceInfo_() {
     manual_payment_direct_enabled:mutationsEnabled_()&&financeEnabled_(),
     catalog_enabled:mutationsEnabled_(),
     content_enabled:typeof ngdCmsWriteAllowed_==='function'?ngdCmsWriteAllowed_():mutationsEnabled_(),
+    cms_live_replace_enabled:typeof ngdCmsWriteAllowed_==='function'&&ngdCmsWriteAllowed_(),
     cms_media_upload_enabled:typeof ngdCmsWriteAllowed_==='function'&&typeof ngdCmsMediaReady_==='function'&&ngdCmsWriteAllowed_()&&ngdCmsMediaReady_(),
     lms_enabled:mutationsEnabled_()
   };
