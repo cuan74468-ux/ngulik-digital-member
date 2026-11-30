@@ -47,6 +47,6 @@ test('CMS workspace separates active and archived rows, preserves filters and ex
  const archive=ui.admin({...base,filters:{status:'ARCHIVED'}});
  a.match(archive,/1 dari 3 konten/);a.match(archive,/data-cms-archive aria-pressed="true"/);
  const edit=ui.admin({...base,selectedId:'CNT-ONE',filters:{place:'home',query:'Aktivasi',status:'PUBLISHED'}});
- a.match(edit,/class="cms-workspace-list" hidden/);a.match(edit,/class="surface content-editor" >/);a.match(edit,/data-content-back/);
+ a.match(edit,/class="cms-workspace-list" hidden/);a.match(edit,/class="surface content-editor"\s+aria-label=/);a.doesNotMatch(edit,/class="surface content-editor" hidden/);a.match(edit,/data-content-back/);
  a.match(edit,/value="Aktivasi"/);a.match(edit,/data-content-id="CNT-ONE"/);
 });
