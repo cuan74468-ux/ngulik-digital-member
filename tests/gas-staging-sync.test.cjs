@@ -219,7 +219,7 @@ test('membership release has separate owner-approved exact fingerprints and reje
 
 
 test('Owner UAT candidate requires fresh approval against exact attested v37',()=>{
- const q=p.policy, prior=q.attestedMembershipRelease;
+ const q=p.policy.ownerUatRelease||p.policy, prior=p.policy.attestedMembershipRelease;
  a.ok(['PENDING','APPROVED'].includes(q.approval.status));
  a.equal(q.approval.baselineVersion,37);
  a.equal(q.approval.baselineDigest,prior.approval.candidateDigest);
@@ -237,4 +237,15 @@ test('Owner UAT candidate requires fresh approval against exact attested v37',()
   a.equal(q.approval.sideEffectsReviewed,false);
   a.throws(()=>p.authorize(r,37,q),/PENDING/);
  }
+});
+
+test('CMS candidate cannot reuse Owner UAT approval and binds rollback to v38',()=>{
+ const q=p.policy, prior=q.ownerUatRelease;
+ a.equal(q.approval.status,'PENDING');
+ a.equal(q.approval.baselineVersion,38);
+ a.equal(q.approval.baselineDigest,prior.approval.candidateDigest);
+ a.equal(q.approval.candidateDigest,null);
+ const r={baselineDigest:q.approval.baselineDigest,candidateDigest:'f'.repeat(64),after:new Map([['ngdDailyExecutiveReportTask','DailyExecutiveReport.js']])};
+ a.throws(()=>p.authorize(r,38,q),/PENDING/);
+ a.throws(()=>p.authorize(r,38,{...q,approval:prior.approval}),/MISMATCH/);
 });
