@@ -105,7 +105,7 @@ test('scheduled campaigns honor Jakarta-local start and end date inclusively',()
   h.status({content_id:c.content_id,status:'PUBLISHED',revision:c.revision});
   assert.equal(h.ctx.contentPublicList_().length,1);
 });
-test('CMS endpoints remain admin-only with master mutation switch; no external requests',()=>{
+test('CMS editorial endpoints remain admin-only; external storage is isolated to media helper',()=>{
   const h=fixture();
   h.ctx.activeMember_=()=>({member_id:'M1',role:'MEMBER',status:'AKTIF'});
   h.ctx.admin_=()=>{throw h.ctx.ngdError_('FORBIDDEN','Admin required');};
@@ -117,7 +117,13 @@ test('CMS endpoints remain admin-only with master mutation switch; no external r
     assert.ok(code.includes("'"+action+"'"),action);
   assert.ok(code.includes("case 'getPublicContent':return contentPublicList_()"));
   assert.ok(read('config.js').includes('contentEnabled: true'));
-  assert.doesNotMatch(content,/UrlFetchApp|MailApp|GmailApp|DriveApp/);
+  const editorial=content.slice(content.indexOf('function contentImagePath_'));
+  assert.doesNotMatch(editorial,/UrlFetchApp|MailApp|GmailApp|DriveApp/);
+  assert.equal((content.match(/UrlFetchApp\.fetch\(/g)||[]).length,1);
+  assert.match(content,/https:\/\/api\.github\.com\/repos\/cuan74468-ux\/ngulik-digital-member\/contents\//);
+  assert.throws(()=>h.ctx.apiRouter_('adminListCmsMedia','USER',{},''),/Admin required/);
+  assert.throws(()=>h.ctx.apiRouter_('adminSetCmsWrapper','USER',{url:'https://share.gemini.google/Test'},''),/Admin required/);
+  assert.equal(h.writes,0);
 });
 
 test('schema migration is staging-only, id-confirmed, forward-only, and idempotent',()=>{
