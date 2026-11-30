@@ -45,3 +45,12 @@ test('page-first editor only renders upload when enabled, exposes media and wrap
  assert.doesNotMatch(ui.admin({authorized:false,enabled:true,uploadEnabled:true,items:[]}),/content-upload-file|admin-cms-wrapper-form/);
  assert.match(ui.admin({authorized:true,enabled:true,uploadEnabled:false,items:[]}),/data-content-upload disabled/);
 });
+
+test('published editor can replace without hiding website; legacy backend remains locked',()=>{
+ const ctx={window:{}};vm.runInNewContext(read('js/content-ui.js'),ctx);const ui=ctx.window.NGD_CONTENT_UI;
+ const item={content_id:'CNT-HERO-MAIN',kind:'HERO',placement:'home',title:'Hero',status:'PUBLISHED',image_path:'assets/media/hero.webp',revision:'r'};
+ const options={authorized:true,enabled:true,uploadEnabled:true,selectedId:item.content_id,items:[item],products:[]};
+ assert.match(ui.admin({...options,liveReplaceEnabled:true}),/Simpan &amp; terbitkan perubahan/);
+ assert.match(ui.admin({...options,liveReplaceEnabled:true}),/data-content-upload >Unggah/);
+ assert.match(ui.admin(options),/data-content-upload disabled/);
+});
