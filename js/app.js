@@ -849,7 +849,7 @@ function viewPublicMarketplace(list){
       '" data-product-detail="'+idSafe(p.product_id)+'">Detail produk '+icon('arrow')+'</a>';
     const held=catalogSaleHold_(p);
     const action='<div class="ngd-card-actions">'+detailAction+
-      (held?'<button type="button" class="market-product-action" disabled>Belum dibuka</button>':
+      (held?'<button type="button" class="market-product-action" disabled>Belum dibuka</button>':customQuoteService_(p)?'<button type="button" class="market-product-action" data-service-request>'+(stagingPaywallLocked_()?'Aktifkan Starter Pack':'Ajukan kebutuhan')+' '+icon('arrow')+'</button>':price===null?'<button type="button" class="market-product-action" disabled>Harga belum tersedia</button>':
       '<button type="button" class="market-product-action" data-checkout-product="'+idSafe(p.product_id)+'">'+
       (stagingPaywallLocked_()&&p.product_id!=='P-STARTER-49K'?'Aktifkan Starter Pack':price===0?'Akses Gratis':'Beli Sekarang')+' '+icon('arrow')+'</button>')+'</div>';
     // Optional short badge is owned by the published PRODUCT_IMAGE CMS entry.
@@ -887,7 +887,7 @@ function viewPublicMarketplace(list){
         (benefits?'<div class="market-product-benefits">'+benefits+'</div>':'')+
         '<div class="market-product-bottom"><span class="market-product-price-label">Harga</span>'+
         '<div class="ngd-market-price-row"><strong class="market-product-price">'+
-          (price===0?'Gratis':price!==null&&price>0?rupiah(p.harga):'Harga belum tersedia')+'</strong>'+
+          (price===0?'Gratis':price!==null&&price>0?rupiah(p.harga):customQuoteService_(p)?'Sesuai kebutuhan':'Harga belum tersedia')+'</strong>'+
           (commissionLabel?'<span class="ngd-market-commission">'+esc(commissionLabel)+'</span>':'')+
         '</div>'+action+'</div>'+
       '</div></article>';
@@ -1001,7 +1001,7 @@ function viewProductDetail(){
     '<button type="button" class="ngdp-button ngdp-primary" data-checkout-product="'+idSafe(id)+'">'+
       (stagingPaywallLocked_()&&id!=='P-STARTER-49K'?'Aktifkan Starter Pack':logged()?(price===0?'Lanjutkan Akses Gratis':'Lanjut ke Checkout'):(price===0?'Masuk untuk Akses':'Masuk untuk Membeli'))+
       ' '+icon('arrow')+'</button>':
-    '<span class="ngdp-unavailable">Harga belum tersedia. Produk belum dapat dipesan.</span>';
+    customQuoteService_(product)?'<button type="button" class="ngdp-button ngdp-primary" data-service-request>'+(stagingPaywallLocked_()?'Aktifkan Starter Pack':'Ajukan kebutuhan')+' '+icon('arrow')+'</button>':'<span class="ngdp-unavailable">Harga belum tersedia. Produk belum dapat dipesan.</span>';
   const shareLink=productCommissionLink_(product);
   const shareActions=shareLink?'<div class="ngdp-order-guide"><p class="ngdp-eyebrow">AJAK TEMAN</p><p>Bagikan produk ini. Komisi tercatat untuk transaksi sah dari pelanggan yang Anda ajak, sesuai tarif produk.</p><div class="ngdp-related-grid"><button type="button" class="ngdp-button ngdp-secondary" data-copy="'+esc(shareLink)+'">Salin tautan komisi</button><a class="ngdp-button ngdp-secondary" href="'+esc('https://wa.me/?text='+encodeURIComponent(offerUiTitle_(product)+' — '+shareLink))+'" target="_blank" rel="noopener noreferrer">Bagikan ke WhatsApp</a></div></div>':'';
   const related=state.catalog.filter(p=>!isPublicQaOffer_(p)&&!catalogPortalResource_(p)&&String(p.product_id)!==id&&
@@ -1013,7 +1013,7 @@ function viewProductDetail(){
     return '<a class="ngdp-related-item" href="'+esc(href)+'" data-product-detail="'+idSafe(pid)+'">'+
       '<img src="'+esc(image)+'" alt="" loading="lazy" decoding="async">'+
       '<span><strong>'+esc(offerUiTitle_(p))+'</strong><small>'+
-      (amt===0?'Gratis':amt!==null&&amt>0?rupiah(p.harga):'Harga belum tersedia')+
+      (amt===0?'Gratis':amt!==null&&amt>0?rupiah(p.harga):customQuoteService_(p)?'Sesuai kebutuhan':'Harga belum tersedia')+
       '</small></span>'+icon('arrow')+'</a>';
   }).join('');
   return '<div class="ngdp-shell">'+
@@ -1027,10 +1027,10 @@ function viewProductDetail(){
           '<p class="ngdp-lead">Lihat informasi dan harga produk sebelum melanjutkan pembelian.</p>')+
         (facts?'<div class="ngdp-facts">'+facts+'</div>':'')+
         '<div class="ngdp-purchase"><p>Harga katalog</p><strong>'+
-          (price===0?'Gratis':price!==null&&price>0?rupiah(product.harga):'Belum tersedia')+'</strong>'+
+          (price===0?'Gratis':price!==null&&price>0?rupiah(product.harga):customQuoteService_(product)?'Sesuai kebutuhan':'Belum tersedia')+'</strong>'+
           buyButton+shareActions+
-          '<small>'+(logged()?'Periksa kembali produk dan nominal sebelum membuat pesanan.':
-            'Anda perlu masuk sebagai member untuk memesan dan menyimpan akses produk.')+'</small>'+
+          '<small>'+(stagingPaywallLocked_()&&id!=='P-STARTER-49K'?'Produk bisa dilihat sekarang. Pemesanan tersedia setelah Starter Pack lunas.':logged()?'Periksa kembali produk dan nominal sebelum membuat pesanan.':
+            'Daftar gratis. Starter Pack harus lunas sebelum memesan produk atau jasa lain.')+'</small>'+
         '</div>'+
       '</div>'+
     '</section>'+
@@ -1043,7 +1043,7 @@ function viewProductDetail(){
       '<aside class="ngdp-order-guide" aria-labelledby="ngdp-order-title">'+
         '<p class="ngdp-eyebrow">SEBELUM MEMESAN</p><h2 id="ngdp-order-title">Langkah berikutnya</h2>'+
         '<ol><li>Pastikan produk dan harga sesuai kebutuhan.</li>'+
-        '<li>Masuk atau daftar member untuk menyimpan riwayat pesanan.</li>'+
+        '<li>Daftar gratis atau masuk, lalu aktifkan Starter Pack jika belum lunas.</li>'+
         '<li>Ikuti instruksi checkout dan tunggu verifikasi akses sesuai ketentuan.</li></ol>'+
         '<button type="button" class="ngdp-guide-help" data-route="dukungan">Baca Cara Kerja & Bantuan '+icon('arrow')+'</button>'+
       '</aside>'+
@@ -1652,6 +1652,7 @@ function catalogSaleHold_(p){
   if(/^P-CANVA(?:-|$)/.test(id))return 'Akses Canva belum dibuka. Hak distribusi harus diverifikasi.';
   return '';
 }
+function customQuoteService_(p){return String(p?.tipe||'')==='JASA_SEKALI'&&/^sesuai kebutuhan$/i.test(String(p?.harga||'').trim());}
 function catalogPortalResource_(p){
   return ['P-EBOOK','P-CLASS-CH1'].includes(String(p?.product_id||'').toUpperCase());
 }
@@ -2178,11 +2179,11 @@ function viewServiceRequests(){
           '</details>'+
         '</div>'+
         '<div class="ngdb-package-buy">'+
-          '<span>Harga katalog</span><strong>'+esc(price===null&&String(p.harga)==='Sesuai Kebutuhan'?'Sesuai kebutuhan':rupiah(price))+'</strong>'+
+          '<span>Harga katalog</span><strong>'+esc(customQuoteService_(p)?'Sesuai kebutuhan':rupiah(price))+'</strong>'+
           (price!==null&&price>0?
             '<button type="button" data-checkout-product="'+idSafe(p.product_id)+
             '">'+(stagingPaywallLocked_()?'Aktifkan Starter Pack':'Masuk untuk pesan')+' '+icon('arrow')+'</button>':
-            (price===null&&String(p.harga)==='Sesuai Kebutuhan'?'<button type="button" data-service-request>'+ (stagingPaywallLocked_()?'Aktifkan Starter Pack':'Ajukan kebutuhan')+' '+icon('arrow')+'</button>':'<span class="ngdb-unavailable">Belum dapat dipesan</span>'))+
+            (customQuoteService_(p)?'<button type="button" data-service-request>'+ (stagingPaywallLocked_()?'Aktifkan Starter Pack':'Ajukan kebutuhan')+' '+icon('arrow')+'</button>':'<span class="ngdb-unavailable">Belum dapat dipesan</span>'))+
         '</div></article>';
     }).join('');
     const serviceCopy=window.NGD_PUBLIC_CMS?.list(state.siteContent,'SERVICE_CARD','home').find(x=>x.content_id==='CNT-NEXT-02');
@@ -2371,16 +2372,16 @@ function viewSupport(){
       '<div class="ngdb-heading"><p class="ngdb-overline">PERTANYAAN UMUM</p><h2 id="ngdb-help-answers-title">'+esc(helpFaq.title||'Yang biasanya ditanyakan.')+'</h2></div>'+
       '<div class="ngdb-questions">'+
       (faqRows.length?faqRows.map(r=>[r.title,r.description]):[
-        ['Harus daftar dulu untuk membeli?','Ya. Melihat katalog tidak perlu login, tetapi checkout dan akses produk memerlukan akun member yang terverifikasi. Daftar akun tidak dikenakan biaya.'],
+        ['Harus daftar dulu untuk membeli?','Ya. Katalog dan jasa bisa dilihat tanpa login atau pembayaran. Daftar akun gratis; lunasi Starter Pack untuk memesan produk atau jasa lain.'],
         ['Bagaimana cara membayar?','Gunakan metode yang ditampilkan di halaman checkout saat pembayaran aktif. Jika QRIS DANA Bisnis tersedia, ikuti nominal dan instruksi pesanan. Jangan membayar dari QR yang dikirim di luar alur resmi.'],
         ['Setelah membayar, apakah akses langsung aktif?','Belum tentu. Pembayaran perlu diverifikasi sesuai proses yang berlaku. Status pesanan dan akses dapat diperiksa di akun member.'],
-        ['Kalau ingin jasa yang berbeda dari paket?','Masuk sebagai member, buka menu Jasa, lalu kirim brief. Kebutuhan dan penawaran dibahas sebelum pengerjaan.'],
+        ['Kalau ingin jasa yang berbeda dari paket?','Aktifkan Starter Pack, buka menu Jasa, lalu kirim brief. Kebutuhan dan penawaran dibahas sebelum pengerjaan.'],
         ['Bagaimana kalau ada kendala pada pesanan?','Masuk ke akun member, buka Bantuan, lalu kirim laporan agar bisa dikaitkan dengan produk dan riwayat pesanan.']
       ]).map(q=>'<details class="ngdb-question"><summary>'+esc(q[0])+'</summary><p>'+esc(q[1])+'</p></details>').join('')+
       '</div>'+
     '</section>'+
     '<footer class="ngdb-help-foot"><div><h2>'+esc(helpFinal.title||'Mulai dari katalog')+'</h2>'+
-      '<p>'+esc(helpFinal.description||'Lihat isi dan harga katalog dulu. Materi belajar tersedia setelah masuk sebagai member.')+'</p></div>'+
+      '<p>'+esc(helpFinal.description||'Lihat isi dan harga katalog dulu. Materi belajar member tersedia setelah Starter Pack lunas.')+'</p></div>'+
       '<button type="button" class="ngdb-button ngdb-primary" data-route="katalog">Buka Katalog '+icon('arrow')+'</button>'+
     '</footer>'+
   '</div>';
@@ -3648,7 +3649,7 @@ async function buy(productId){
     go('login');return;
   }
   if(ownerUatActive_())return toast('Mode uji Owner tidak membuat pesanan atau transaksi.',true);
-  if(stagingPaywallLocked_()&&productId!=='P-STARTER-49K')return toast('Aktifkan membership terlebih dahulu.',true);
+  if(stagingPaywallLocked_()&&productId!=='P-STARTER-49K'){go('beranda');return toast('Aktifkan Starter Pack terlebih dahulu. Tidak ada pesanan produk lain yang dibuat.',true);}
   if(!checkoutQrReady_()){toast('QRIS belum diverifikasi atau pembayaran belum aktif.',true);return;}
   if(isAdmin())return toast('Checkout hanya untuk member.',true);
   const product=state.catalog.find(p=>p.product_id===productId);
