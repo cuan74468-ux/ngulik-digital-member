@@ -58,5 +58,7 @@ test('every literal frontend API action is handled by Apps Script router',()=>{
   assert.ok(actions.length>=10);
   const visual=new Set([...visualApi.matchAll(/'visual[A-Za-z]+'/g)].map(m=>m[0].slice(1,-1)));
   assert.match(backend,/ngdVisualApiRoute_\(/);
-  for(const action of actions)assert.equal(handled.has(action)||visual.has(action),true,'Missing backend action: '+action);
+  const special=new Set();
+  if(backend.includes("uploadBody.action==='adminUploadCmsMedia'")&&backend.includes("ngdCmsUploadMedia_(admin_(String(uploadBody.token||'')),uploadBody.payload)"))special.add('adminUploadCmsMedia');
+  for(const action of actions)assert.equal(handled.has(action)||visual.has(action)||special.has(action),true,'Missing backend action: '+action);
 });
