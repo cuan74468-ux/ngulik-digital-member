@@ -1,5 +1,11 @@
 # PROJECT CONTROL — NGULIK DIGITAL MEMBER
 
+## Final repository cleanup — 30 November 2026 (WIB)
+- GitHub live branch inventory verified after Owner deletion: only `main` (2e36b180b723ea94169dad10494298b813eee194 at cleanup); zero open PRs. All eight obsolete/superseded branches removed. PR #96 merged and its temporary branch automatically deleted; main CI 46411701078, Pages 46411700341, identity 46411701099 and source check 46411701113 SUCCESS. No additional GAS deployment required.
+- Historical Visual PRs #26/#29/#30 were verified readable through `refs/pull/26/head`, `refs/pull/29/head`, `refs/pull/30/head` after branch deletion. These are the actual archival references; planned archive tags were not created. Exact head SHAs are listed below. Historical code is not an approved active release.
+- GAS v40 remains the last attested backend, rollback v39, evidence 46409774080. Real registration and payment UAT still outstanding; finance OFF at last verified runtime. No new financial or database mutation authorized by this cleanup. Deployment propagation mitigation merged; not yet exercised by a real future deployment.
+- Current checkpoint supersedes earlier branch inventory and planned tag statements; older notes are historical.
+
 ## Current checkpoint — repository finalization, 30 November 2026 (WIB)
 - PR #93 replaces #86 (merged 50b3ed2; Pages 46400988614 SUCCESS). PR #94 replaces #63/#74 (merged 8742918; CI 46401797047, Pages 46401795751, identity 46401796925 SUCCESS). No open PRs. README public copy retains the public root link; the actual test entry remains /staging/member.html. This checkpoint supersedes stale deployment and open-PR statements below.
 - GAS v40 is active and exactly attested by protected read-only run 46409774080 (#29), 28 files, fingerprint EXACT, rollback v39. Audit #27 (46408039776) passed; deployment run 46408940464 reported runtime revision mismatch, but Owner observed the correct revision and subsequent exact attestation resolved uncertainty. Owner reported re-enabling mutations after attestation; finance remains OFF per last verified runtime. No fresh independent live flag read after Owner change yet. Registration and real transaction UAT remain pending. Deployment propagation retry is an infrastructure-only change, not a new GAS candidate; no redeployment of v40 needed.
