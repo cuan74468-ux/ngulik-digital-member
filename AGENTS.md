@@ -1,9 +1,15 @@
-# AGENTS.md — Ngulik Digital Member
+# AGENTS.md — Ngulik Digital
 
-**Mode Eksekusi Produksi Aktif: Fokus 100% pada penyelesaian fitur fungsional di `apps-script/Code.gs`, `apps-script/OtpAuth.gs`, `apps-script/Catalog.gs`, dan `js/app.js` tanpa menambah file dokumentasi di `docs/`.**
+## Current scope
 
-- Owner telah mengizinkan implementasi fitur Tahap 1–6, checkout enam tipe, komisi per produk, AI, dan Fonnte; larangan tahapan NO-GO/DEFERRED sebelumnya tidak menghalangi pengerjaan source.
-- Kerjakan dan commit kode inti serta regresi unit test langsung di `main`; jangan buat `docs/*.md`, `*Preflight.gs`, `*Diagnostics.gs`, atau feature flag baru.
-- Pertahankan saldo, harga, komisi yang sudah tersimpan, akun, dan data pelanggan; jangan menghapus data atau memodifikasi DB production tanpa perintah tersendiri. Kredensial provider harus tetap di Apps Script Script Properties.
-- Bedakan **source GitHub siap** dari **Apps Script tersalin, terdeploy, dan lolos uji transaksi nyata**. Persetujuan implementasi bukan bukti bahwa runtime sudah siap.
-- Utamakan idempotensi pembayaran, pencatatan ledger, kompensasi kegagalan AI, dan notifikasi yang tidak menggagalkan transaksi utama. Gunakan tes otomatis yang relevan.
+Feature freeze. Complete and test existing registration, member access, payment, CMS and Admin workflows; do not add unrelated modules. Follow the latest Owner decisions and [PROJECT_CONTROL.md](PROJECT_CONTROL.md). Historical instructions are not release authority.
+
+## Engineering rules
+
+- Preserve the existing 29-tab STAGING database and deployment identity. Do not create duplicates.
+- Use small reviewed changes and regression tests; verify exact main SHA, live deployment and rollback before release.
+- Keep credentials server-side. Never expose tokens, customer data or private assets.
+- Preserve real payment, credit, commission and audit records. Never fabricate paid status or delete financial history to make tests pass.
+- Distinguish source, automated tests, deployed runtime and actual UAT. Do not activate production, paid providers or financial operations without the applicable Owner authorization and verified readiness.
+- Keep public catalog and service browsing open; registration is free, and other orders require verified Starter Pack activation.
+- Maintain the existing control document instead of adding duplicate operational notes.
