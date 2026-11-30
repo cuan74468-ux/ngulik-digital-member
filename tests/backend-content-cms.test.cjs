@@ -213,3 +213,15 @@ test('explicit live replacement preserves status and rejects stale revision',()=
  assert.equal(h.ctx.contentPublicList_()[0].title,'New live title');
  assert.throws(()=>h.ctx.contentUpdate_({member_id:'M-ADMIN',role:'ADMIN'},{...payload,title:'Stale edit'},true),/diubah/);
 });
+
+test('existing Bakso Len portfolio CMS records allow only the exact owned example destination',()=>{
+ const h=fixture(),url='https://cuan74468-ux.github.io/bakso-len-1-menu/';
+ for(const [content_id,kind] of [['CNT-PORT-BAKSOLEN-EKATALOG','PORTFOLIO_CARD'],['CNT-SVC-BAKSOLEN-EKATALOG','SERVICE_CARD'],['CNT-VID-BAKSOLEN-PROMO','PROMO']]){
+  const p=sample({content_id,kind,cta_route:url,cta_label:'Lihat contoh'});
+  const one=h.create(p).item,live=h.status({content_id,revision:one.revision,status:'PUBLISHED'}).item;
+  assert.equal(live.cta_route,url);assert.ok(h.ctx.contentPublicList_().some(x=>x.content_id===content_id));
+  assert.throws(()=>h.ctx.contentPayload_({...p,cta_route:url+'../'},null),/Tujuan tombol/);
+  assert.throws(()=>h.ctx.contentPayload_({...p,content_id:'CNT-OTHER'},null),/Tujuan tombol/);
+ }
+ assert.throws(()=>h.ctx.contentPayload_(sample({kind:'PORTFOLIO_CARD',placement:'auth'}),null),/Lokasi/);
+});
