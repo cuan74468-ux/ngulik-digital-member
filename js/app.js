@@ -374,7 +374,7 @@ function renderNav(){
     drawer.innerHTML='<div class="top-nav-drawer-inner">'+
       '<p class="top-nav-drawer-label">'+(isAdmin()?'OPERASIONAL':logged()?'RUANG MEMBER':'JELAJAH')+'</p>'+
       '<nav aria-label="Navigasi utama">'+(isAdmin()?adminMenuMarkup_():routes.map(route=>
-        '<button type="button" data-route="'+route+'"'+
+        '<button type="button"'+(stagingPaywallLocked_()&&route==='jasa'?' class="dock-primary"':'')+' data-route="'+route+'"'+
         (route===state.route?' aria-current="page"':'')+'>'+
         (stagingPaywallLocked_()&&route==='beranda'?'Aktivasi':names[route]||screens[route][0])+icon('arrow')+'</button>').join(''))+
       '</nav>'+(stagingPaywallLocked_()?'<p class="top-nav-drawer-label">FASILITAS SETELAH AKTIVASI</p><nav aria-label="Fasilitas member terkunci">'+[['ai','Studio AI'],['belajar','Kelas belajar'],['affiliate','Program Komisi']].map(([route,label])=>'<button type="button" data-locked-member-feature="'+route+'" data-route="beranda">'+esc(label)+' · Terkunci</button>').join('')+'</nav>':'')+(logged()?'<button type="button" class="top-nav-drawer-signout" data-action="logout">Keluar</button>':
@@ -2794,6 +2794,7 @@ function render(){
   document.body?.setAttribute?.('data-member-route',state.route);
   document.body?.setAttribute?.('data-app-role',isAdmin()?'admin':logged()?'member':'guest');
   document.body?.setAttribute?.('data-membership-locked',String(stagingPaywallLocked_()));
+  document.body?.classList?.toggle('ngd-browse',!logged()||stagingPaywallLocked_());
   renderNav();
   by('notice-slot').innerHTML=notice();
   const routes={
