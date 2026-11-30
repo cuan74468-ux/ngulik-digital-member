@@ -2716,10 +2716,13 @@ async function submitContentForm_(form){
     const result=await api(liveReplace?'adminReplacePublishedContent':id?'adminUpdateContent':'adminCreateContent',payload,token,{write:true,requestId});
     if(state.token!==token||!isAdmin())return;
     state.contentRequestId=null;
-    if(result?.item?.content_id)state.contentEditId=result.item.content_id;
+    if(result?.item?.content_id){
+      const item=result.item;state.adminContent=[...state.adminContent.filter(x=>x.content_id!==item.content_id),item];
+      if(by('content-editor-form')===form)state.contentEditId=item.content_id;
+    }
     const fresh=await refreshCmsProjection_(token);
     if(state.token!==token||!isAdmin()||state.route!=='konten')return;
-    if(fresh)render();
+    if(by('content-editor-form')===form)render();
     toast(fresh?(liveReplace?'Perubahan tersimpan dan sudah tayang.':'Draf tersimpan. Periksa lalu terbitkan.'):'Perubahan tersimpan di server. Klik Muat ulang konten untuk melihat data terbaru.',!fresh);
   }catch(e){
     if(state.token!==token||!isAdmin())return;
@@ -2763,13 +2766,14 @@ async function changeContentStatus_(id,nextStatus){
   }
   try{
     if(!current())return;
-    await api('adminSetContentStatus',{
+    const result=await api('adminSetContentStatus',{
       content_id:id,status:nextStatus,revision:old.revision
     },token,{write:true});
     if(state.token!==token||!isAdmin())return;
+    if(result?.item?.content_id)state.adminContent=state.adminContent.map(x=>x.content_id===id?result.item:x);
     const fresh=await refreshCmsProjection_(token);
     if(!current())return;
-    if(fresh)render();
+    render();
     toast(fresh?(nextStatus==='PUBLISHED'?'Konten sudah tayang.':'Status berhasil diubah.'):'Status sudah tersimpan. Klik Muat ulang konten untuk melihat data terbaru.',!fresh);
   }catch(e){if(current())toast(e.message,true);}
 }
