@@ -4685,7 +4685,7 @@ document.addEventListener('click',async(e)=>{
     const place=String(target.dataset.contentCreate||'');
     if(!['home','catalog','member_home','portfolio-photo','portfolio-video'].includes(place))return;
     state.contentEditId='';state.contentPresetProductId=place;state.contentRequestId=null;render();
-    document.getElementById('content-editor-form')?.scrollIntoView?.({block:'nearest'});
+    document.querySelector('.content-editor-heading')?.scrollIntoView?.({block:'start'});
   }else if(target.hasAttribute('data-content-refresh')){
     await refreshCmsFromPanel_(target);
   }else if(target.hasAttribute('data-cms-archive')){
@@ -4711,7 +4711,7 @@ document.addEventListener('click',async(e)=>{
   }else if(target.hasAttribute('data-content-edit')){
     if(!isAdmin())return;
     state.contentEditId=target.dataset.contentEdit;state.contentRequestId=null;render();
-    document.getElementById('content-editor-form')?.scrollIntoView?.({block:'nearest'});
+    document.querySelector('.content-editor-heading')?.scrollIntoView?.({block:'start'});
   }else if(target.hasAttribute('data-content-status')){
     await changeContentStatus_(target.dataset.contentId,target.dataset.contentStatus);
   }else if(target.hasAttribute('data-service-id')){
