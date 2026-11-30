@@ -352,6 +352,7 @@
       '<button type="button" class="btn btn-primary" data-content-create="portfolio-photo" '+(locked?'disabled':'')+'>Tambah foto</button>'+
       '<button type="button" class="btn btn-secondary" data-content-create="portfolio-video" '+(locked?'disabled':'')+'>Tambah video</button>'+
       '<button type="button" class="btn btn-secondary" data-content-create="home" '+(locked?'disabled':'')+'>Tambah banner</button>'+
+      '<button type="button" class="btn btn-secondary" data-content-refresh>Muat ulang konten</button>'+
       '</div>'+
       '<p class="form-hint">1. Pilih halaman. 2. Klik Edit pada konten yang ingin diubah. 3. Ganti foto, video atau tulisan. 4. Periksa pratinjau dan simpan. Untuk konten baru, simpan draf lalu terbitkan. Hapus dari tayangan tidak menghapus file.</p></section>'+
       '<section class="surface" aria-label="Pilih halaman"><strong>Kelola berdasarkan halaman</strong><div class="actions"><button type="button" class="btn btn-secondary btn-sm" data-cms-filter-page="">Semua ('+rows.length+')</button>'+placements.map(p=>'<button type="button" class="btn btn-secondary btn-sm" data-cms-filter-page="'+h(p)+'">'+h(pageLabel(p))+' ('+rows.filter(r=>r.placement===p).length+')</button>').join('')+'</div></section>'+

@@ -2648,6 +2648,31 @@ async function saveCmsWrapper_(form){
   catch(error){if(state.token===token)toast(error.message,true);}
   finally{if(button)button.disabled=false;}
 }
+async function refreshCmsProjection_(token){
+  if(state.token!==token||!isAdmin())return false;
+  publicSnapClear_();
+  const [adminRows,publicRows]=await Promise.allSettled([api('adminListContent',{},token),api('getPublicContent')]);
+  if(state.token!==token||!isAdmin())return false;
+  const adminOk=adminRows.status==='fulfilled'&&Array.isArray(adminRows.value);
+  const publicOk=publicRows.status==='fulfilled'&&Array.isArray(publicRows.value);
+  if(adminOk)state.adminContent=adminRows.value;
+  if(publicOk){state.siteContent=publicRows.value;state.cmsLoaded=true;state.cmsReadError=false;}
+  else state.cmsReadError=true;
+  publicSnapClear_();
+  return adminOk&&publicOk;
+}
+async function refreshCmsFromPanel_(button){
+  if(!isAdmin()||!state.token||state.route!=='konten'||button.disabled)return;
+  if(!confirm('Muat konten terbaru? Perubahan formulir yang belum disimpan akan hilang.'))return;
+  const token=state.token;
+  button.disabled=true;
+  try{
+    const ok=await refreshCmsProjection_(token);
+    if(state.token!==token||!isAdmin()||state.route!=='konten')return;
+    if(ok){state.contentRequestId=null;render();}
+    toast(ok?'Konten sudah diperbarui.':'Data belum sepenuhnya dimuat. Coba lagi.',!ok);
+  }finally{button.disabled=false;}
+}
 async function submitContentForm_(form){
   if(!isAdmin()||!contentWriteEnabled())return toast('Edit konten belum tersedia.',true);
   const fd=new FormData(form),id=String(form.dataset.contentId||'');
@@ -2691,15 +2716,20 @@ async function submitContentForm_(form){
     const result=await api(liveReplace?'adminReplacePublishedContent':id?'adminUpdateContent':'adminCreateContent',payload,token,{write:true,requestId});
     if(state.token!==token||!isAdmin())return;
     state.contentRequestId=null;
-    if(result?.item?.content_id)state.contentEditId=result.item.content_id;
-    state.adminContent=await api('adminListContent',{},state.token);
-    render();toast(liveReplace?'Perubahan tersimpan dan sudah tayang.':'Draf tersimpan. Periksa lalu terbitkan.');
+    if(result?.item?.content_id){
+      const item=result.item;state.adminContent=[...state.adminContent.filter(x=>x.content_id!==item.content_id),item];
+      if(by('content-editor-form')===form)state.contentEditId=item.content_id;
+    }
+    const fresh=await refreshCmsProjection_(token);
+    if(state.token!==token||!isAdmin()||state.route!=='konten')return;
+    if(by('content-editor-form')===form)render();
+    toast(fresh?(liveReplace?'Perubahan tersimpan dan sudah tayang.':'Draf tersimpan. Periksa lalu terbitkan.'):'Perubahan tersimpan di server. Klik Muat ulang konten untuk melihat data terbaru.',!fresh);
   }catch(e){
+    if(state.token!==token||!isAdmin())return;
     toast(e.message,true);
     // Unknown network outcome: keep request ID for safe create replay.
     if(e.code!=='NETWORK_ERROR'&&e.code!=='INTERNAL')state.contentRequestId=null;
-    if(btn)btn.disabled=false;
-  }
+  }finally{if(btn)btn.disabled=false;}
 }
 function cmsMediaReachable_(src,isVideo){
   if(!src)return Promise.resolve(true);
@@ -2711,6 +2741,8 @@ function cmsMediaReachable_(src,isVideo){
 }
 async function changeContentStatus_(id,nextStatus){
   if(!isAdmin()||!contentWriteEnabled())return;
+  const token=state.token;
+  const current=()=>state.token===token&&isAdmin()&&state.route==='konten';
   const old=state.adminContent.find(x=>x.content_id===id);
   if(!old)return toast('Konten tidak ditemukan.',true);
   if(nextStatus==='ARCHIVED'&&!confirm('Hapus konten ini dari tayangan? Data tetap tersimpan di arsip dan dapat dipulihkan.'))return;
@@ -2728,16 +2760,22 @@ async function changeContentStatus_(id,nextStatus){
     // A valid path is not evidence that a file exists: verify the image loads
     // before a published CMS row can replace the homepage or product image.
     const reachable=await cmsMediaReachable_(src,isVideo);
+    if(!current())return;
     if(!reachable)return toast('Media tidak bisa dibuka. Periksa alamatnya.',true);
     if(!confirm('Terbitkan konten ini sekarang?'))return;
   }
   try{
-    await api('adminSetContentStatus',{
+    if(!current())return;
+    const result=await api('adminSetContentStatus',{
       content_id:id,status:nextStatus,revision:old.revision
-    },state.token,{write:true});
-    state.adminContent=await api('adminListContent',{},state.token);
-    render();toast(nextStatus==='PUBLISHED'?'Konten sudah tayang.':'Status berhasil diubah.');
-  }catch(e){toast(e.message,true);}
+    },token,{write:true});
+    if(state.token!==token||!isAdmin())return;
+    if(result?.item?.content_id)state.adminContent=state.adminContent.map(x=>x.content_id===id?result.item:x);
+    const fresh=await refreshCmsProjection_(token);
+    if(!current())return;
+    render();
+    toast(fresh?(nextStatus==='PUBLISHED'?'Konten sudah tayang.':'Status berhasil diubah.'):'Status sudah tersimpan. Klik Muat ulang konten untuk melihat data terbaru.',!fresh);
+  }catch(e){if(current())toast(e.message,true);}
 }
 
 let checkoutTimer_=null;
@@ -3605,7 +3643,7 @@ function clearPrivateCommandCenter_(){
   state.supportOverview=null;state.adminSupportTickets=[];state.ticketDetail=null;
   state.services=[];state.waitlist=[];state.members=[];state.adminOrders=[];
   state.adminSummary=null;state.reconciliation=null;state.adminRuntime=null;
-  state.adminSettings=null;state.adminContent=[];state.cmsMediaFiles=[];state.cmsWrapper=null;state.adminCatalog=[];
+  state.adminSettings=null;state.adminContent=[];state.cmsMediaFiles=[];state.cmsWrapper=null;state.adminCatalog=[];state.contentEditId='';state.contentPresetProductId='';state.contentRequestId=null;
   state.legacyCmsItems={};state.legacyCmsSelectedId='';state.legacyCmsError='';state.legacyCmsLoading=false;
   state.memberSearch=null;state.member360=null;state.selectedMemberId=null;
 }
@@ -4515,7 +4553,7 @@ document.addEventListener('click',async(e)=>{
     state.marketplaceSearch='';state.catalogFilter='semua';state.marketplaceSort='default';
     render();return;
   }
-  const target=e.target.closest('[data-cms-table],[data-cms-edit],[data-cms-new],[data-product-detail],[data-market-product],[data-checkout-product],[data-checkout-create],[data-public-step],[data-partner-scroll],[data-partner-out],[data-ai-category],[data-ai-open],[data-ai-select],[data-hero-step],[data-hero-index],[data-hero-pause],[data-content-new],[data-content-create],[data-cms-filter-page],[data-content-upload],[data-content-asset],[data-content-video],[data-content-edit],[data-content-status],[data-service-id],[data-service-go],[data-catalog-edit],[data-catalog-image],[data-catalog-active],[data-route],[data-buy],[data-catalog-filter],[data-catalog-go],[data-action],[data-copy],[data-ticket-id],[data-member-id],[data-publish-release],[data-impact-action],[data-lms-action],[data-lms-filter],[data-portal-filter],[data-lms-lesson-open],[data-lms-next],[data-payment-admin],[data-payment-open],[data-order-detail]');
+  const target=e.target.closest('[data-cms-table],[data-cms-edit],[data-cms-new],[data-product-detail],[data-market-product],[data-checkout-product],[data-checkout-create],[data-public-step],[data-partner-scroll],[data-partner-out],[data-ai-category],[data-ai-open],[data-ai-select],[data-hero-step],[data-hero-index],[data-hero-pause],[data-content-new],[data-content-create],[data-content-refresh],[data-cms-filter-page],[data-content-upload],[data-content-asset],[data-content-video],[data-content-edit],[data-content-status],[data-service-id],[data-service-go],[data-catalog-edit],[data-catalog-image],[data-catalog-active],[data-route],[data-buy],[data-catalog-filter],[data-catalog-go],[data-action],[data-copy],[data-ticket-id],[data-member-id],[data-publish-release],[data-impact-action],[data-lms-action],[data-lms-filter],[data-portal-filter],[data-lms-lesson-open],[data-lms-next],[data-payment-admin],[data-payment-open],[data-order-detail]');
   if(!target)return;
   if(target.dataset.action==='retry-public-content'){
     if(state.qa)return;
@@ -4640,6 +4678,8 @@ document.addEventListener('click',async(e)=>{
     if(!['home','catalog','member_home','portfolio-photo','portfolio-video'].includes(place))return;
     state.contentEditId='';state.contentPresetProductId=place;state.contentRequestId=null;render();
     document.getElementById('content-editor-form')?.scrollIntoView?.({block:'nearest'});
+  }else if(target.hasAttribute('data-content-refresh')){
+    await refreshCmsFromPanel_(target);
   }else if(target.hasAttribute('data-cms-filter-page')){
     if(!isAdmin())return;const select=by('cms-place');if(select){select.value=String(target.dataset.cmsFilterPage||'');filterContentList_();}
   }else if(target.hasAttribute('data-content-upload')){
