@@ -95,7 +95,8 @@ test('owner format AST comparison permits CRLF but rejects raw literal drift and
  a.equal(r.candidate.get('Kode.js'),repo.get('Code.gs'));
  for(const name of [...p.policy.preserve,'appsscript.json'])a.equal(r.candidate.get(name),baseline.get(name));
  a.throws(()=>p.authorize(r,34,{approval:{status:'PENDING'}}),/PENDING/);
- a.throws(()=>p.authorize(r,37,p.policy),/PENDING/);
+ a.throws(()=>p.authorize(r,37,{...p.policy,approval:{...p.policy.approval,status:'PENDING'}}),/PENDING/);
+ if(p.policy.approval.status==='APPROVED')a.throws(()=>p.authorize(r,37,p.policy),/MISMATCH/);
  a.throws(()=>p.authorize(r,35,{...p.policy,...p.policy.attestedMembershipRelease}),/MISMATCH/);
  const bad=fs.readFileSync(path.join(p.root,'handoff/VisualStudioBundle.gs'),'utf8').replace('function ngdVisualServerAuth_(){','function ngdVisualServerAuth_(){ /* unexpected */');
  a.throws(()=>p.buildMembershipRelease(repo,baseline,parse,p.policy,bad),/MEMBERSHIP_BUNDLE_DRIFT/);
