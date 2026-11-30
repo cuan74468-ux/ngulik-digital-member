@@ -80,3 +80,16 @@ test('backend exposes only allowlisted public settings; release gates are unchan
  assert.match(gateway,/function requireMutationsEnabled_\(/);
  assert.match(gateway,/function requireFinanceEnabled_\(/);
 });
+
+test('existing three Bakso Len cards render with exact approved demo URL only',()=>{
+ const ui=cms(),url='https://cuan74468-ux.github.io/bakso-len-1-menu/';
+ const specs=[['CNT-PORT-BAKSOLEN-EKATALOG','PORTFOLIO_CARD'],['CNT-SVC-BAKSOLEN-EKATALOG','SERVICE_CARD'],['CNT-VID-BAKSOLEN-PROMO','PROMO']];
+ const cards=specs.map(([id,kind],i)=>row(id,kind,'Bakso Len '+i,'Karya','home',i+2,{cta_label:'Lihat contoh',cta_route:url,image_path:'assets/media/example.webp'}));
+ const hero=row('CNT-HERO-MAIN','HERO','Hero');
+ const html=ui.home([hero,...cards],{});
+ assert.equal((html.match(/href="https:\/\/cuan74468-ux\.github\.io\/bakso-len-1-menu\/"/g)||[]).length,3);
+ for(let i=0;i<3;i++)assert.ok(html.includes('Bakso Len '+i));
+ const bad=ui.home([hero,...cards.map(x=>({...x,cta_route:'https://evil.example/'})),{...cards[0],content_id:'CNT-OTHER',cta_route:url}],{});
+ assert.doesNotMatch(bad,/href="https:\/\//);
+ assert.doesNotMatch(ui.home([hero,{...cards[0],status:'ARCHIVED'}],{}),/Bakso Len 0/);
+});
