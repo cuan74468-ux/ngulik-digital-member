@@ -1002,6 +1002,7 @@ function authLogin_(p,adminOnly,expectedAdminId) {
   });
 }
 function authLogout_(token) {
+  require_(/^[A-Fa-f0-9]{64}$/.test(String(token||'')),'UNAUTHORIZED','Sesi tidak valid.');
   // Session rows are physically deleted in Sheets. Serialize this with login,
   // PIN rotation and other session writes: otherwise concurrent row shifts
   // can cause deletion of a different member's session.
@@ -2803,6 +2804,8 @@ function apiRouter_(action,token,p,requestId) {
     case 'register':return authRegister_(p);
     case 'login':return authLogin_(p);
     case 'adminLogin':return adminPortalLogin_(p);
+    // A bearer may revoke only itself, even after expiry or account suspension.
+    case 'logout':return authLogout_(token);
     case 'trackClick':
       requirePublicTrackingEnabled_();
       return withLock_(function(){
@@ -2842,7 +2845,6 @@ function apiRouter_(action,token,p,requestId) {
     case 'getMyProductReleases':return supportReleasesForMember_(m,p);
     case 'createTicket':return supportOpenTicket_(m,p,requestId);
     case 'replyTicket':return supportReply_(m,p,requestId);
-    case 'logout':return authLogout_(token);
     case 'changePin':return authChangePin_(m,p);
     case 'getBeranda':return dashboard_(m);
     case 'getModulBelajar':return modules_().map(function(x){return {modul_id:x.modul_id,urut:x.urut,judul:x.judul,deskripsi:x.deskripsi,url_classroom:x.url_classroom};});
@@ -3278,6 +3280,10 @@ function doPost(e) {
       // mutation actions to this list.
       requireAdminPortalEnabled_();
       require_(/^[a-zA-Z0-9_-]{16,80}$/.test(id),'VALIDATION','ID permintaan tidak valid.');
+    }else if(action==='logout'){
+      // Revocation alone remains available when all business writes are OFF.
+      require_(/^[a-zA-Z0-9_-]{16,80}$/.test(id),'VALIDATION','ID permintaan tidak valid.');
+      require_(Object.keys(payload).length===0,'VALIDATION','Permintaan keluar tidak valid.');
     }else if(isolatedMemberOtp.indexOf(action)>=0){
       // Guard also checks STAGING/DB/flag inside the OTP module.
       require_(typeof ngdMemberOtpLoginGuard_==='function','MAINTENANCE',
