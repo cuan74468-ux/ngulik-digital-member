@@ -62,16 +62,16 @@
     "VisualSetupSekali.js"
   ],
   "approval": {
-    "status": "PENDING",
+    "status": "APPROVED",
     "baselineVersion": 39,
     "baselineDigest": "6a5a4c37cb2cfc5806137558be611d63d7a61b65e3559439ba3a0b94cbd32470",
-    "candidateDigest": null,
+    "candidateDigest": "e62ecc24c8774a559ec7c5f63275fe9a1814bcca0fdf09e1835a866c7c5c7b95",
     "triggerHandlers": [
       "ngdDailyExecutiveReportTask"
     ],
-    "triggerAuditComplete": false,
-    "sideEffectsReviewed": false,
-    "reviewReference": "Fresh protected audit and review required; previous v39 approval cannot authorize changed code. UAT mutations must be closed before deployment."
+    "triggerAuditComplete": true,
+    "sideEffectsReviewed": true,
+    "reviewReference": "Owner authorized finalization and protected STAGING deployment process on 30 Nov 2026. Protected read-only audit #26 run 46405070218 job 141801210596 on 73d55a89091e08ab5a0e7171412930d598daefd7: exact v39 editor and deployed files, 28 files, two changed (Content.js and Kode.js), none removed, 541 globals, inventory/direct read/payload PASS. CI 46403126403 attempt 2 PASS. Trigger inventory basis remains Owner-supplied 29 Nov (ngdDailyExecutiveReportTask); no trigger code or installer change in candidate and no fresh independent live trigger inventory claimed. Owner must stop if inventory changed. Strict raw credit policy and scoped portfolio rendering; no financial activation, provider activation, balance changes or production deployment. Fresh protected final audit at approved exact main SHA and v39 rollback required."
   },
   "releaseProfile": {
     "mode": "membership-49k-legacy-inventory",
