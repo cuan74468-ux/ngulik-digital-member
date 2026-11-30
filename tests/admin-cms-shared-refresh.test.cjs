@@ -29,3 +29,24 @@ test('Admin refresh control is explicit, read-only and gated by confirmation',()
  a.doesNotMatch(ctx.window.NGD_CONTENT_UI.admin({authorized:false}),/data-content-refresh/);
  a.match(app,/Perubahan formulir yang belum disimpan akan hilang/);
 });
+
+
+test('CMS workspace separates active and archived rows, preserves filters and exposes empty pages',()=>{
+ const ctx={window:{}};vm.runInNewContext(read('js/content-ui.js'),ctx);
+ const ui=ctx.window.NGD_CONTENT_UI,items=[
+  {content_id:'CNT-ONE',kind:'HERO',placement:'home',title:'Aktivasi member',status:'PUBLISHED'},
+  {content_id:'CNT-TWO',kind:'HERO',placement:'home',title:'Arsip lama',status:'ARCHIVED'},
+  {content_id:'CNT-THREE',kind:'PAGE_COPY',placement:'jasa',title:'Jasa kreatif',status:'DRAFT'}
+ ];
+ const base={authorized:true,enabled:true,liveReplaceEnabled:true,items};
+ const html=ui.admin(base);
+ a.match(html,/class="cms-workspace-list" >/);a.match(html,/class="surface content-editor" hidden/);
+ a.match(html,/class="content-admin-item" hidden[^>]*data-cms-status="ARCHIVED"/);
+ a.match(html,/data-cms-filter-page="ai">Studio AI \(0\)/);
+ a.match(html,/data-cms-archive/);a.match(html,/2 dari 3 konten/);
+ const archive=ui.admin({...base,filters:{status:'ARCHIVED'}});
+ a.match(archive,/1 dari 3 konten/);a.match(archive,/data-cms-archive aria-pressed="true"/);
+ const edit=ui.admin({...base,selectedId:'CNT-ONE',filters:{place:'home',query:'Aktivasi',status:'PUBLISHED'}});
+ a.match(edit,/class="cms-workspace-list" hidden/);a.match(edit,/class="surface content-editor"\s+aria-label=/);a.doesNotMatch(edit,/class="surface content-editor" hidden/);a.match(edit,/data-content-back/);
+ a.match(edit,/value="Aktivasi"/);a.match(edit,/data-content-id="CNT-ONE"/);
+});

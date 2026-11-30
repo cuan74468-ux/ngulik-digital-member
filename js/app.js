@@ -264,7 +264,7 @@ function activatePreview(){
 
 const state={
   route:'beranda',token:sessionStorage.getItem(tokenKey)||'',me:null,qa:false,
-  info:null,catalog:[],catalogLoaded:false,cmsLoaded:false,cmsReadError:false,productDetailId:'',productDetailReturnRoute:'katalog',siteContent:[],publicSettings:{},adminContent:[],cmsMediaFiles:[],cmsWrapper:null,contentEditId:'',contentPresetProductId:'',contentRequestId:null,legacyCmsTab:'ai_tools',legacyCmsSelectedId:'',legacyCmsItems:{},legacyCmsLoading:false,legacyCmsError:'',heroIndex:0,heroPaused:false,home:null,modules:[],tools:[],publicTools:[],publicToolsLoaded:false,orders:[],
+  info:null,catalog:[],catalogLoaded:false,cmsLoaded:false,cmsReadError:false,productDetailId:'',productDetailReturnRoute:'katalog',siteContent:[],publicSettings:{},adminContent:[],cmsMediaFiles:[],cmsWrapper:null,contentEditId:'',contentPresetProductId:'',contentRequestId:null,cmsFilters:{query:'',place:'',status:'ACTIVE',media:''},legacyCmsTab:'ai_tools',legacyCmsSelectedId:'',legacyCmsItems:{},legacyCmsLoading:false,legacyCmsError:'',heroIndex:0,heroPaused:false,home:null,modules:[],tools:[],publicTools:[],publicToolsLoaded:false,orders:[],
   affiliates:null,partnerShelf:[],partnerShelfLoaded:false,waitlist:[],members:[],adminOrders:[],adminSummary:null,
   reconciliation:null,selectedProduct:null,lastOrder:null,checkoutProductId:'',checkoutRequestId:null,orderDetailLoading:false,checkoutReturnRoute:'katalog',loading:false,
   memberProducts:[],creditHistory:[],memberDashboardReads:null,supportTickets:[],supportReleases:[],supportOverview:null,
@@ -2089,7 +2089,7 @@ const ngdTextContentKinds_=new Set(['HIGHLIGHT_PILL','USECASE_CARD','FEATURE_CAR
 function viewAdminContent(){
   const editorial=window.NGD_CONTENT_UI?
     window.NGD_CONTENT_UI.admin({authorized:isAdmin(),items:state.adminContent,
-      selectedId:state.contentEditId,defaultPlacement:state.contentPresetProductId,
+      selectedId:state.contentEditId,defaultPlacement:state.contentPresetProductId,filters:state.cmsFilters,
       products:adminCatalogItems(),enabled:contentWriteEnabled(),mediaFiles:state.cmsMediaFiles,wrapper:state.cmsWrapper,liveReplaceEnabled:contentWriteEnabled()&&state.workspaceInfo?.cms_live_replace_enabled===true,uploadEnabled:contentWriteEnabled()&&state.workspaceInfo?.cms_media_upload_enabled===true}):
     empty('Editor belum tersedia','Komponen pengelolaan konten belum termuat.');
   const legacy=window.NGD_ADMIN_LEGACY_CMS?.render({
@@ -2596,15 +2596,19 @@ function updateContentPreview_(){
 function filterContentList_(){
   if(!isAdmin()||state.route!=='konten')return;
   const q=String(by('cms-search')?.value||'').trim().toLocaleLowerCase('id-ID');
-  const place=String(by('cms-place')?.value||''),status=String(by('cms-status')?.value||''),media=String(by('cms-media')?.value||'');
+  const place=String(by('cms-place')?.value||''),status=String(by('cms-status')?.value||'ACTIVE'),media=String(by('cms-media')?.value||'');
+  state.cmsFilters={query:String(by('cms-search')?.value||''),place,status,media};
   const rows=[...document.querySelectorAll('[data-cms-filter-row]')];
   let visible=0;
   rows.forEach(row=>{
     const match=(!q||String(row.dataset.cmsSearch||'').toLocaleLowerCase('id-ID').includes(q))&&
-      (!place||row.dataset.cmsPlacement===place)&&(!status||row.dataset.cmsStatus===status)&&(!media||row.dataset.cmsMedia===media);
+      (!place||row.dataset.cmsPlacement===place)&&(status==='ALL'||(status==='ACTIVE'?row.dataset.cmsStatus!=='ARCHIVED':row.dataset.cmsStatus===status))&&(!media||row.dataset.cmsMedia===media);
     row.hidden=!match;if(match)visible++;
   });
   const count=by('cms-filter-count');if(count)count.textContent=visible+' dari '+rows.length+' konten';
+  const empty=by('cms-empty-filter');if(empty)empty.hidden=visible!==0;
+  document.querySelectorAll('[data-cms-filter-page]').forEach(b=>{const active=String(b.dataset.cmsFilterPage||'')===place;b.setAttribute('aria-pressed',String(active));b.classList.toggle('btn-primary',active);b.classList.toggle('btn-secondary',!active);});
+  document.querySelector('[data-cms-archive]')?.setAttribute('aria-pressed',String(status==='ARCHIVED'));
 }
 document.addEventListener('input',e=>{
   if(e.target?.id==='cms-search')filterContentList_();
@@ -3643,7 +3647,7 @@ function clearPrivateCommandCenter_(){
   state.supportOverview=null;state.adminSupportTickets=[];state.ticketDetail=null;
   state.services=[];state.waitlist=[];state.members=[];state.adminOrders=[];
   state.adminSummary=null;state.reconciliation=null;state.adminRuntime=null;
-  state.adminSettings=null;state.adminContent=[];state.cmsMediaFiles=[];state.cmsWrapper=null;state.adminCatalog=[];state.contentEditId='';state.contentPresetProductId='';state.contentRequestId=null;
+  state.adminSettings=null;state.adminContent=[];state.cmsMediaFiles=[];state.cmsWrapper=null;state.adminCatalog=[];state.contentEditId='';state.contentPresetProductId='';state.contentRequestId=null;state.cmsFilters={query:'',place:'',status:'ACTIVE',media:''};
   state.legacyCmsItems={};state.legacyCmsSelectedId='';state.legacyCmsError='';state.legacyCmsLoading=false;
   state.memberSearch=null;state.member360=null;state.selectedMemberId=null;
 }
@@ -4553,7 +4557,7 @@ document.addEventListener('click',async(e)=>{
     state.marketplaceSearch='';state.catalogFilter='semua';state.marketplaceSort='default';
     render();return;
   }
-  const target=e.target.closest('[data-cms-table],[data-cms-edit],[data-cms-new],[data-product-detail],[data-market-product],[data-checkout-product],[data-checkout-create],[data-public-step],[data-partner-scroll],[data-partner-out],[data-ai-category],[data-ai-open],[data-ai-select],[data-hero-step],[data-hero-index],[data-hero-pause],[data-content-new],[data-content-create],[data-content-refresh],[data-cms-filter-page],[data-content-upload],[data-content-asset],[data-content-video],[data-content-edit],[data-content-status],[data-service-id],[data-service-go],[data-catalog-edit],[data-catalog-image],[data-catalog-active],[data-route],[data-buy],[data-catalog-filter],[data-catalog-go],[data-action],[data-copy],[data-ticket-id],[data-member-id],[data-publish-release],[data-impact-action],[data-lms-action],[data-lms-filter],[data-portal-filter],[data-lms-lesson-open],[data-lms-next],[data-payment-admin],[data-payment-open],[data-order-detail]');
+  const target=e.target.closest('[data-cms-table],[data-cms-edit],[data-cms-new],[data-product-detail],[data-market-product],[data-checkout-product],[data-checkout-create],[data-public-step],[data-partner-scroll],[data-partner-out],[data-ai-category],[data-ai-open],[data-ai-select],[data-hero-step],[data-hero-index],[data-hero-pause],[data-content-new],[data-content-back],[data-content-create],[data-content-refresh],[data-cms-filter-page],[data-cms-archive],[data-content-upload],[data-content-asset],[data-content-video],[data-content-edit],[data-content-status],[data-service-id],[data-service-go],[data-catalog-edit],[data-catalog-image],[data-catalog-active],[data-route],[data-buy],[data-catalog-filter],[data-catalog-go],[data-action],[data-copy],[data-ticket-id],[data-member-id],[data-publish-release],[data-impact-action],[data-lms-action],[data-lms-filter],[data-portal-filter],[data-lms-lesson-open],[data-lms-next],[data-payment-admin],[data-payment-open],[data-order-detail]');
   if(!target)return;
   if(target.dataset.action==='retry-public-content'){
     if(state.qa)return;
@@ -4669,6 +4673,10 @@ document.addEventListener('click',async(e)=>{
     state.heroPaused=!state.heroPaused;
     target.setAttribute('aria-pressed',String(state.heroPaused));
     target.textContent=state.heroPaused?'Lanjutkan':'Jeda';syncHeroRotation_();
+  }else if(target.hasAttribute('data-content-back')){
+    if(!isAdmin()||!confirm('Kembali ke daftar? Perubahan yang belum disimpan tidak akan diterapkan.'))return;
+    state.contentEditId='';state.contentPresetProductId='';state.contentRequestId=null;render();
+    document.querySelector('.content-admin-heading')?.scrollIntoView?.({block:'start'});
   }else if(target.hasAttribute('data-content-new')){
     if(!isAdmin())return;
     state.contentEditId='';state.contentPresetProductId='catalog';state.contentRequestId=null;render();
@@ -4677,11 +4685,13 @@ document.addEventListener('click',async(e)=>{
     const place=String(target.dataset.contentCreate||'');
     if(!['home','catalog','member_home','portfolio-photo','portfolio-video'].includes(place))return;
     state.contentEditId='';state.contentPresetProductId=place;state.contentRequestId=null;render();
-    document.getElementById('content-editor-form')?.scrollIntoView?.({block:'nearest'});
+    document.querySelector('.content-editor-heading')?.scrollIntoView?.({block:'start'});
   }else if(target.hasAttribute('data-content-refresh')){
     await refreshCmsFromPanel_(target);
+  }else if(target.hasAttribute('data-cms-archive')){
+    if(!isAdmin())return;const status=by('cms-status'),place=by('cms-place');if(status&&place){place.value='';status.value=status.value==='ARCHIVED'?'ACTIVE':'ARCHIVED';filterContentList_();document.querySelector('.content-admin-list')?.scrollIntoView?.({block:'start'});}
   }else if(target.hasAttribute('data-cms-filter-page')){
-    if(!isAdmin())return;const select=by('cms-place');if(select){select.value=String(target.dataset.cmsFilterPage||'');filterContentList_();}
+    if(!isAdmin())return;const select=by('cms-place'),status=by('cms-status');if(select){select.value=String(target.dataset.cmsFilterPage||'');if(status?.value==='ARCHIVED')status.value='ACTIVE';filterContentList_();document.querySelector('.content-admin-list')?.scrollIntoView?.({block:'start'});}
   }else if(target.hasAttribute('data-content-upload')){
     await uploadCmsMedia_(target);
   }else if(target.hasAttribute('data-content-video')){
@@ -4701,7 +4711,7 @@ document.addEventListener('click',async(e)=>{
   }else if(target.hasAttribute('data-content-edit')){
     if(!isAdmin())return;
     state.contentEditId=target.dataset.contentEdit;state.contentRequestId=null;render();
-    document.getElementById('content-editor-form')?.scrollIntoView?.({block:'nearest'});
+    document.querySelector('.content-editor-heading')?.scrollIntoView?.({block:'start'});
   }else if(target.hasAttribute('data-content-status')){
     await changeContentStatus_(target.dataset.contentId,target.dataset.contentStatus);
   }else if(target.hasAttribute('data-service-id')){

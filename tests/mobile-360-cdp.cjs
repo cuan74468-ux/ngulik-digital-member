@@ -397,13 +397,16 @@ async function visit(url,label){
         const triggerVisible=getComputedStyle(trigger).display!=='none';
         trigger.click();
         const routes=[...drawer.querySelectorAll('.admin-command')].map(x=>x.dataset.route);
+        const editor=document.querySelector('.content-editor'),list=document.querySelector('.content-admin-list'),workspace=document.querySelector('.cms-workspace-list');
+        const editorHidden=editor.hidden&&getComputedStyle(editor).display==='none',singleScroll=getComputedStyle(list).maxHeight==='none'&&getComputedStyle(list).overflowY==='visible';
+        const archiveDefault=[...document.querySelectorAll('[data-cms-status="ARCHIVED"]')].every(x=>x.hidden);
         const q=document.getElementById('cms-search');q.value='impossible-qa-no-match-1903';q.dispatchEvent(new Event('input',{bubbles:true}));
         const hidden=[...document.querySelectorAll('[data-cms-filter-row]')].every(x=>x.hidden);
-        return {width:innerWidth,overflow:document.documentElement.scrollWidth,before,initiallyClosed,triggerVisible,open:!drawer.hidden&&getComputedStyle(drawer).display!=='none',routes,hidden};
+        return {width:innerWidth,overflow:document.documentElement.scrollWidth,before,initiallyClosed,triggerVisible,open:!drawer.hidden&&getComputedStyle(drawer).display!=='none',routes,hidden,editorHidden,singleScroll,archiveDefault};
       })()`,returnByValue:true});
       assert.ok(!panel.exceptionDetails);const p=panel.result.value;
       assert.equal(p.before,'none');assert.ok(p.initiallyClosed&&p.triggerVisible&&p.open,JSON.stringify(p));assert.equal(new Set(p.routes).size,13);
-      assert.ok(p.overflow<=width);assert.ok(p.hidden);
+      assert.ok(p.overflow<=width);assert.ok(p.hidden&&p.editorHidden&&p.singleScroll&&p.archiveDefault,JSON.stringify(p));
       console.log('NGD_ADMIN_RESPONSIVE_CMS '+JSON.stringify(p));
     }
     // Also verify the real signed-in PC header; mobile-only QA previously missed it.
