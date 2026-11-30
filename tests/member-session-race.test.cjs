@@ -99,3 +99,16 @@ test('portal read does not unnecessarily wait for LMS catalog and enrollments',a
   assert.equal(h.state.modules[0].modul_id,'MOD-01');
   assert.ok(h.renderCount()>=1);
 });
+
+test('late legacy CMS response does not overwrite new administrator session',async()=>{
+ const state={token:'A',me:{role:'ADMIN'},route:'konten',legacyCmsTab:'ai_tools',legacyCmsItems:{},legacyCmsLoading:false};
+ let resolve;let paints=0;
+ const ctx=vm.createContext({state,isAdmin:()=>state.me?.role==='ADMIN',render:()=>paints++,api:()=>new Promise(r=>{resolve=r;})});
+ vm.runInContext(app.slice(app.indexOf('async function loadLegacyCms_(){'),app.indexOf('async function saveLegacyCms_(')),ctx);
+ const old=vm.runInContext('loadLegacyCms_()',ctx);
+ state.token='B';state.legacyCmsItems={ai_tools:[{title:'B'}]};state.legacyCmsLoading=true;
+ resolve([{title:'A'}]);await old;
+ assert.equal(state.legacyCmsItems.ai_tools[0].title,'B');
+ assert.equal(state.legacyCmsLoading,true);
+ assert.equal(paints,1);
+});
