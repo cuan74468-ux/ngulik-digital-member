@@ -365,6 +365,10 @@ async function run(mode){
    check(live.versionNumber===38&&head.digest===p.policy.approval.baselineDigest,'CMS_BASELINE_DRIFT');
    check(r.removed.length===0&&r.changed.length===2&&r.changed.includes('Kode.js')&&r.changed.includes('Content.js'),'CMS_PACKAGE_SCOPE_DRIFT');
   }
+  if(membership&&p.policy.approval.baselineVersion===39){
+   check(live.versionNumber===39&&head.digest===p.policy.approval.baselineDigest,'FINALIZATION_BASELINE_DRIFT');
+   check(r.removed.length===0&&r.changed.length===2&&r.changed.includes('Kode.js')&&r.changed.includes('Content.js'),'FINALIZATION_PACKAGE_SCOPE_DRIFT');
+  }
   const beforeFlags=await health(ep.url,backup.files);
   if(membership)check(JSON.parse(beforeFlags)[0]===false,'STAGING_MUTATIONS_MUST_REMAIN_OFF');
   console.log(JSON.stringify({version:live.versionNumber,editorFiles:head.files.size,editorEqualsLive:head.digest===backup.digest,candidateFiles:r.candidate.size,changed:r.changed,removed:r.removed,globalCount:r.after.size,releaseProfile:r.releaseProfile||'full-modular',baselineDigest:r.baselineDigest,candidateDigest:r.candidateDigest,releaseGate:p.policy.approval.status}));

@@ -31,11 +31,16 @@
   function entry(items,id,kind,place){
     return list(items,kind,place).find(x=>x.content_id===id||x.content_id===idAliases[id]);
   }
+  function baksoExample(row){
+    const types={'CNT-PORT-BAKSOLEN-EKATALOG':'PORTFOLIO_CARD','CNT-SVC-BAKSOLEN-EKATALOG':'SERVICE_CARD','CNT-VID-BAKSOLEN-PROMO':'PROMO'};
+    return !!row&&Object.prototype.hasOwnProperty.call(types,row.content_id)&&types[row.content_id]===row.kind&&row.placement==='home'&&row.cta_route==='https://cuan74468-ux.github.io/bakso-len-1-menu/';
+  }
   function button(row,css){
     const to=route(row),label=String(row?.cta_label||'').trim();
     if(!label)return '';
     if(row.kind==='INFO_CARD'&&row.placement==='home'&&row.content_id==='CNT-FREE-REDIRECT'&&row.cta_route==='https://cuan74468-ux.github.io/buku-pintar-vibe-coder/')
       return '<a class="'+css+'" href="'+escape(row.cta_route)+'" target="_blank" rel="noopener noreferrer">'+escape(label)+'</a>';
+    if(baksoExample(row))return '<a class="'+css+'" href="'+escape(row.cta_route)+'" target="_blank" rel="noopener noreferrer">'+escape(label)+'</a>';
     if(!to)return '';
     return '<button type="button" class="'+css+'" data-route="'+
       escape(to)+'">'+escape(label)+'</button>';
@@ -89,7 +94,7 @@
     const starter=clarifyEntry(entry(items,'CNT-STARTER-MAIN','FEATURE_CARD','home'));
     const bullets=list(items,'FEATURE_BULLET','home').map(clarifyEntry);
     const honesty=entry(items,'CNT-HONESTY-BOX','NOTICE_BOX','home');
-    const services=list(items,'SERVICE_CARD','home').map(clarifyEntry);
+    const services=[...list(items,'SERVICE_CARD','home').map(clarifyEntry),...list(items,'PORTFOLIO_CARD','home'),...list(items,'PROMO','home').filter(x=>x.content_id==='CNT-VID-BAKSOLEN-PROMO')].sort((a,b)=>Number(a.sort_order||0)-Number(b.sort_order||0));
     const benefit=entry(items,'CNT-MEMBER-BENEFIT','BENEFIT_LIST','home');
     const benefits=list(items,'BENEFIT_BULLET','home');
     // Doc06 STAGING also permits four items packed into the section's

@@ -49,6 +49,16 @@ test('registration validates initial credit setting before inserting member',()=
   const end=src.indexOf('\nfunction ',start+10);
   assert.ok(start>=0);
   const fn=src.slice(start,end);
-  assert.ok(fn.indexOf('Pengaturan kredit awal tidak valid.')<
-    fn.indexOf("appendRow_('members',m)"));
+  const check=fn.indexOf('ngdInitialCreditPolicy_()');
+  assert.ok(check>=0&&check<fn.indexOf("appendRow_('members',m)"));
+});
+
+test('raw welcome-credit policy rejects missing, duplicate, boolean, malformed and out-of-range values',()=>{
+ const ctx=vm.createContext({console:{log(){},warn(){},error(){}}});vm.runInContext(src,ctx);
+ const row=(value,tipe='NUMBER')=>({key:'kredit_awal',value,tipe});
+ let rows;ctx.readAll_=name=>{assert.equal(name,'pengaturan_sistem');return rows;};ctx.ngdPaywallStaging_=()=>true;
+ for(const v of [0,'0']){rows=[row(v)];assert.equal(ctx.ngdInitialCreditPolicy_(),0);}
+ for(const v of [null,undefined,'',' ',true,false,-1,1.5,'bad','1e1','0x10',1001,NaN,Infinity]){rows=[row(v)];assert.throws(()=>ctx.ngdInitialCreditPolicy_(),/kredit awal/);}
+ for(const rs of [[],[row(0),row(0)],[row(0,'TEXT')],[row(10)]]){rows=rs;assert.throws(()=>ctx.ngdInitialCreditPolicy_(),/[Kk]redit awal/);}
+ assert.match(src,/function adminPromoteWaitlist_[\s\S]*?var initial=ngdInitialCreditPolicy_\(\)/);
 });

@@ -11,7 +11,7 @@
     'HIGHLIGHT_PILL','USECASE_CARD','FEATURE_CARD','FEATURE_BULLET','NOTICE_BOX','SERVICE_CARD',
     'BENEFIT_LIST','BENEFIT_BULLET','SECTION_HEADING','CTA_BUTTON','AUTH_COPY','AUTH_FIELD',
     'CHECKOUT_GUIDE','CHECKOUT_STEP','WA_TEMPLATE','MEMBER_COPY','MEMBER_CARD','PORTAL_NOTICE','AFFILIATE_INFO',
-    'HERO_ACTION','SECTION_HEADER','FEATURE_ITEM','CHECKOUT_COPY','MEMBER_GREETING','DISCLAIMER','PAGE_COPY','FAQ_ITEM','PORTFOLIO_IMAGE','PORTFOLIO_VIDEO','INFO_CARD'];
+    'HERO_ACTION','SECTION_HEADER','FEATURE_ITEM','CHECKOUT_COPY','MEMBER_GREETING','DISCLAIMER','PAGE_COPY','FAQ_ITEM','PORTFOLIO_IMAGE','PORTFOLIO_VIDEO','INFO_CARD','PORTFOLIO_CARD'];
   const textKinds=new Set(kinds.slice(8).filter(k=>!['PORTFOLIO_IMAGE','PORTFOLIO_VIDEO'].includes(k)));
   // Resolve assets against the shared project root, never the current page folder.
   // Works identically for /index.html and /staging/member.html.
@@ -190,7 +190,7 @@
     WA_TEMPLATE:'Pesan WhatsApp',MEMBER_COPY:'Sapaan member',MEMBER_CARD:'Menu member',
     PORTAL_NOTICE:'Catatan portal',AFFILIATE_INFO:'Informasi ajak teman',
      HERO_ACTION:'Tombol beranda',SECTION_HEADER:'Judul bagian',FEATURE_ITEM:'Rincian paket',
-     CHECKOUT_COPY:'Instruksi QRIS',MEMBER_GREETING:'Sapaan member',DISCLAIMER:'Ketentuan resmi',PAGE_COPY:'Narasi halaman',FAQ_ITEM:'Pertanyaan & jawaban',PORTFOLIO_IMAGE:'Portofolio foto',PORTFOLIO_VIDEO:'Portofolio video',INFO_CARD:'Kartu informasi'};
+     CHECKOUT_COPY:'Instruksi QRIS',MEMBER_GREETING:'Sapaan member',DISCLAIMER:'Ketentuan resmi',PAGE_COPY:'Narasi halaman',FAQ_ITEM:'Pertanyaan & jawaban',PORTFOLIO_IMAGE:'Portofolio foto',PORTFOLIO_VIDEO:'Portofolio video',INFO_CARD:'Kartu informasi',PORTFOLIO_CARD:'Contoh karya di Beranda'};
   const places=[
     ['HERO','home','Beranda publik'],['HERO','catalog','Banner promosi katalog publik'],['HERO','member_home','Beranda member'],
     ...['belajar','aplikasi','ai','jasa','katalog','affiliate','dukungan','login']
@@ -200,10 +200,10 @@
       .map(x=>['PAGE_COVER',x,'Sampul '+x]),
     ...['home','catalog','member_home','ai','belajar'].flatMap(p=>[['PROMO',p,'Promosi '+p],['ANNOUNCEMENT',p,'Pengumuman '+p]]),
     ...['jasa','dukungan','ai'].map(p=>['PAGE_COPY',p,'Narasi '+p]),
-    ['FAQ_ITEM','dukungan','FAQ Bantuan'],['INFO_CARD','home','Kartu Dapur Vibe Coder'],
+    ['FAQ_ITEM','dukungan','FAQ Bantuan'],['INFO_CARD','home','Kartu Dapur Vibe Coder'],['PORTFOLIO_CARD','home','Contoh karya di Beranda'],
     ['PORTFOLIO_IMAGE','jasa','Foto portofolio Jasa'],['PORTFOLIO_VIDEO','jasa','Video portofolio Jasa'],
     ['BRAND_LOGO','brand','Logo Ngulik Digital'],
-    ...[...textKinds].filter(k=>!['PAGE_COPY','FAQ_ITEM','INFO_CARD'].includes(k)).flatMap(kind=>['home','auth','checkout','member_home',
+    ...[...textKinds].filter(k=>!['PAGE_COPY','FAQ_ITEM','INFO_CARD','PORTFOLIO_CARD'].includes(k)).flatMap(kind=>['home','auth','checkout','member_home',
       'member_portal','member_affiliate'].map(place=>[kind,place,'Konten '+place]))
   ];
   const verifiedMedia=[['E-Katalog Bakso Len 1 — contoh aplikasi','https://cuan74468-ux.github.io/assets/bakso-len/ekatalog-app-preview.webp','PORTFOLIO_IMAGE'],['POS Bakso Len Lite — pratinjau','https://cuan74468-ux.github.io/assets/proyek-pos-sederhana.jpg','PORTFOLIO_IMAGE'],['Foto produk AI — contoh karya madu','https://cuan74468-ux.github.io/assets/uploads/5c62ad9ec6ea42f1a36e3cd9b8a33556.png','PORTFOLIO_IMAGE'],['Video promosi Bakso Len — sampul','https://cuan74468-ux.github.io/assets/bakso-len/Bakso-Len-Promo-Cover.jpg','PORTFOLIO_IMAGE'],['Dapur Vibe Coder — sampul buku','https://cuan74468-ux.github.io/buku-pintar-vibe-coder/Dapur_Vibe_Coder_Mockup.jpg','PORTFOLIO_IMAGE']];
@@ -298,6 +298,7 @@
       '<div class="field"><label for="content-route">Halaman tujuan</label>'+
       '<select class="input" id="content-route" name="cta_route"><option value="">Tanpa tombol</option>'+
       routes.map(k=>'<option value="'+k+'" '+(String(draft.cta_route||'').replace(/^#/,'')===k?'selected':'')+'>'+pageLabel(k)+'</option>').join('')+
+      (selected&&({ 'CNT-PORT-BAKSOLEN-EKATALOG':'PORTFOLIO_CARD','CNT-SVC-BAKSOLEN-EKATALOG':'SERVICE_CARD','CNT-VID-BAKSOLEN-PROMO':'PROMO' })[selected.content_id]===draft.kind&&draft.placement==='home'?'<option value="https://cuan74468-ux.github.io/bakso-len-1-menu/" '+(draft.cta_route==='https://cuan74468-ux.github.io/bakso-len-1-menu/'?'selected':'')+'>Contoh E-Katalog Bakso Len 1</option>':'')+
       '<option value="https://cuan74468-ux.github.io/buku-pintar-vibe-coder/" '+(draft.cta_route==='https://cuan74468-ux.github.io/buku-pintar-vibe-coder/'?'selected':'')+'>Dapur Vibe Coder (khusus kartu informasi)</option>'+
       '</select></div></div>'+
       '<div class="grid-2"><div class="field"><label for="content-order">Urutan</label>'+

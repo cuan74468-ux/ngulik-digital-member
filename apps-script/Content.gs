@@ -8,7 +8,7 @@ var NGD_CONTENT_KINDS_=['HERO','FEATURE_ICON','PRODUCT_IMAGE','PAGE_COVER','NAV_
  'HIGHLIGHT_PILL','USECASE_CARD','FEATURE_CARD','FEATURE_BULLET','NOTICE_BOX','SERVICE_CARD',
  'BENEFIT_LIST','BENEFIT_BULLET','SECTION_HEADING','CTA_BUTTON','AUTH_COPY','AUTH_FIELD',
  'CHECKOUT_GUIDE','CHECKOUT_STEP','WA_TEMPLATE','MEMBER_COPY','MEMBER_CARD','PORTAL_NOTICE','AFFILIATE_INFO',
- 'HERO_ACTION','SECTION_HEADER','FEATURE_ITEM','CHECKOUT_COPY','MEMBER_GREETING','DISCLAIMER','PAGE_COPY','FAQ_ITEM','PORTFOLIO_IMAGE','PORTFOLIO_VIDEO','INFO_CARD'];
+ 'HERO_ACTION','SECTION_HEADER','FEATURE_ITEM','CHECKOUT_COPY','MEMBER_GREETING','DISCLAIMER','PAGE_COPY','FAQ_ITEM','PORTFOLIO_IMAGE','PORTFOLIO_VIDEO','INFO_CARD','PORTFOLIO_CARD'];
 var NGD_CONTENT_TEXT_KINDS_=NGD_CONTENT_KINDS_.slice(8).filter(function(k){return k!=='PORTFOLIO_IMAGE'&&k!=='PORTFOLIO_VIDEO';});
 var NGD_CONTENT_ROUTES_=['beranda','belajar','katalog','jasa','ai','affiliate','dukungan','login','akun','daftar','masuk','auth','checkout','member','portal','portal-belajar','ajak-teman'];
 var NGD_CONTENT_FIELDS_=[
@@ -143,6 +143,11 @@ function contentDate_(value,label) {
     'VALIDATION','Tanggal '+label+' tidak valid.');
   return date;
 }
+// Only the already-published Bakso Len examples may link to the owned demo.
+function ngdApprovedBaksoExample_(row){
+  var kinds={'CNT-PORT-BAKSOLEN-EKATALOG':'PORTFOLIO_CARD','CNT-SVC-BAKSOLEN-EKATALOG':'SERVICE_CARD','CNT-VID-BAKSOLEN-PROMO':'PROMO'};
+  return Object.prototype.hasOwnProperty.call(kinds,String(row.content_id||''))&&kinds[row.content_id]===row.kind&&row.placement==='home'&&row.cta_route==='https://cuan74468-ux.github.io/bakso-len-1-menu/';
+}
 function contentPlacement_(kind,value) {
   var place=String(value||'').trim();
   var valid=false;
@@ -160,7 +165,7 @@ function contentPlacement_(kind,value) {
     valid=['home','auth','checkout','member_home','member_portal','member_affiliate'].indexOf(place)>=0;
   if(kind==='PAGE_COPY')valid=['jasa','dukungan','ai'].indexOf(place)>=0;
   if(kind==='FAQ_ITEM')valid=place==='dukungan';
-  if(kind==='INFO_CARD')valid=place==='home';
+  if(kind==='INFO_CARD'||kind==='PORTFOLIO_CARD')valid=place==='home';
   if(kind==='PORTFOLIO_IMAGE'||kind==='PORTFOLIO_VIDEO')valid=place==='jasa';
   require_(valid,'VALIDATION','Lokasi gambar tidak dikenali untuk jenis konten ini.');
   return place;
@@ -196,7 +201,8 @@ function contentPayload_(p,existing) {
   var approvedFreeLink=draft.kind==='INFO_CARD'&&draft.placement==='home'&&
     String(p.content_id||'')==='CNT-FREE-REDIRECT'&&String(p.cta_route||'').trim()==='https://cuan74468-ux.github.io/buku-pintar-vibe-coder/';
   require_(draft.kind!=='INFO_CARD'||approvedFreeLink,'VALIDATION','Kartu informasi hanya untuk tautan Dapur Vibe Coder yang disetujui.');
-  require_(!draft.cta_route||approvedFreeLink||NGD_CONTENT_ROUTES_.indexOf(draft.cta_route)>=0,
+  var approvedBakso=ngdApprovedBaksoExample_({content_id:String(p.content_id||''),kind:draft.kind,placement:draft.placement,cta_route:String(p.cta_route||'').trim()});
+  require_(!draft.cta_route||approvedFreeLink||approvedBakso||NGD_CONTENT_ROUTES_.indexOf(draft.cta_route)>=0,
     'VALIDATION','Tujuan tombol tidak diizinkan.');
   require_(!draft.cta_label||!!draft.cta_route||
     (draft.placement==='auth'&&draft.kind==='CTA_BUTTON')||
@@ -257,6 +263,7 @@ function contentPublicList_() {
     return row.status==='PUBLISHED'&&
       NGD_CONTENT_KINDS_.indexOf(row.kind)>=0&&
       (row.kind!=='INFO_CARD'||(row.content_id==='CNT-FREE-REDIRECT'&&row.placement==='home'&&row.cta_route==='https://cuan74468-ux.github.io/buku-pintar-vibe-coder/'))&&
+      (row.kind!=='PORTFOLIO_CARD'||row.placement==='home')&&
       starts!==null&&ends!==null&&
       (!starts||starts<=nowWib)&&
       (!ends||ends>=nowWib);
@@ -334,6 +341,11 @@ function contentSetStatus_(admin,p) {
       require_(NGD_CONTENT_KINDS_.indexOf(old.kind)>=0,'VALIDATION','Format banner lama tidak dapat diterbitkan. Buat HERO atau PROMO baru.');
       if(old.kind==='PORTFOLIO_VIDEO')contentVideoPath_(old.image_path);
       if(old.kind==='PORTFOLIO_IMAGE')contentImagePath_(old.image_path,false);
+      if(old.kind==='PORTFOLIO_CARD'){
+        contentPlacement_(old.kind,old.placement);
+        contentImagePath_(old.image_path,false);
+        require_(!old.cta_route||ngdApprovedBaksoExample_(old)||NGD_CONTENT_ROUTES_.indexOf(String(old.cta_route).replace(/^#/,''))>=0,'VALIDATION','Tujuan tombol tidak diizinkan.');
+      }
       var starts=ngdContentDateCell_(old.start_date),ends=ngdContentDateCell_(old.end_date);
       require_(starts!==null&&ends!==null&&(!starts||!ends||starts<=ends),'VALIDATION','Jadwal tayang tidak valid.');
     }
