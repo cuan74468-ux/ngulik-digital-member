@@ -264,7 +264,7 @@ function activatePreview(){
 
 const state={
   route:'beranda',token:sessionStorage.getItem(tokenKey)||'',me:null,qa:false,
-  info:null,catalog:[],catalogLoaded:false,cmsLoaded:false,cmsReadError:false,productDetailId:'',productDetailReturnRoute:'katalog',siteContent:[],publicSettings:{},adminContent:[],contentEditId:'',contentPresetProductId:'',contentRequestId:null,legacyCmsTab:'ai_tools',legacyCmsSelectedId:'',legacyCmsItems:{},legacyCmsLoading:false,legacyCmsError:'',heroIndex:0,heroPaused:false,home:null,modules:[],tools:[],publicTools:[],publicToolsLoaded:false,orders:[],
+  info:null,catalog:[],catalogLoaded:false,cmsLoaded:false,cmsReadError:false,productDetailId:'',productDetailReturnRoute:'katalog',siteContent:[],publicSettings:{},adminContent:[],cmsMediaFiles:[],cmsWrapper:null,contentEditId:'',contentPresetProductId:'',contentRequestId:null,legacyCmsTab:'ai_tools',legacyCmsSelectedId:'',legacyCmsItems:{},legacyCmsLoading:false,legacyCmsError:'',heroIndex:0,heroPaused:false,home:null,modules:[],tools:[],publicTools:[],publicToolsLoaded:false,orders:[],
   affiliates:null,partnerShelf:[],partnerShelfLoaded:false,waitlist:[],members:[],adminOrders:[],adminSummary:null,
   reconciliation:null,selectedProduct:null,lastOrder:null,checkoutProductId:'',checkoutRequestId:null,orderDetailLoading:false,checkoutReturnRoute:'katalog',loading:false,
   memberProducts:[],creditHistory:[],memberDashboardReads:null,supportTickets:[],supportReleases:[],supportOverview:null,
@@ -2074,7 +2074,7 @@ function viewAdminCatalog(){
   return intro+'<div class="catalog-admin-layout"><div>'+entries+'</div>'+form+'</div>';
 }
 const contentWriteEnabled=()=>isAdmin()&&!state.qa&&!!state.token&&isWriteEnabled()&&config.contentEnabled===true&&
-  state.workspaceInfo?.workspace==='NGD_STAGING'&&state.workspaceInfo?.environment==='STAGING'&&state.workspaceInfo?.mutations_enabled===true;
+  state.workspaceInfo?.workspace==='NGD_STAGING'&&state.workspaceInfo?.environment==='STAGING'&&state.workspaceInfo?.content_enabled===true;
 const ngdTextContentKinds_=new Set(['HIGHLIGHT_PILL','USECASE_CARD','FEATURE_CARD',
   'FEATURE_BULLET','NOTICE_BOX','SERVICE_CARD','BENEFIT_LIST','BENEFIT_BULLET',
   'SECTION_HEADING','CTA_BUTTON','AUTH_COPY','AUTH_FIELD','CHECKOUT_GUIDE',
@@ -2083,14 +2083,14 @@ function viewAdminContent(){
   const editorial=window.NGD_CONTENT_UI?
     window.NGD_CONTENT_UI.admin({authorized:isAdmin(),items:state.adminContent,
       selectedId:state.contentEditId,defaultPlacement:state.contentPresetProductId,
-      products:adminCatalogItems(),enabled:contentWriteEnabled()}):
+      products:adminCatalogItems(),enabled:contentWriteEnabled(),mediaFiles:state.cmsMediaFiles,wrapper:state.cmsWrapper,uploadEnabled:contentWriteEnabled()&&state.workspaceInfo?.cms_media_upload_enabled===true}):
     empty('Editor belum tersedia','Komponen pengelolaan konten belum termuat.');
   const legacy=window.NGD_ADMIN_LEGACY_CMS?.render({
     authorized:isAdmin(),table:state.legacyCmsTab,items:state.legacyCmsItems[state.legacyCmsTab]||[],
     selectedId:state.legacyCmsSelectedId,loading:state.legacyCmsLoading,error:state.legacyCmsError,
     enabled:contentWriteEnabled()&&state.workspaceInfo?.mutations_enabled===true
   })||'';
-  return editorial+legacy;
+  return editorial+'<details class="surface"><summary>Konfigurasi modul lanjutan</summary>'+legacy+'</details>';
 }
 async function loadLegacyCms_(){
   if(!isAdmin()||!state.token)return;
@@ -2605,6 +2605,38 @@ document.addEventListener('change',e=>{
   if(e.target?.id==='content-kind')updateContentPreview_();
   if(['cms-place','cms-status','cms-media'].includes(e.target?.id))filterContentList_();
 });
+async function uploadCmsMedia_(button){
+  if(!contentWriteEnabled()||state.workspaceInfo?.cms_media_upload_enabled!==true)return;
+  const form=by('content-editor-form'),file=by('content-upload-file')?.files?.[0],status=by('content-upload-status');
+  if(!file||!form)return toast('Pilih file foto atau video dahulu.',true);
+  const video=form.querySelector('[name="kind"]')?.value==='PORTFOLIO_VIDEO';
+  const allowed=video?['video/mp4','video/webm']:['image/jpeg','image/png','image/webp'];
+  if(!allowed.includes(file.type)||!file.size||file.size>(video?8:2)*1024*1024)return toast(video?'Pilih MP4/WebM maksimal 8 MB.':'Pilih JPG/PNG/WebP maksimal 2 MB.',true);
+  const token=state.token,session=()=>state.token===token&&isAdmin()&&state.route==='konten';
+  if(!confirm('File ini akan menjadi aset publik website. Lanjutkan unggah?'))return;
+  button.disabled=true;if(status)status.textContent='Mengunggah… jangan tutup halaman.';
+  try{
+    const base64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=reject;reader.onload=()=>resolve(String(reader.result||'').split(',')[1]||'');reader.readAsDataURL(file);});
+    if(!session())return;
+    const result=await api('adminUploadCmsMedia',{mime:file.type,base64},token,{write:true,timeoutMs:120000});
+    if(!session())return;
+    const path=String(result?.path||'');
+    if(!/^assets\/media\/cms\/[a-f0-9]{64}\.(?:jpg|png|webp|mp4|webm)$/.test(path))throw new Error('Respons media tidak valid.');
+    if(!state.cmsMediaFiles.some(x=>x.path===path))state.cmsMediaFiles.push({path,size:file.size});
+    if(by('content-editor-form')===form){by('content-image').value=path;updateContentPreview_();if(status)status.textContent='File tersimpan. Tunggu publikasi aset GitHub Pages, lalu simpan draf dan periksa pratinjau sebelum terbit.';}
+    toast('Aset tersimpan. Publikasi website mungkin memerlukan waktu.');
+  }catch(error){if(session()){if(status)status.textContent='Unggah belum terkonfirmasi. Coba file yang sama kembali.';toast(error?.message||'Unggah gagal.',true);}}
+  finally{button.disabled=false;}
+}
+async function saveCmsWrapper_(form){
+  if(!contentWriteEnabled()||!state.cmsWrapper)return;
+  const token=state.token,url=String(new FormData(form).get('url')||'').trim(),button=form.querySelector('button[type=submit]');
+  if(!/^https:\/\/share\.gemini\.google\/[A-Za-z0-9_-]+$/.test(url))return toast('Masukkan tautan Gemini Canvas yang dibagikan.',true);
+  if(button)button.disabled=true;
+  try{const result=await api('adminSetCmsWrapper',{url},token,{write:true});if(state.token!==token||!isAdmin())return;state.cmsWrapper=result;toast('Tautan Studio AI tersimpan.');if(state.route==='konten')render();}
+  catch(error){if(state.token===token)toast(error.message,true);}
+  finally{if(button)button.disabled=false;}
+}
 async function submitContentForm_(form){
   if(!isAdmin()||!contentWriteEnabled())return toast('Edit konten belum tersedia.',true);
   const fd=new FormData(form),id=String(form.dataset.contentId||'');
@@ -2773,7 +2805,7 @@ function render(){
     '<section class="ngd-role-gate"><p class="eyebrow">RUANG PENGELOLA</p><h1>Anda berada di mode Admin.</h1><p>Untuk mengelola produk dan pesanan, gunakan modul Admin. Etalase pembeli tidak ditampilkan dalam ruang operasional.</p><button type="button" class="btn btn-primary" data-route="admin">Kembali ke Panel Admin</button></section>':
     (routes[state.route]||viewHome)();
   // Catalog has a single authoritative HERO slot; do not stack PAGE_COVER above it.
-  if(ownerUatActive_())screen='<section class="surface" role="status"><strong>Mode Uji Owner · STAGING</strong><p class="card-desc">Akses sementara untuk meninjau fasilitas. Tiket belum lunas; transaksi, pencairan, dan perubahan data tetap ditutup.</p></section>'+screen;
+  if(ownerUatActive_())screen='<section class="surface" role="status"><strong>Mode Uji Owner · STAGING</strong><p class="card-desc">Akses sementara untuk meninjau fasilitas. Tiket belum lunas; transaksi, pencairan, dan perubahan data member tetap ditutup.</p></section>'+screen;
   by('screen').innerHTML=screen;
   syncStudioGrantCard_();
   syncStudioAdminCard_();
@@ -3309,6 +3341,9 @@ async function loadRoute(route){
     if(route==='konten'&&isAdmin()){
       state.adminContent=await sessionApi('adminListContent',{},token);
       try{state.workspaceInfo=await sessionApi('getStagingWorkspaceInfo',{},token);}catch{state.workspaceInfo=null;}
+      state.cmsMediaFiles=[];state.cmsWrapper=null;
+      try{state.cmsWrapper=await sessionApi('adminGetCmsWrapper',{},token);}catch(e){if(!sameSession())return;}
+      if(state.workspaceInfo?.cms_media_upload_enabled===true){try{state.cmsMediaFiles=await sessionApi('adminListCmsMedia',{},token);}catch(e){if(!sameSession())return;}}
       await loadLegacyCms_();
       if(state.contentPresetProductId){
         const photo=state.adminContent.find(x=>x.kind==='PRODUCT_IMAGE'&&
@@ -3545,7 +3580,7 @@ function clearPrivateCommandCenter_(){
   state.supportOverview=null;state.adminSupportTickets=[];state.ticketDetail=null;
   state.services=[];state.waitlist=[];state.members=[];state.adminOrders=[];
   state.adminSummary=null;state.reconciliation=null;state.adminRuntime=null;
-  state.adminSettings=null;state.adminContent=[];state.adminCatalog=[];
+  state.adminSettings=null;state.adminContent=[];state.cmsMediaFiles=[];state.cmsWrapper=null;state.adminCatalog=[];
   state.legacyCmsItems={};state.legacyCmsSelectedId='';state.legacyCmsError='';
   state.memberSearch=null;state.member360=null;state.selectedMemberId=null;
 }
@@ -4451,7 +4486,7 @@ document.addEventListener('click',async(e)=>{
     state.marketplaceSearch='';state.catalogFilter='semua';state.marketplaceSort='default';
     render();return;
   }
-  const target=e.target.closest('[data-cms-table],[data-cms-edit],[data-cms-new],[data-product-detail],[data-market-product],[data-checkout-product],[data-checkout-create],[data-public-step],[data-partner-scroll],[data-partner-out],[data-ai-category],[data-ai-open],[data-ai-select],[data-hero-step],[data-hero-index],[data-hero-pause],[data-content-new],[data-content-create],[data-content-asset],[data-content-video],[data-content-edit],[data-content-status],[data-service-id],[data-service-go],[data-catalog-edit],[data-catalog-image],[data-catalog-active],[data-route],[data-buy],[data-catalog-filter],[data-catalog-go],[data-action],[data-copy],[data-ticket-id],[data-member-id],[data-publish-release],[data-impact-action],[data-lms-action],[data-lms-filter],[data-portal-filter],[data-lms-lesson-open],[data-lms-next],[data-payment-admin],[data-payment-open],[data-order-detail]');
+  const target=e.target.closest('[data-cms-table],[data-cms-edit],[data-cms-new],[data-product-detail],[data-market-product],[data-checkout-product],[data-checkout-create],[data-public-step],[data-partner-scroll],[data-partner-out],[data-ai-category],[data-ai-open],[data-ai-select],[data-hero-step],[data-hero-index],[data-hero-pause],[data-content-new],[data-content-create],[data-cms-filter-page],[data-content-upload],[data-content-asset],[data-content-video],[data-content-edit],[data-content-status],[data-service-id],[data-service-go],[data-catalog-edit],[data-catalog-image],[data-catalog-active],[data-route],[data-buy],[data-catalog-filter],[data-catalog-go],[data-action],[data-copy],[data-ticket-id],[data-member-id],[data-publish-release],[data-impact-action],[data-lms-action],[data-lms-filter],[data-portal-filter],[data-lms-lesson-open],[data-lms-next],[data-payment-admin],[data-payment-open],[data-order-detail]');
   if(!target)return;
   if(target.dataset.action==='retry-public-content'){
     if(state.qa)return;
@@ -4576,17 +4611,21 @@ document.addEventListener('click',async(e)=>{
     if(!['home','catalog','member_home','portfolio-photo','portfolio-video'].includes(place))return;
     state.contentEditId='';state.contentPresetProductId=place;state.contentRequestId=null;render();
     document.getElementById('content-editor-form')?.scrollIntoView?.({block:'nearest'});
+  }else if(target.hasAttribute('data-cms-filter-page')){
+    if(!isAdmin())return;const select=by('cms-place');if(select){select.value=String(target.dataset.cmsFilterPage||'');filterContentList_();}
+  }else if(target.hasAttribute('data-content-upload')){
+    await uploadCmsMedia_(target);
   }else if(target.hasAttribute('data-content-video')){
     if(!isAdmin()||!contentWriteEnabled())return;
     const asset=String(target.dataset.contentVideo||''),form=by('content-editor-form');
     if(form?.querySelector('[name="kind"]')?.value!=='PORTFOLIO_VIDEO')return toast('Pilih Tambah video atau jenis Portofolio video dahulu.',true);
-    if(asset!==window.NGD_CONTENT_UI?.verifiedVideo||!window.NGD_CONTENT_UI?.videoPath(asset))return;
+    if(!window.NGD_CONTENT_UI?.videoPath(asset)||!(asset===window.NGD_CONTENT_UI?.verifiedVideo||state.cmsMediaFiles.some(x=>x.path===asset)||state.adminContent.some(x=>x.kind==='PORTFOLIO_VIDEO'&&x.status!=='ARCHIVED'&&x.image_path===asset)))return;
     const field=by('content-image');if(field){field.value=asset;updateContentPreview_();}
   }else if(target.hasAttribute('data-content-asset')){
     if(!isAdmin())return;
     const asset=String(target.dataset.contentAsset||'');
     if(!contentWriteEnabled()||!window.NGD_CONTENT_UI?.mediaPath(asset)||
-      !(window.NGD_CONTENT_UI?.verifiedAsset(asset)||state.adminContent.some(r=>r.status!=='ARCHIVED'&&r.kind!=='PORTFOLIO_VIDEO'&&r.image_path===asset)))return;
+      !(window.NGD_CONTENT_UI?.verifiedAsset(asset)||state.cmsMediaFiles.some(x=>x.path===asset)||state.adminContent.some(r=>r.status!=='ARCHIVED'&&r.kind!=='PORTFOLIO_VIDEO'&&r.image_path===asset)))return;
     const field=document.getElementById('content-image');
     if(field?.form?.querySelector('[name="kind"]')?.value==='PORTFOLIO_VIDEO')return toast('Gunakan bank video untuk konten video.',true);
     if(field){field.value=asset;updateContentPreview_();}
@@ -4746,11 +4785,12 @@ document.addEventListener('submit',(e)=>{
   const id=e.target.id||(e.target.classList?.contains('ai-form')?'ai-run-form':'');
   if(!['admin-pin-form','content-editor-form','service-brief-form','service-quote-form','admin-catalog-form','profile-form','auth-form','support-create-form','ticket-reply-form',
     'ticket-status-form','ticket-priority-form','release-create-form','member-search-form','support-filter-form',
-    'admin-public-settings-form','admin-legacy-cms-form',
+    'admin-public-settings-form','admin-legacy-cms-form','admin-cms-wrapper-form',
     'lms-course-form','lms-lesson-form','lms-ai-form','lms-ai-result-form','ai-run-form','admin-payment-form'].includes(id))return;
   e.preventDefault();
   if(id==='admin-pin-form')changeAdminPin_(e.target);
   if(id==='content-editor-form')submitContentForm_(e.target);
+  if(id==='admin-cms-wrapper-form')saveCmsWrapper_(e.target);
   if(id==='admin-legacy-cms-form')saveLegacyCms_(e.target);
   if(id==='service-brief-form')submitServiceBrief(e.target);
   if(id==='service-quote-form')submitServiceQuote(e.target);
