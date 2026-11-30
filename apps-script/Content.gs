@@ -20,7 +20,9 @@ function ngdCmsWriteAllowed_(){
   if(mutationsEnabled_())return true;
   var p=PropertiesService.getScriptProperties();
   if(p.getProperty('NGD_CMS_EDITOR_ENABLED')!=='true')return false;
-  try{var s=ngdStagingWorkspaceInfo_();return s.workspace==='NGD_STAGING'&&s.environment==='STAGING';}
+  // Mirror the workspace identity invariant without calling the workspace
+  // response builder (which itself reports the CMS flag).
+  try{var id=String(p.getProperty('NGD_DB_ID')||'').trim();var otp=String(p.getProperty('NGD_OTP_STAGING_DB_ID')||'').trim();return p.getProperty('NGD_ENVIRONMENT')==='STAGING'&&!!id&&String(p.getProperty('NGD_ADMIN_LOGIN_DB_ID')||'').trim()===id&&(!otp||otp===id)&&p.getProperty('NGD_ADMIN_LOGIN_ENABLED')==='true'&&String(db_().getId())===id;}
   catch(ignore){return false;}
 }
 function ngdCmsMediaReady_(){
