@@ -1,4 +1,4 @@
-import {api, ApiError, isConnected, isWriteEnabled, createRequestId} from './api.js?v=20261114-adminauth1';
+import {api, ApiError, isConnected, isWriteEnabled, createRequestId} from './api.js?v=20261114-adminauth1-role-final1';
 import {studioAdminVisible, mountStudioAdminCard} from './studio-admin.js?v=20261126-pilot1';
 import {studioPilotVisible, mountStudioGrantCard} from './studio-grant.js?v=20261126-pilot1';
 
@@ -2094,19 +2094,22 @@ function viewAdminContent(){
 }
 async function loadLegacyCms_(){
   if(!isAdmin()||!state.token)return;
-  const tab=state.legacyCmsTab;state.legacyCmsLoading=true;state.legacyCmsError='';render();
+  const tab=state.legacyCmsTab,token=state.token;
+  const current=()=>isAdmin()&&state.token===token&&state.route==='konten'&&state.legacyCmsTab===tab;
+  state.legacyCmsLoading=true;state.legacyCmsError='';render();
   try{
-    const rows=await api('adminListLegacyCms',{table:tab},state.token);
-    if(!isAdmin()||state.legacyCmsTab!==tab)return;
+    const rows=await api('adminListLegacyCms',{table:tab},token);
+    if(!current())return;
     if(!Array.isArray(rows))throw Error('Respons tabel CMS tidak sesuai.');
     state.legacyCmsItems[tab]=rows;
-  }catch(error){state.legacyCmsError=error.message||'Editor belum tersedia pada GAS STAGING.';}
-  finally{state.legacyCmsLoading=false;render();}
+  }catch(error){if(current())state.legacyCmsError=error.message||'Editor belum tersedia. Coba muat ulang.';}
+  finally{if(current()){state.legacyCmsLoading=false;render();}}
 }
 async function saveLegacyCms_(form){
   if(!isAdmin()||!contentWriteEnabled()||state.workspaceInfo?.mutations_enabled!==true)
     return toast('Penyuntingan hanya tersedia saat STAGING mengizinkan perubahan.',true);
-  const table=form.dataset.cmsFormTable,spec=window.NGD_ADMIN_LEGACY_CMS?.specs?.[table];
+  const table=form.dataset.cmsFormTable,spec=window.NGD_ADMIN_LEGACY_CMS?.specs?.[table],token=state.token;
+  const current=()=>isAdmin()&&state.token===token&&state.route==='konten'&&state.legacyCmsTab===table;
   if(!spec)return;
   const id=String(form.elements.namedItem('id')?.value||'').trim();
   const old=(state.legacyCmsItems[table]||[]).find(x=>String(x[spec.id])===id);
@@ -2120,11 +2123,12 @@ async function saveLegacyCms_(form){
   if(button)button.disabled=true;
   try{
     await api('adminSaveLegacyCms',{table,id,is_new:!old,revision:old?.revision||'',values},
-      state.token,{write:true});
+      token,{write:true});
+    if(!current())return;
     state.legacyCmsSelectedId=id;
-    await loadLegacyCms_();toast('Konten disimpan di STAGING.');
-  }catch(error){toast(error.message||'Gagal menyimpan konten.',true);
-    if(button)button.disabled=false;}
+    await loadLegacyCms_();if(current())toast('Konten berhasil disimpan.');
+  }catch(error){if(current())toast(error.message||'Gagal menyimpan konten.',true);}
+  finally{if(button)button.disabled=false;}
 }
 
 const serviceWriteEnabled=()=>isWriteEnabled()&&config.serviceEnabled===true;
@@ -3593,7 +3597,7 @@ function clearPrivateCommandCenter_(){
   state.services=[];state.waitlist=[];state.members=[];state.adminOrders=[];
   state.adminSummary=null;state.reconciliation=null;state.adminRuntime=null;
   state.adminSettings=null;state.adminContent=[];state.cmsMediaFiles=[];state.cmsWrapper=null;state.adminCatalog=[];
-  state.legacyCmsItems={};state.legacyCmsSelectedId='';state.legacyCmsError='';
+  state.legacyCmsItems={};state.legacyCmsSelectedId='';state.legacyCmsError='';state.legacyCmsLoading=false;
   state.memberSearch=null;state.member360=null;state.selectedMemberId=null;
 }
 async function logout(){
@@ -3601,11 +3605,13 @@ async function logout(){
   state.token='';state.me=null;state.pendingPurchaseId='';state.pendingServiceRequest=false;sessionStorage.removeItem(tokenKey);
   clearPrivateCommandCenter_();
   go('beranda');
+  let revoked=!token;
   if(token&&isConnected()){
-    try{await api(wasAdmin?'adminLogout':'logout',{},token,
-      {write:true,adminAuth:wasAdmin});}catch{}
+    try{const result=await api(wasAdmin?'adminLogout':'logout',{},token,
+      {write:true,adminAuth:wasAdmin});revoked=result?.success===true;}
+    catch(error){revoked=error?.code==='UNAUTHORIZED';}
   }
-  toast('Anda sudah keluar.');
+  if(!state.token&&!state.me)toast(revoked?'Anda sudah keluar.':'Anda sudah keluar dari perangkat ini, tetapi penutupan sesi server belum terkonfirmasi. Jika memakai perangkat bersama, tutup tab browser.',!revoked);
 }
 async function changeAdminPin_(form){
   if(!isAdmin()||!adminLoginEnabled())return toast('Perubahan PIN belum tersedia.',true);
