@@ -62,20 +62,20 @@
     "VisualSetupSekali.js"
   ],
   "approval": {
-    "status": "APPROVED",
-    "baselineVersion": 38,
-    "baselineDigest": "1b2803970ad8f7bf72aa1387f5a4c45fa030906abe9cc174807a15aa9b18eac1",
-    "candidateDigest": "6a5a4c37cb2cfc5806137558be611d63d7a61b65e3559439ba3a0b94cbd32470",
+    "status": "PENDING",
+    "baselineVersion": 39,
+    "baselineDigest": "6a5a4c37cb2cfc5806137558be611d63d7a61b65e3559439ba3a0b94cbd32470",
+    "candidateDigest": null,
     "triggerHandlers": [
       "ngdDailyExecutiveReportTask"
     ],
-    "triggerAuditComplete": true,
-    "sideEffectsReviewed": true,
-    "reviewReference": "Owner authorized completion and independent STAGING testing on 30 Nov 2026. Protected read-only audit run 46389981620 (#22) on e1f0f8edd048aa3ba72d1e6a207d74bb0a18f802: v38 exact editor/deployment, 28 files, only Kode.js and Content.js changed, none removed; credential owner and direct read PASS. CI and browser PASS. Last Owner-supplied trigger inventory 29 Nov: one ngdDailyExecutiveReportTask; candidate does not change trigger code or install triggers. No new live trigger inventory claimed; stop if changed. CMS public media write path is separately gated and credential configuration is not authorized by this package; no actual uploads, financial activation, paid entitlement, or production changes during deployment. Exact final protected audit at approved main SHA required; rollback v38."
+    "triggerAuditComplete": false,
+    "sideEffectsReviewed": false,
+    "reviewReference": "Fresh protected audit and review required; previous v39 approval cannot authorize changed code. UAT mutations must be closed before deployment."
   },
   "releaseProfile": {
     "mode": "membership-49k-legacy-inventory",
-    "scope": "Admin CMS workspace candidate, two existing managed files only. Require exact v38 baseline fingerprint, protected audit, new approval and v38 rollback; no new deployment or database."
+    "scope": "Final strict credit policy and existing Bakso Len CMS portfolio; only Kode.js and Content.js, exact v39 baseline, no financial changes or new database."
   },
   "previousRelease": {
     "releaseProfile": {
@@ -134,5 +134,25 @@
     },
     "deployedVersion": 38,
     "verification": "Owner UI showed version 38 and endpoint source marker ngd-gas-staging-20261130-owner-uat-candidate; complete editor/deployment fingerprint attestation pending."
+  },
+  "cmsRoleRelease": {
+    "releaseProfile": {
+      "mode": "membership-49k-legacy-inventory",
+      "scope": "Admin CMS workspace candidate, two existing managed files only. Require exact v38 baseline fingerprint, protected audit, new approval and v38 rollback; no new deployment or database."
+    },
+    "approval": {
+      "status": "APPROVED",
+      "baselineVersion": 38,
+      "baselineDigest": "1b2803970ad8f7bf72aa1387f5a4c45fa030906abe9cc174807a15aa9b18eac1",
+      "candidateDigest": "6a5a4c37cb2cfc5806137558be611d63d7a61b65e3559439ba3a0b94cbd32470",
+      "triggerHandlers": [
+        "ngdDailyExecutiveReportTask"
+      ],
+      "triggerAuditComplete": true,
+      "sideEffectsReviewed": true,
+      "reviewReference": "Owner authorized completion and independent STAGING testing on 30 Nov 2026. Protected read-only audit run 46389981620 (#22) on e1f0f8edd048aa3ba72d1e6a207d74bb0a18f802: v38 exact editor/deployment, 28 files, only Kode.js and Content.js changed, none removed; credential owner and direct read PASS. CI and browser PASS. Last Owner-supplied trigger inventory 29 Nov: one ngdDailyExecutiveReportTask; candidate does not change trigger code or install triggers. No new live trigger inventory claimed; stop if changed. CMS public media write path is separately gated and credential configuration is not authorized by this package; no actual uploads, financial activation, paid entitlement, or production changes during deployment. Exact final protected audit at approved main SHA required; rollback v38."
+    },
+    "deployedVersion": 39,
+    "verification": "Exact v39 editor and deployment attestation run 46392683398; rollback v38. Owner later enabled mutations for UAT."
   }
 }
