@@ -1,4 +1,4 @@
-/* Shared NGD presentation contract; no role, API or payment changes. */
+/**/
 :root {
 --ngds-bg:#f8f7f4;--ngds-board:#f0eee9;--ngds-paper:#FFFFFF;
 --ngds-ink:#242620;--ngds-muted:#555951;--ngds-violet:#b42318;
@@ -540,14 +540,14 @@ html body.ngd-public-app[data-app-role="admin"]:not(#ngd) #screen :is(.admin-ope
 font-family:var(--ngds-heading)!important;
 }
 html body.ngd-public-app[data-app-role="admin"]:not(#ngd) #screen :is(.admin-runtime-flags,.admin-stats,.admin-modules) {min-width:0}
-/* Pro overview: an explicit page composition, not another route palette. */
+/**/
 .ngds-admin-overview{display:grid;gap:var(--ngds-grid-gap);max-width:var(--ngds-content-width);margin-inline:auto;min-width:0}
 .ngds-admin-overview .section-gap{margin-top:0}
 .ngds-admin-overview .admin-module-card{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0}
 .ngds-admin-overview .admin-module-card .card-desc{flex:1;margin:0}
 .ngds-admin-overview .admin-module-card button{margin-top:auto;min-height:44px}
 .ngds-admin-overview .admin-start-actions{padding:var(--ngds-pad);border:var(--ngds-line);border-radius:var(--ngds-radius);background:var(--ngds-paper);box-shadow:var(--ngds-shadow)}
-/* Shared page hierarchy, not a separate role theme. Preserve widget-specific headings. */
+/**/
 body.ngd-public-app #screen :is(.market-header,.ngdb-hero,.ngdb-help-intro,.ai-catalog-intro,.ngd-member-page-intro,.ngd-member-services,.partner-public-intro,.partner-hero,.learning-intro,.learning-portal-hero,.ngd-help-hero,.admin-operations-intro,.checkout-heading) h1{font-size:var(--ngds-h1);line-height:1.2}
 body.ngd-public-app #screen :is(.ngdl-section-top,.ngdb-heading,.ngdm-section-head,.market-results-header,.admin-module-card) h2{font-size:var(--ngds-h2);line-height:1.25}
 body.ngd-public-app #screen :is(.ngdl-offer,.market-product-card,.ai-product-card,.admin-module-card) h3{font-size:var(--ngds-h3);line-height:1.35;overflow-wrap:break-word}
@@ -600,7 +600,7 @@ padding:var(--ngds-pad)!important;
 }
 }
 
-/* Shared navigation and route grammar. */
+/**/
 html body.ngd-public-app:not(#ngd){
 --ngds-header:#FFFFFF;
 --ngds-header-text:#242620;
@@ -608,7 +608,7 @@ html body.ngd-public-app:not(#ngd){
 --ngds-select:#fff0b8;
 --ngds-select-ink:#242620;
 }
-/* Shared header. */
+/**/
 html body.ngd-public-app:not(#ngd) .topbar{
 background:#fff!important;
 color:#242620!important;
@@ -653,7 +653,7 @@ font-size:clamp(9px,.73vw,11px)!important;
 font-weight:650!important;line-height:1.3!important;
 white-space:nowrap!important;
 }
-/* The real navigation is #guest-nav, not .guest-nav button in other shells. */
+/**/
 html body.ngd-public-app:not(#ngd) .topbar #guest-nav{
 background:transparent!important;color:#242620!important;
 border:0!important;
@@ -680,7 +680,7 @@ background:#fff0b8!important;color:#b42318!important;
 border-color:transparent!important;
 box-shadow:none!important;
 }
-/* Header actions. */
+/**/
 html body.ngd-public-app:not(#ngd) .topbar .top-actions{
 color:var(--ngds-header-text)!important;align-items:center!important;
 }
@@ -724,7 +724,7 @@ color:var(--ngds-ink)!important;
 html body.ngd-public-app:not(#ngd) #top-nav-drawer :is(button[aria-current="page"],button:hover){
 background:var(--ngds-lime)!important;
 }
-/* Preserve member dock's original visibility/positioning while using universal tokens. */
+/**/
 html body.ngd-public-app:not(#ngd) #member-mobile-nav{
 background:var(--ngds-header)!important;color:#242620!important;
 border-top:2px solid var(--ngds-lime)!important;
@@ -749,7 +749,7 @@ html body.ngd-public-app:not(#ngd) #mobile-nav .nav-item[aria-current="page"]{
 background:var(--ngds-lime)!important;
 color:var(--ngds-ink)!important;-webkit-text-fill-color:var(--ngds-ink)!important;
 }
-/* Shared route-level surfaces: all retain their own functional layout and status. */
+/**/
 html body.ngd-public-app:not(#ngd) #screen :is(
 .ngd-auth-v10,.ngd-home-service,.ngd-home-services,
 .ngd-member-services,.ngd-member-page-intro,
@@ -784,7 +784,7 @@ border:var(--ngds-line)!important;
 border-radius:9px!important;box-shadow:var(--ngds-shadow)!important;
 font-weight:800!important;
 }
-/* Secondary texts use one legible ink hierarchy; keep white hero text white. */
+/**/
 html body.ngd-public-app:not(#ngd) #screen :is(
 .ngdm-greeting>div>p:not(.ngdm-kicker),.ngdm-metric-label,
 .ngdm-shortcut small,.ngdl-story>p:last-child,
@@ -797,7 +797,7 @@ html body.ngd-public-app:not(#ngd) #screen .ngdm-metric:first-child .ngdm-metric
 html body.ngd-public-app:not(#ngd) #screen .ngdm-metric:last-child :is(.ngdm-metric-label,small){
 color:inherit!important;
 }
-/* Color truth for accessibility: high contrast on purple and lime. */
+/**/
 html body.ngd-public-app:not(#ngd) #screen :is(.ngdm-wallet,.ngdl-hero) a:focus-visible{
 outline-color:var(--ngds-lime)!important;
 }
@@ -917,7 +917,7 @@ font:800 12px/1.35 var(--ngds-heading);
 letter-spacing:-.015em;
 text-align:right;
 }
-/* Window chrome must not collapse dashboard/chart controls or mask statuses. */
+/**/
 html body.ngd-public-app:not(#ngd) #screen .ngd-window-frame>.ngdm-section-head{min-width:0}
 @media(max-width:600px){
 html body.ngd-public-app:not(#ngd) #screen .ngd-window-frame>.ngd-window-titlebar{min-height:42px;padding:8px 12px}
@@ -1166,3 +1166,12 @@ grid-template-columns:minmax(0,1fr)!important;padding:24px 20px!important;gap:22
 }
 html body.ngd-public-app[data-app-role="guest"]:not(#ngd) #screen .ngdl-hero .ngd-cms-hero-art:not([hidden]){aspect-ratio:4/3}
 }
+
+/* Admin catalogue: one workspace at a time; preserve native hidden semantics. */
+html body[data-app-role=admin]:not(#ngd) #screen .admin-catalog-workspace{grid-template-columns:minmax(0,1fr)}
+html body[data-app-role=admin]:not(#ngd) #screen .admin-catalog-workspace [hidden]{display:none!important}
+html body[data-app-role=admin]:not(#ngd) #screen .admin-catalog-workspace .catalog-admin-editor-head{flex-wrap:wrap}
+
+html body[data-app-role=admin]:not(#ngd) #screen .admin-catalog-workspace .catalog-admin-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+html body[data-app-role=admin]:not(#ngd) #screen .admin-catalog-workspace .catalog-admin-row-info{flex:1 1 240px;min-width:0;overflow-wrap:break-word;word-break:normal}
+
