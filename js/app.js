@@ -1842,7 +1842,7 @@ function viewCheckout(){
     (open&&officialQr?(window.NGD_CMS_SURFACES?.checkoutGuide(state.siteContent)||
       '<p role="status">Sedang memuat informasi...</p>'):'')+
     (canConfirm?'<button type="button" class="btn btn-primary btn-wide" data-action="confirm-payment">Saya sudah bayar — ajukan verifikasi</button><p class="checkout-note">Konfirmasi hanya setelah transfer berhasil. Setelah tercatat, buka detail pesanan untuk mengirim bukti ke Admin.</p>':'')+
-    (waiting&&proofWaUrl?'<a class="btn btn-primary btn-wide" data-payment-proof-wa href="'+esc(proofWaUrl)+'" target="_blank" rel="noopener noreferrer">Kirim bukti pembayaran via WhatsApp</a>':
+    (waiting&&proofWaUrl?'<a class="btn btn-primary btn-wide" data-payment-proof-wa href="'+esc(proofWaUrl)+'" target="_blank" rel="noopener noreferrer">'+esc(window.NGD_CMS_SURFACES?.checkoutButton(state.siteContent)||'Kirim bukti pembayaran via WhatsApp')+'</a>':
       waiting?'<p class="checkout-note" role="alert">Nomor WhatsApp Admin belum tersedia atau tidak valid. Hubungi Admin melalui menu Bantuan.</p>':'')+
     (open&&(!paymentEnabled()||financeBlocked)?'<p class="checkout-note"><strong>Konfirmasi pembayaran belum tersedia.</strong> Jangan transfer sebelum QRIS resmi aktif.</p>':'')+
     (paid?'<button type="button" class="btn btn-secondary btn-wide" data-route="beranda">Lihat saldo / akses saya</button>':'')+
