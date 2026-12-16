@@ -1822,7 +1822,7 @@ function viewCheckout(){
       '<p class="checkout-note">Pembayaran ke DANA Bisnis belum tersedia untuk order ini. Jangan transfer uang menggunakan gambar atau instruksi lama.</p></div>';
   const financeBlocked=state.workspaceInfo&&(state.workspaceInfo.finance_enabled===false||state.workspaceInfo.mutations_enabled===false);
   const canConfirm=open&&paymentEnabled()&&!financeBlocked&&officialQr;
-  const proofWaUrl=canConfirm?ngdPaymentProofWaUrl_(o,o.wa_admin||state.info?.wa_admin):'';
+  const proofWaUrl=(canConfirm||waiting)?ngdPaymentProofWaUrl_(o,o.wa_admin||state.info?.wa_admin):'';
   return checkoutShell_(false)+
     '<header class="checkout-heading"><div><p class="eyebrow">NGULIK DIGITAL / PESANAN</p>'+
     '<h1 id="checkout-title">Detail Pesanan</h1><p>Order '+esc(o.order_id)+'</p></div>'+
@@ -1841,9 +1841,9 @@ function viewCheckout(){
     '<section><h2>'+ (open?'Langkah pembayaran':'Status dan bantuan')+'</h2>'+paymentSection+
     (open&&officialQr?(window.NGD_CMS_SURFACES?.checkoutGuide(state.siteContent)||
       '<p role="status">Sedang memuat informasi...</p>'):'')+
-    (proofWaUrl?'<a class="btn btn-primary btn-wide" data-payment-proof-wa href="'+esc(proofWaUrl)+'" target="_blank" rel="noopener noreferrer">'+esc(window.NGD_CMS_SURFACES?.checkoutButton(state.siteContent)||
-  'Sedang memuat informasi...')+'</a>':
-      canConfirm?'<p class="checkout-note" role="alert">Nomor WhatsApp Admin belum tersedia atau tidak valid. Hubungi Admin melalui menu Bantuan; jangan kirim bukti ke nomor lain.</p>':'')+
+    (canConfirm?'<button type="button" class="btn btn-primary btn-wide" data-action="confirm-payment">Saya sudah bayar — ajukan verifikasi</button><p class="checkout-note">Konfirmasi hanya setelah transfer berhasil. Setelah tercatat, buka detail pesanan untuk mengirim bukti ke Admin.</p>':'')+
+    (waiting&&proofWaUrl?'<a class="btn btn-primary btn-wide" data-payment-proof-wa href="'+esc(proofWaUrl)+'" target="_blank" rel="noopener noreferrer">Kirim bukti pembayaran via WhatsApp</a>':
+      waiting?'<p class="checkout-note" role="alert">Nomor WhatsApp Admin belum tersedia atau tidak valid. Hubungi Admin melalui menu Bantuan.</p>':'')+
     (open&&(!paymentEnabled()||financeBlocked)?'<p class="checkout-note"><strong>Konfirmasi pembayaran belum tersedia.</strong> Jangan transfer sebelum QRIS resmi aktif.</p>':'')+
     (paid?'<button type="button" class="btn btn-secondary btn-wide" data-route="beranda">Lihat saldo / akses saya</button>':'')+
     '<button type="button" class="btn btn-ghost btn-wide" data-route="pesanan">Kembali ke pesanan</button>'+
