@@ -247,8 +247,14 @@ test('only a validated additive QRIS invoice permits CMS-owned WhatsApp proof',(
   assert.ok(view.includes('data-payment-proof-wa'));
   assert.ok(view.includes('NGD_CMS_SURFACES?.checkoutButton'));
   assert.ok(view.includes('NGD_CMS_SURFACES?.checkoutGuide'));
-  assert.equal(view.includes('data-action="confirm-payment"'),false);
-  assert.ok(view.includes('proofWaUrl=canConfirm?ngdPaymentProofWaUrl_'));
+  assert.ok(view.includes('data-action="confirm-payment"'));
+  assert.ok(view.includes("canConfirm?'<button"));
+  assert.ok(view.includes('proofWaUrl=(canConfirm||waiting)?ngdPaymentProofWaUrl_'));
+  assert.ok(view.includes("waiting&&proofWaUrl?'<a"));
+  const confirm=app.slice(app.indexOf('async function confirmPayment(){'),app.indexOf('const pendingSupportRequests'));
+  assert.ok(confirm.includes("order.status!=='PENDING'"));
+  assert.ok(confirm.includes("api('confirmPayment'"));
+  assert.ok(confirm.includes("MENUNGGU_VERIFIKASI"));
   const checkout=app.slice(app.indexOf('async function buy(productId)'),app.indexOf('async function openOrderDetail_'));
   assert.ok(checkout.includes("api('createOrder'"));
   assert.equal(checkout.includes('wa.me'),false);
