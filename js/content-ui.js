@@ -339,7 +339,7 @@
         (filterStatus==='ALL'||(filterStatus==='ACTIVE'?x.status!=='ARCHIVED':x.status===filterStatus))&&(!filterMedia||media===filterMedia);
     };
     const visible=rows.filter(matches).length;
-    const rowsHtml='<section class="content-admin-list" aria-label="Daftar konten dan media">'+filters.replace('role="status"></small>','role="status">'+visible+' dari '+rows.length+' konten</small>')+'<p id="cms-empty-filter" '+(visible?'hidden':'')+'>Tidak ada konten yang cocok. Pilih halaman atau filter lain.</p>'+
+    const rowsHtml='<section class="content-admin-list" aria-label="Daftar konten dan media">'+filters.replace('role="status"></small>','role="status">'+visible+' dari '+rows.length+' konten</small>')+'<p id="cms-empty-filter" '+(visible?'hidden':'')+'>Tidak ada konten tersimpan yang cocok dengan pilihan ini.</p>'+
       (rows.length?rows.map(x=>{
         const url=x.kind==='PORTFOLIO_VIDEO'?'':mediaPath(x.image_path),status=String(x.status||'DRAFT');
         const action=status==='PUBLISHED'?'DRAFT':status==='ARCHIVED'?'DRAFT':'PUBLISHED';
@@ -357,10 +357,10 @@
           (status!=='ARCHIVED'?'<button type="button" class="btn btn-ghost btn-sm" data-content-id="'+
             h(x.content_id)+'" data-content-status="ARCHIVED" '+(locked?'disabled':'')+'>Arsipkan</button>':'')+
           '</div></div></article>';
-      }).join(''):'<div class="empty"><h3>Belum ada konten</h3><p>Konten yang Anda tambahkan akan muncul di sini.</p></div>')+
+      }).join(''):'<div class="empty"><h3>Belum ada konten</h3><p>Website dapat memakai konten bawaan meskipun daftar ini kosong. Muat ulang untuk memeriksa konten tersimpan.</p></div>')+
       '</section>';
     return '<div class="cms-workspace-list" '+(editing?'hidden':'')+'><section class="content-admin-heading"><p class="eyebrow">ADMIN / KONTEN</p>'+
-      '<h1>Kelola Konten & Media</h1><p>Pilih halaman yang ingin diubah, lalu klik Edit pada foto, video atau tulisan.</p>'+
+      '<h1>Kelola website</h1><p>Pilih halaman yang ingin diubah, lalu klik Edit pada foto, video atau tulisan.</p>'+
       '<span class="chip">'+rows.length+' konten tersimpan</span><div class="actions" aria-label="Tindakan konten">'+
       '<button type="button" class="btn btn-primary" data-content-create="portfolio-photo" '+(locked?'disabled':'')+'>Tambah foto</button>'+
       '<button type="button" class="btn btn-secondary" data-content-create="portfolio-video" '+(locked?'disabled':'')+'>Tambah video</button>'+
@@ -368,7 +368,7 @@
       '<button type="button" class="btn btn-secondary" data-content-refresh>Muat ulang konten</button>'+
       '</div>'+
       '<p class="form-hint">Edit konten yang sudah tayang, lalu simpan perubahan. Untuk konten baru, simpan dahulu lalu terbitkan.</p></section>'+
-      '<details class="surface" aria-label="Pilih halaman"><summary>Pintasan halaman</summary><div class="actions">'+['',...placements].map(p=>'<button type="button" class="btn '+(filterPlace===p?'btn-primary':'btn-secondary')+' btn-sm" aria-pressed="'+(filterPlace===p)+'" data-cms-filter-page="'+h(p)+'">'+h(p?pageLabel(p):'Semua halaman')+' ('+rows.filter(r=>(!p||r.placement===p)&&r.status!=="ARCHIVED").length+')</button>').join('')+'</div><button type="button" class="btn btn-secondary btn-sm" data-cms-archive aria-pressed="'+(filterStatus==='ARCHIVED')+'">Arsip ('+rows.filter(r=>r.status==='ARCHIVED').length+')</button></details>'+
+      '<section class="surface cms-page-picker" aria-label="Pilih halaman"><h2>Pilih halaman website</h2><div class="actions">'+['',...placements].map(p=>'<button type="button" class="btn '+(filterPlace===p?'btn-primary':'btn-secondary')+' btn-sm" aria-pressed="'+(filterPlace===p)+'" data-cms-filter-page="'+h(p)+'">'+h(p?pageLabel(p):'Semua halaman')+' ('+rows.filter(r=>(!p||r.placement===p)&&r.status!=="ARCHIVED").length+')</button>').join('')+'</div><button type="button" class="btn btn-secondary btn-sm" data-cms-archive aria-pressed="'+(filterStatus==='ARCHIVED')+'">Arsip ('+rows.filter(r=>r.status==='ARCHIVED').length+')</button></section>'+
       '<details class="surface"><summary>Tautan Studio AI</summary><form id="admin-cms-wrapper-form"><label for="cms-wrapper-url">Tautan Gemini Canvas</label><input class="input" id="cms-wrapper-url" name="url" type="url" maxlength="200" placeholder="https://share.gemini.google/..." value="'+h(wrapper?.url||'')+'" required '+(locked||!wrapper?'disabled':'')+'><button class="btn btn-primary btn-sm" type="submit" '+(locked||!wrapper?'disabled':'')+'>Simpan tautan Studio AI</button><p class="form-hint">'+(wrapper?.url?'Tautan tersimpan.':'Tautan belum tersedia atau backend belum mendukung konfigurasi ini.')+' Akses portal tetap diperiksa; tautan Gemini yang dibagikan dapat diteruskan.</p></form></details>'+
       '<details class="surface"><summary>Pengaturan banner katalog & panduan lanjutan</summary><section class="ngd-cms-campaign-status" aria-label="Status kampanye katalog">'+
         '<div><p class="eyebrow">BANNER KATALOG</p><strong>'+h(coverState)+'</strong>'+
