@@ -2299,7 +2299,7 @@ function viewAdminOrders(){
           '<form id="admin-payment-form" class="admin-payment-form" autocomplete="off" data-order-id="'+esc(o.order_id)+'">'+
           '<h3>Cek Dana Masuk</h3><p>Cocokkan dana masuk di rekening resmi. Screenshot saja tidak cukup.</p>'+
           '<div class="field"><label for="admin-received-amount">Dana masuk (Rp)</label>'+
-          '<input class="input" id="admin-received-amount" name="nominal_diterima" type="number" inputmode="numeric" min="1" step="1" required placeholder="Jumlah pada mutasi rekening"></div>'+
+          '<input class="input" id="admin-received-amount" name="nominal_diterima" type="text" inputmode="numeric" required placeholder="Contoh: 49785 atau 49.785"></div>'+
           '<div class="field"><label for="admin-payment-channel">Metode pembayaran</label>'+
           '<select class="input" id="admin-payment-channel" name="metode_diterima" required>'+
           '<option value="">Pilih sesuai bukti mutasi</option>'+
@@ -3767,13 +3767,19 @@ async function openOrderDetail_(id){
     toast('Belum bisa memeriksa pesanan: '+(error.message||'Coba lagi.'),true);
   }
 }
+function parseAdminRupiah_(value){
+  const raw=String(value??'').trim();
+  if(!/^(?:[0-9]+|[1-9][0-9]{0,2}(?:\.[0-9]{3})+)$/.test(raw))return NaN;
+  const amount=Number(raw.replace(/\./g,''));
+  return Number.isSafeInteger(amount)&&amount>0?amount:NaN;
+}
 function syncAdminPaymentApproval_(){
   const form=document.getElementById('admin-payment-form');
   if(!form)return;
   const button=form.querySelector('button[type="submit"]');
   if(!button)return;
   const order=state.adminOrders.find(o=>o.order_id===form.dataset.orderId);
-  const amount=Number(form.elements.namedItem('nominal_diterima')?.value);
+  const amount=parseAdminRupiah_(form.elements.namedItem('nominal_diterima')?.value);
   const expected=Number(order?.total_bayar);
   const method=String(form.elements.namedItem('metode_diterima')?.value||'');
   const proof=String(form.elements.namedItem('referensi_pembayaran')?.value||'').trim();
@@ -3797,7 +3803,7 @@ async function submitAdminPaymentForm_(form){
     !(order.status==='PENDING'&&state.workspaceInfo?.manual_payment_direct_enabled===true)))
     return toast('Order belum diajukan untuk verifikasi atau belum kedaluwarsa. Minta Member mengonfirmasi pembayaran terlebih dahulu.',true);
   const fd=new FormData(form);
-  const received=Number(fd.get('nominal_diterima'));
+  const received=parseAdminRupiah_(fd.get('nominal_diterima'));
   const expected=Number(order.total_bayar);
   const proof=String(fd.get('referensi_pembayaran')||'').trim();
   const method=String(fd.get('metode_diterima')||'');
