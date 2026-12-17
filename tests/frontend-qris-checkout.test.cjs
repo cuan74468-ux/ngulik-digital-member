@@ -275,3 +275,13 @@ test('unpaid member cannot enter other product checkout even when finance is ena
  const u=harness({paid:false,uat:true,payments:true});
  assert.doesNotMatch(u.ui.viewCheckoutDraft_(),/data-checkout-create=/);
 });
+
+ test('admin rupiah parser accepts integer and Indonesian grouping only',()=>{
+  const source=app.slice(app.indexOf('function parseAdminRupiah_('),app.indexOf('function syncAdminPaymentApproval_('));
+  const parse=new Function(source+';return parseAdminRupiah_;')();
+  for(const [raw,expected] of [['49785',49785],['49.785',49785],['1.000.000',1000000],[' 49.785 ',49785]])assert.equal(parse(raw),expected);
+  for(const raw of ['',null,'0','-1','49.78','49,785','1e3','1.00.000','9007199254740992','Rp49.785'])assert.ok(Number.isNaN(parse(raw)),String(raw));
+  assert.match(app,/const amount=parseAdminRupiah_\(form\.elements/);
+  assert.match(app,/const received=parseAdminRupiah_\(fd\.get/);
+  assert.match(app,/name="nominal_diterima" type="text" inputmode="numeric"/);
+});
